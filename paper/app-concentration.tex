@@ -1,0 +1,46 @@
+\section{A Specialized Concentration Inequality}\label{app:concentration}
+
+Throughout the paper, for optimizing log factors in the runtime of our algorithms, we needed the following specialized concentration inequality. For completeness, we now 
+prove this inequality using a standard argument based on moment generating functions. 
+\begin{proposition*}[Restatement of~\Cref{prop:conc}]
+	Let $\set{X_i}_{i=1}^{n}$ be $n$ independent non-negative random variables associated with parameters $\set{\alpha_i}_{i=1}^{n}$ and $\set{\beta_i}_{i=1}^{n}$ such that for each $i \in [n]$, $\alpha_i,\beta_i \geq 1$, and for every $\delta > 0$, 
+	\[
+		\Pr\sparen{X_i \geq (1+\delta) \cdot \alpha_i} \leq \exp\paren{- \delta \cdot \beta_i}; 
+	\]
+	then,  for every $t \geq 0$,
+	\[
+		\Pr\sparen{\sum_{i=1}^{n} X_i \geq \sum_{i=1}^{n} \alpha_i + t} \leq \exp\paren{-\left(\min_{i=1}^n\frac{\beta_i}{2\alpha_i} \right) \cdot \paren{t-2\sum_{i=1}^n\frac{\alpha_i}{\beta_i}}}.
+	\]
+\end{proposition*}
+\begin{proof}
+	 Let $s := 1/2 \cdot \min_i \beta_i/\alpha_i$ and for  $i \in [n]$, $Y_i := \max(X_i - \alpha_i , 0)$. Letting $Y := \sum_{i=1}^{n} Y_i$, leads 
+	 \[
+	 	\Pr\sparen{\sum_{i=1}^{n} X_i \geq \sum_{i=1}^{n} \alpha_i + t} \leq \Pr\sparen{Y \geq t}, 
+	 \]
+	 for all $t \geq 0$. We further have, 
+	\begin{align}
+		\Pr\sparen{Y \geq t} = \Pr\sparen{e^{s \cdot Y} \geq e^{s \cdot t}} \leq e^{-s \cdot t} \cdot \expect{e^{s \cdot Y}} = e^{-s \cdot t} \cdot \expect{\prod_{i=1}^{n} e^{s \cdot Y_i}} = e^{-s \cdot t} \cdot \prod_{i=1}^{n} \expect{e^{s \cdot Y_i}} \label{eq:conc1}
+	\end{align}
+	where the inequality is by Markov inequality and the final equality is by the independence of the variables. Now, for every $i \in [n]$, \fix{since $Y_i \geq 0$ and $s > 0$, we have $e^{s Y_i} = 1 + \int_0^{Y_i} s e^{s y}\,dy$, and Tonelli's theorem (the layer-cake identity) gives}
+	\begin{align*}
+		\fix{\expect{e^{s \cdot Y_i}}} &\fix{= 1 + \int_{0}^{\infty} s e^{s y} \cdot \Pr\sparen{Y_i > y}\,dy} \\
+		&\fix{\leq 1 + \int_{0}^{\infty} s e^{s y} \cdot \Pr\sparen{X_i \geq \paren{1 + \frac{y}{\alpha_i}}\alpha_i}\,dy} \tag{\fix{since $Y_i > y > 0$ implies $X_i > \alpha_i + y$}} \\
+		&\fix{\leq 1 + \int_{0}^{\infty} s \exp\paren{-\paren{\frac{\beta_i}{\alpha_i} - s} y}\,dy} \tag{\fix{by the tail bound on $X_i$ with $\delta = y/\alpha_i$}} \\
+		&\fix{= 1 + \frac{s}{\beta_i/\alpha_i - s} \leq 1 + \frac{2s\alpha_i}{\beta_i}} \tag{\fix{since $s \leq \beta_i/(2\alpha_i)$, so $\beta_i/\alpha_i - s \geq \beta_i/(2\alpha_i)$}} \\
+		&\fix{\leq \exp\paren{2s \cdot \alpha_i/\beta_i}} \tag{\fix{since $1 + x \leq e^x$ for all $x \in \mathbb{R}$}},\fixmark{fix:prop-10.3-mgf}
+	\end{align*}
+	\fixnotetext{The original derivation treats $\Pr[Y_i = y\alpha_i]$ as a density, bounds it by the tail probability $\exp(-y\beta_i)$, and drops the atom of $Y_i$ at $0$. Its intermediate bound $1/(\beta_i(1 - s\alpha_i/\beta_i))$ is false: for $X_i \equiv 0$, $\alpha_i = 1$, $\beta_i = 10$, and $s = 1/2$, we have $\expect{e^{sY_i}} = 1$ whereas the bound evaluates to $2/19 < 1$. The layer-cake calculation above proves the same final bound $\exp(2s\alpha_i/\beta_i)$ using only $\alpha_i, \beta_i > 0$.}\fix{This uses only $\alpha_i, \beta_i > 0$, so the proposition holds without assuming $\alpha_i, \beta_i \geq 1$.}
+	\begin{align*}
+		\delm{\expect{e^{s \cdot Y_i}}} &\delm{= \int_{y=0}^{\infty} \Pr\sparen{Y_i = y \cdot \alpha_i} \cdot \exp\paren{s \cdot y \cdot \alpha_i}~dy} \\
+		&\delm{= \int_{y=0}^{\infty} \Pr\sparen{X_i = (1+y) \cdot \alpha_i} \cdot \exp\paren{s \cdot y \cdot \alpha_i}~dy} \tag{\textcolor{delcolor}{by the connection between $X_i$ and $Y_i$ when $y \geq 0$}} \\
+		&\delm{\leq \int_{y=0}^{\infty} \exp\paren{-y \cdot \beta_i} \cdot \exp\paren{s \cdot y \cdot \alpha_i}~dy} \tag{\textcolor{delcolor}{by the tail inequality of $X_i$ in the proposition statement}} \\
+		&\delm{= \frac{1}{\beta_i \cdot (1-s \cdot ({\alpha_i}/{\beta_i}))}} \tag{\textcolor{delcolor}{since the integral of $e^{-Kx} = -e^{-Kx}/K$ and $s < \beta_i/\alpha_i$ thus the value of this function in $\infty$ is zero}} \\
+		&\delm{\leq \frac{1}{1-s \cdot (\alpha_i/\beta_i)}} \tag{\textcolor{delcolor}{as $\beta_i \geq 1$}} \\
+		&\delm{\leq \exp\paren{2s \cdot \alpha_i/\beta_i}} \tag{\textcolor{delcolor}{as $s\cdot\alpha_i/\beta_i < 1/2$ and $1-x \geq e^{-2x}$ for $x < 1/2$}}. 
+	\end{align*}
+	Plugging this bounds in~\Cref{eq:conc1}, implies that 
+	\begin{align*}
+		\Pr\sparen{Y \geq t} \leq \exp\paren{-s \cdot t + \sum_{i=1}^n 2s \cdot \frac{\alpha_i}{\beta_i}}  = \exp\paren{-\left(\min_{i=1}^n\frac{\beta_i}{2\alpha_i}\right) \cdot \paren{t-2\sum_{i=1}^{n}\frac{\alpha_i}{\beta_i}}},
+	\end{align*}
+	by the choice of $s$, concluding the proof. 
+\end{proof}

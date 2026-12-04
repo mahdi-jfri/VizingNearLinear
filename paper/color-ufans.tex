@@ -1,0 +1,258 @@
+
+\section{The Algorithm $\ColorUFans$: Proof of \Cref{lem:color u-fans}}\label{sec:algo}
+
+
+As input, the algorithm $\ColorUFans$ is given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$, and a collection of separable u-fans $\mathcal U$ of size $\lambda$. It then uses two further subroutines, $\PrimeUFans$ and $\ActUFans$, to prime u-fans with the same colors and then activate them.
+More specifically, the algorithm first identifies the two least common colors $\alpha, \beta \in [\Delta + 1]$.
+It calls the subroutine $\PrimeUFans$ which proceeds to prime $\Omega(\lambda / \Delta)$ of the u-fans in $\U$ with the colors $\alpha$ and $\beta$ (i.e.~to modify the coloring $\chi$ and these u-fans so that they are $\{\alpha, \beta\}$-primed). It then calls $\ActUFans$ which extends the coloring $\chi$ to $\Omega(\lambda /\Delta)$ of the edges in these u-fans. The algorithm repeats this process until it has colored $\Omega(\lambda)$ edges. \Cref{alg:colorufansfinal} gives the pseudocode for $\ColorUFans$.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    \fix{$\lambda_0 \leftarrow |\mathcal U|$\;}
+    \For{$\lfloor \Delta/2 \rfloor$ \textbf{\textup{iterations}}}{
+        \fix{\If{$|\mathcal U| < \lambda_0 / 2$}{\Return\;}\fixmark{fix:colorufans-guard}}
+        Let $\alpha, \beta \in [\Delta + 1]$ be the two least common colors in $\chi$\;
+        $\PrimeUFans(\U, \alpha, \beta)$\;
+        $\ActUFans(\U, \alpha, \beta)$\;
+    }
+    \caption{$\ColorUFans(\mathcal U)$}
+    \label{alg:colorufansfinal}
+\end{algorithm}
+\fixnotetext{When the initial size $\lambda_0 = |\mathcal U|$ is smaller than $96\Delta$, running $\lfloor \Delta/2 \rfloor$ unconditional iterations can empty $\mathcal U$ (causing $\PrimeUFans$ to sample from an empty set) or shrink $|\mathcal U|$ below $\lambda_0/2$ (increasing the per-iteration time $O(m/|\mathcal U|)$ above $O(m/\lambda_0)$). Adding the guard $|\mathcal U| < \lambda_0/2$ keeps $|\mathcal U| \geq \lambda_0/2$ before every executed round. When $\lambda_0 \geq 96\Delta$, the guard never fires (see \Cref{sec:proof of L1}).}
+
+\medskip
+\noindent \textbf{Organization of \Cref{sec:algo}:}
+We begin by describing and analyzing the subroutines $\PrimeUFans$ and $\ActUFans$ used by $\ColorUFans$ before proving \Cref{lem:color u-fans} in \Cref{sec:proof of L1}.
+
+
+\subsection{The Subroutine $\PrimeUFans$}\label{sec:primeUfans}
+
+As input, this subroutine is given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$, a collection of separable u-fans $\mathcal U$ of size $\lambda$, and the two least common colors $\alpha, \beta \in [\Delta + 1]$ (see \Cref{cl:small colors}).
+It then proceeds in \emph{iterations}, where in each iteration it samples a u-fan $\f$ from $\mathcal U$ uniformly at random and attempts to prime $\f$ with the colors $\alpha$ and $\beta$.
+The subroutine maintains a subset $\Phi \subseteq \U$ of $\{\alpha, \beta\}$-primed u-fans.
+The subroutine performs iterations until $|\Phi| = \Omega(\lambda / \Delta)$, after which we proceed to call the subroutine $\ActUFans$ to extend the coloring $\chi$ to edges in the u-fans in $\Phi$.
+The pseudocode in \Cref{alg:colorufans} gives a formal description of the subroutine $\PrimeUFans$.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    $\Phi \leftarrow \varnothing$ and $\lambda \leftarrow |\mathcal U|$\;
+    \While{$|\Phi| < \lambda / (48\Delta)$}{\label{line:while loop}
+        Sample $\f = (u, v, w, \gamma, \delta) \sim U$ independently and u.a.r.\;
+        $(\alpha', \beta') \leftarrow (\alpha, \beta)$ \textit{\texttt{ ~~~~// $\alpha'$ and $\beta'$ ensure we never flip an $\{\alpha, \beta\}$-alt.~path}}\;
+        \If{$\gamma = \beta$ or $\delta = \alpha$}{
+            $(\alpha', \beta') \leftarrow (\beta, \alpha)$\;
+        }
+        Let $P_u$ be the $\{\alpha', \gamma\}$-alternating path starting at $u$ \;
+        Let $P_v$ and $P_w$ be the $\{\beta', \delta\}$-alternating paths starting at $v$ and $w$ respectively\;
+        $\cost(\f) := |P_u| + |P_v| + |P_w|$\;
+        \If{$\cost(\f) \leq 128m/\lambda$\label{line: if 1}}{
+            Let $S$ denote the set of endpoints of $P_u$, $P_v$ and $P_w$\;
+            \If{the vertices in $S\cup \{u,v,w\}$ are not in any u-fan in $\Phi$\label{line: if 2}}{
+                Flip the alternating paths $P_u$, $P_v$ and \fix{(if $P_v$ does not end at $w$) }$P_w$\label{line:colorchange2}\;
+                Remove $\f$, any damaged u-fans\fix{, and any u-fan $\g \in \U \setminus \{\f\}$ with $c_{\g}(u) = \alpha'$, $c_{\g}(v) = \beta'$, or $c_{\g}(w) = \beta'$} from $\mathcal U$\fixmark{fix:prime-ufans}\;
+                Add the u-fan $(u,v,w,\alpha',\beta')$ to $\U$ and $\Phi$\;
+            }
+        }
+    }
+    \Return $(\alpha, \beta)$\;
+    \caption{$\PrimeUFans(\mathcal U)$}
+    \label{alg:colorufans}
+\end{algorithm}
+\fixnotetext{Two bugs occur in Lines~14--16 as originally written. First, if $P_v$ ends at $w$ (so $P_v = P_w$), flipping both sequentially cancels the flip and leaves $\beta'$ unavailable at $v$ and $w$, violating \Cref{lem:bipartite:0}. Flipping $P_w$ only when $P_v$ does not end at $w$ prevents this. Second, if $|P_u| = 0$ (or $|P_v| = 0$ or $|P_w| = 0$) and another u-fan $\g \in \U \setminus \{\f\}$ already assigns $\alpha'$ to $u$ (or $\beta'$ to $v$ or $w$), flipping the empty path does not damage $\g$, so inserting $(u,v,w,\alpha',\beta')$ violates separability of $\U$. Removing any such conflicting u-fan (at most one per length-$0$ path, found in $O(1)$ time via $\textsc{Find-Component}_{\U}$) preserves separability and keeps the net loss in $|\U|$ at most $3$ per successful iteration.}
+
+\subsubsection*{Analysis of $\PrimeUFans$}\label{sec:analprimeUfans}
+
+We say that an iteration of (the \textup{\textbf{while}} loop in) $\PrimeUFans$ is \emph{successful} if it adds a u-fan to the set $\Phi$. Otherwise, we say that the iteration \emph{fails} (see \Cref{socialize-flip} for an illustration). Note that the algorithm repeatedly performs iterations until it has performed at least $\lambda/(48 \Delta)$ successful iterations.
+The following lemmas summarize the main properties of the subroutine $\PrimeUFans$.
+
+\begin{figure}
+	\centering
+	\input{figs/socialize-flip}
+	\caption{In this picture, $\alpha$ is red, $\beta$ is orange, $\gamma$ is blue, and $\delta$ is green. $(u', v', w')\in \Phi$ is an existing $\{\alpha, \beta\}$-primed u-fan in $\Phi$. If we flip the $\{\alpha, \gamma\}$-alternating path at $u$ and the $\{\beta, \delta\}$-alternating paths at $v$ and $w$, then we would destroy the property that $\beta\in \miss_{\chi}(v')$.}\label{socialize-flip}
+\end{figure}
+
+\begin{claim}\label{cl:small colors}
+    The total number of edges with color $\alpha$ or $\beta$ is $O(m/\Delta)$ at any point throughout the run of $\PrimeUFans$.
+\end{claim}
+
+\begin{proof}
+    Since $\alpha$ and $\beta$ are initially the two least common colors, there are initially $O(m/\Delta)$ such edges\fix{ (specifically, $(\Delta + 1)(m_\alpha + m_\beta) \leq 2m$, where $m_c := |\{e \in E \mid \chi(e) = c\}|$)}.
+    \fix{Moreover, each flipped path starts at a vertex missing $\gamma$ or $\delta$, so its first edge (if any) has color $\alpha'$ or $\beta'$, and flipping it cannot increase $m_\alpha$ or $m_\beta$. Thus $(\Delta + 1)(m_\alpha + m_\beta) \leq 2m$ holds throughout $\PrimeUFans$.}
+    \del{Since each successful iteration increases the number of such edges by $O(1)$ and there are at most $O(\lambda/\Delta) \leq  O(m/\Delta)$ such iterations, the claim follows.}
+\end{proof}
+
+\begin{claim}\label{cl:big U}
+    \fix{If $\lambda \geq 48\Delta$, then }$|\mathcal U| \geq (1 - 1/(2\Delta)) \lambda$ at any point throughout the run of $\PrimeUFans$\fix{. For all $\lambda \geq 1$, this bound holds before the \textup{\textbf{while}} loop terminates (while $|\Phi| < \ceil{\lambda/(48\Delta)}$).}\fixnote{fix:claim82}{When $\lambda < 48\Delta$, the {\bf while} loop runs until $|\Phi| = 1$, and its successful iteration can remove up to $3$ other u-fans from $\U$ (or up to $6$ under the paper's bound), violating $|\U| \geq (1 - 1/(2\Delta))\lambda$. For example, if $\lambda = 10$ and $\Delta = 100$, $|\U|$ can drop to $7 < 9.95$. Requiring $\lambda \geq 48\Delta$ repairs the bound at termination, while before termination $|\Phi| < \ceil{\lambda/(48\Delta)}$ gives $48\Delta |\Phi| < \lambda$ for all $\lambda \geq 1$, so \Cref{lem:bipartite:1} holds unconditionally.}
+\end{claim}
+
+\begin{proof}
+    Consider a successful iteration of the algorithm where we sample a u-fan $\f \in \mathcal U$. The algorithm removes $\f$ from $\mathcal U$, along with any other damaged \fix{or conflicting }u-fans in $\mathcal U$\fix{, and inserts $(u, v, w, \alpha', \beta')$}. 
+    \fix{For each $x \in \{u, v, w\}$, if $|P_x| > 0$, flipping $P_x$ damages at most one u-fan in $\U \setminus \{\f\}$ (at the far endpoint of $P_x$) and creates no conflict at $x$ (the color placed in $\miss_\chi(x)$ was not previously missing at $x$). If $|P_x| = 0$, flipping $P_x$ damages no u-fan and at most one $\g \in \U \setminus \{\f\}$ conflicts at $x$. Thus each successful iteration decreases $|\U|$ by at most $3$.}
+    \del{It follows from \mbox{\Cref{lem:low damage flips}} that flipping the colors of the alternating paths $P_u$, $P_v$ and $P_w$ damages at most $6$ u-fans in $\U$.}
+    \fix{Before the loop terminates, $|\Phi| < \ceil{\lambda/(48\Delta)}$, so $48\Delta |\Phi| < \lambda$ and $|\U| \geq \lambda - 3|\Phi| \geq (1 - 1/(16\Delta))\lambda \geq (1 - 1/(2\Delta))\lambda$ for every $\lambda \geq 1$. At termination, $|\Phi| = \ceil{\lambda/(48\Delta)}$. When $\lambda \geq 48\Delta$, we have $\ceil{\lambda/(48\Delta)} \leq \lambda/(24\Delta)$, so $|\U| \geq \lambda - 3\lambda/(24\Delta) = (1 - 1/(8\Delta))\lambda \geq (1 - 1/(2\Delta))\lambda$.}
+    \del{Since our algorithm runs for at most $\lambda/(48 \Delta)$ iterations, it follows that $|\mathcal U| \geq \lambda - 7 \cdot \lambda/(48 \Delta)$.}
+\end{proof}
+
+\begin{lemma}\label{lem:bipartite:0}
+    The u-fans in $\Phi$ are all vertex-disjoint and $\{\alpha, \beta\}$-primed at any point throughout the run of $\PrimeUFans$.
+\end{lemma}
+
+\begin{proof}
+    If the algorithm samples a u-fan $\f$ that shares a vertex $x$ with a u-fan $\f' \in \Phi$, then the iteration fails. Thus, the u-fans in $\Phi$ are all vertex-disjoint.
+    
+    Now, note that whenever we add a u-fan $(u,v,w,\alpha',\beta')$ to $\Phi$, we do this immediately after flipping the paths $P_u$, $P_v$, and \fix{(when $P_v$ does not end at $w$) }$P_w$. \fix{Avoiding a duplicate flip when $P_v = P_w$ ensures that} we have $\alpha' \in \miss_\chi(u)$ and $\beta' \in \miss_\chi(v) \cap \miss_\chi(w)$, so the u-fan is $\{\alpha, \beta\}$-primed when we add it to $\Phi$\fix{ (and deleting any u-fan conflicting at $(u,\alpha')$, $(v,\beta')$, or $(w,\beta')$ keeps $\U$ separable)}.
+    Since we only flip the paths in \Cref{line:colorchange2} if their endpoints do not touch any u-fans in $\Phi$, this operation cannot change what colors are available at vertices in u-fans in $\Phi$, and hence cannot change whether or not any u-fan in $\Phi$ is $\{\alpha, \beta\}$-primed.
+\end{proof}
+
+\noindent The following standard claim bounds the total length of all maximal $\{c, \cdot\}$-alternating paths.
+
+\begin{claim}\label{claim:total ap bound}
+    For any color $c \in [\Delta + 1]$, the total length of all \fix{non-empty }maximal $\{c, c'\}$-alternating paths in $\chi$\fix{, summed over all $c' \in [\Delta + 1] \setminus \{c\}$,} is at most \del{$4m$}\fix{$\Delta m_c + 3(m - m_c)$, where $m_c := |\{e \in E \mid \chi(e) = c\}|$}.\fixnote{fix:claim84}{The stated bound of $4m$ is false when paths are indexed by the color pair $\{c, c'\}$ (as \Cref{cl:1P2F} requires). For a counterexample, take a star $K_{1,\Delta}$ colored with $2, \dots, \Delta + 1$ plus $\Delta$ isolated edges of color $c = 1$ ($m = 2\Delta$): each isolated edge is a length-$1$ maximal $\{1, c'\}$-alternating path for all $\Delta$ colors $c' \neq 1$, giving total length at least $\Delta^2 = m^2/4 > 4m$ for $\Delta > 8$. If paths were deduplicated by edge set instead, \Cref{cl:1P2F} would fail with up to $2\Delta$ u-fans per edge. The corrected bound $\Delta m_c + 3(m - m_c)$ still gives total length at most $8m$ for the two least common colors $\alpha, \beta$ in \Cref{lem:bipartite:1}.}
+\end{claim}
+
+\begin{proof}
+    \del{Let $\mathcal P_c$ denote the set of all such alternating paths. First note that the total length of all alternating paths in $\mathcal P_c$ with length $1$ is at most $m$.
+    Now, let $c' \in [\Delta + 1] \setminus \{c\}$ and let $P$ be a maximal $\{c,c'\}$-alternating path with $|P| \geq 2$. We can observe that at least a third of the edges in $P$ have color $c'$, and that each edge with color $c'$ only appears in one path in $\mathcal P_c$. Thus, we have that}
+    $$\delm{\sum_{P \in \mathcal P_c} |P| \leq m + 3 \cdot |\{e \in E \mid \chi(e) \neq c\}| \leq 4m.}$$
+    \fix{For each $c' \in [\Delta + 1] \setminus \{c\}$, let $\mathcal P_{c,c'}$ denote the set of all non-empty maximal $\{c, c'\}$-alternating paths in $\chi$. The paths in $\mathcal P_{c,c'}$ are pairwise edge-disjoint. Any path $P \in \mathcal P_{c,c'}$ of length $1$ has its single edge colored $c$ or $c'$, and any path $P \in \mathcal P_{c,c'}$ of length at least $2$ has at least a third of its edges colored $c'$. In both cases, $|P| \leq |\{e \in P \mid \chi(e) = c\}| + 3|\{e \in P \mid \chi(e) = c'\}|$. Summing over all $P \in \mathcal P_{c,c'}$ yields $\sum_{P \in \mathcal P_{c,c'}} |P| \leq m_c + 3m_{c'}$. Summing over all $\Delta$ colors $c' \in [\Delta + 1] \setminus \{c\}$ gives}
+    $$\fix{\sum_{c' \neq c} \sum_{P \in \mathcal P_{c,c'}} |P| \leq \Delta m_c + 3 \sum_{c' \neq c} m_{c'} \leq \Delta m_c + 3(m - m_c).}\qedhere$$
+\end{proof}
+
+\begin{lemma}\label{lem:bipartite:1}
+    Each iteration of $\PrimeUFans$ succeeds with probability at least $1/4$.
+\end{lemma}
+
+\begin{proof}
+    Consider the state of the algorithm at the start of some iteration. For each u-fan $\f' \in \U$, let $P_x(\f')$ denote the alternating path starting at $x \in \f'$ that is considered by the algorithm if it samples $\f' \in \U$. We define the \emph{cost} of the u-fan $\f'$ to be 
+    $$ \cost(\f{\!'}) := \sum_{x \in \f'} |P_x(\f{\!'})|. $$
+    Let $\mathcal U^\star \subseteq \mathcal U$ denote the subset of u-fans $\f' \in \U$ such that none of the alternating paths $\{P_{x}(\f')\}_{x \in \f'}$ have endpoints at some u-fan in $\Phi$. We can see that the iteration is successful if and only if the u-fan $\f \in \U$ sampled during the iteration satisfies $\cost(\f) \leq 128m/\lambda$ (see \Cref{line: if 1}) and $\f \in \U^\star$ (see \Cref{line: if 2}). Thus, we now show that this happens with probability at least $1/4$.
+        
+    We first begin with the following claim.
+
+    \begin{claim}\label{cl:1P2F}
+        Let $P$ be an $\{\alpha, \cdot\}$- or $\{\beta, \cdot\}$-alternating path in $\chi$. 
+        Then there are at most $2$ u-fans $\f' \in \mathcal U$ that, if sampled during the iteration, might cause the algorithm to flip $P$.
+    \end{claim}
+
+    \begin{proof}
+        Suppose that the path $P$ is a $\{c, c'\}$-alternating path for some colors $c \in \{\alpha, \beta\}$ and $c' \notin \{\alpha, \beta\}$ with endpoints $x$ and $y$.\footnote{Note that the algorithm never flips $\{\alpha, \beta\}$-alternating paths.} Since the collection of u-fans $\mathcal U$ is separable, we know that at most one u-fan in $\mathcal U$ containing $x$ (resp.~$y$) has $c'$ assigned as the color missing at $x$ (resp.~$y$). Thus, we must sample one of these $2$ u-fans for the algorithm to flip the path $P$.
+    \end{proof}
+
+    \noindent
+    Let $\mathcal P$ denote the set of all maximal $\{\alpha, \cdot\}$- and $\{\beta, \cdot\}$-alternating paths in $\chi$.
+    We can see that the expected cost of the u-fan $\f$ sampled during the iteration is
+    $$ \mathbb E[\cost(\f)] = \frac{1}{|\mathcal U|} \cdot \sum_{\f \in \U} \sum_{x \in \f} |P_x(\f)| \leq \frac{2}{|\mathcal U|} \cdot \sum_{P \in \mathcal P} |P| \leq \frac{32m}{\lambda}, $$
+    where we are using the facts that (1) each path in $P \in \mathcal P$ appears at most twice while summing over the paths $|P_x(\f)|$ by \Cref{cl:1P2F}, (2) that $|\mathcal U| \geq \lambda/2$ by \Cref{cl:big U} \fix{(applied before loop termination)}, and (3) that the total length of all paths in $\mathcal P$ is \fix{at most $\Delta(m_\alpha + m_\beta) + 3(m - m_\alpha) + 3(m - m_\beta) \leq 2m + 6m = $ }$8m$ by \Cref{claim:total ap bound} \fix{and \Cref{cl:small colors} (since $(\Delta + 1)(m_\alpha + m_\beta) \leq 2m$)}.
+    Applying Markov's inequality, it follows that
+    $$ \Pr \! \left[\cost(\f) \geq \frac{128 m}{\lambda} \right] \leq \frac{1}{4}. $$
+
+    Since each u-fan in $\Phi$ has 3 vertices and at most $2\Delta$ $\{\alpha, \cdot\}$- or $\{\beta, \cdot\}$-alternating paths end at each of these vertices, we know that there are at most $6\Delta |\Phi|$ alternating paths that could be considered during some iteration that end at a u-fan in $\Phi$. By \Cref{cl:1P2F}, there are at most $12\Delta |\Phi|$ u-fans
+    in $\mathcal U$ that could cause the algorithm to consider one of these paths (see \Cref{socialize-damage} for an illustration).
+    % improve 12 to 3 with a slightly different argument?
+    Thus, at least $|\mathcal U| - 12\Delta |\Phi|$ of the u-fans in $\mathcal U$ are contained in $\mathcal U^\star$. It follows that
+    $$ |\mathcal U^\star| \geq |\mathcal U| - 12\Delta |\Phi| \geq |\mathcal U| - \frac{\lambda}{4} \geq \frac{|\mathcal U|}{2}, $$
+    where we are using the facts that $|\Phi| \leq \lambda /(48\Delta)$ and $|\mathcal U| \geq \lambda / 2$ from \Cref{cl:big U}. Since $\f$ is sampled uniformly at random from $\U$, it follows that
+    $\Pr [\f \in \mathcal U^\star] \geq 1/2$. The lemma follows by applying a union bound.
+
+    \begin{figure}
+    	\centering
+    	\input{figs/socialize-damage}
+    	\caption{In this picture, $\alpha$ is red, $\beta$ is orange, and $\f' = (u', v', w', \alpha, \beta)\in \Phi$ is a u-fan, and we have drawn $9$ different $\{\alpha, \cdot\}$- or $\{\beta, \cdot\}$-alternating paths starting from $\f'$.}\label{socialize-damage}
+    \end{figure}
+\end{proof}
+
+\begin{lemma}\label{lem:bipartite:2}
+    Each iteration of $\PrimeUFans$ takes time $O(m/ \lambda)$.
+\end{lemma}
+
+\begin{proof}  
+    Using standard data structures, each iteration can be implemented in time proportional to the length of the alternating paths $P_u$, $P_v$ and $P_w$ considered by the algorithm during the iteration.
+    We can check if $|P_u| + |P_v| + |P_w| \leq 128m/\lambda$ in $O(m/\lambda)$ time by traversing these paths and aborting if we notice that their total length exceeds $128m/\lambda$. If their total length is at most $128m/\lambda$, then we can flip these paths and update the collection $\U$ in $O(m /\lambda)$ time.
+\end{proof}
+
+\begin{lemma}\label{lemma:prime time}
+    The subroutine $\PrimeUFans$ runs in time \del{$O(m \log n/\Delta)$}\ \fix{$O((m/\Delta + m/\lambda) \log n)$} with high probability.\fixnote{fix:lem88}{When $\lambda < 48\Delta$, the {\bf while} loop needs $\ceil{\lambda/(48\Delta)} = 1$ successful iteration, so with high probability it runs $O(\log n)$ iterations at $O(m/\lambda)$ time each, costing $O((m/\lambda)\log n)$ rather than $O((m/\Delta)\log n)$. Adding the $m/\lambda$ term makes the bound true for all $\lambda \geq 1$. In \Cref{sec:proof of L1}, the guard $|\U| \geq \lambda_0/2$ ensures that when $\lambda_0 < 96\Delta$ at most $\lambda_0$ rounds run, preserving the $O(m \log n)$ total time of \Cref{lem:color u-fans}. This lemma is used only for \Cref{thm:main-tech}, which the formalization does not prove (\Cref{sec:log(n)} replaces it), so this correction is not checked in Lean.} 
+\end{lemma}
+
+\begin{proof}
+    Since each iteration of $\PrimeUFans$ succeeds with probability at least $1/4$ by \Cref{lem:bipartite:1} and the subroutine performs iterations until it succeeds $\ceil{\lambda/(48\Delta)}$ times, it follows that it performs at most $O(\fix{\ceil{\lambda/(48\Delta)} \log n) = O(}(\lambda/\Delta \fix{{} + 1}) \log n)$ iterations with high probability. Since each iteration takes $O(m /\lambda)$ time by \Cref{lem:bipartite:2}, it follows that the total running time is \del{$O(m \log n/\Delta)$}\ \fix{$O((m/\Delta + m/\lambda) \log n)$} with high probability.
+\end{proof}
+
+\subsection{The Subroutine $\ActUFans$}\label{sec:actUfans}
+
+
+
+As input, this subroutine is given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$, and a subset $\Phi \subseteq \U$ of $\mu$ vertex-disjoint $\{\alpha, \beta\}$-primed u-fans such that at most $O(m/\Delta)$ edges have color $\alpha$ or $\beta$.
+The subroutine repeatedly picks any $\f \in \Phi$ and proceeds to activate the u-fan. It repeats this process until $\Phi = \varnothing$. The pseudocode in \Cref{alg:actufans} gives a formal description of the subroutine.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    \While{$\Phi \neq \varnothing$}{
+        Let $\f \fix{{} = (u, v, w, \alpha', \beta')} \in \Phi$ \fix{(where $\{\alpha', \beta'\} = \{\alpha, \beta\}$)}\label{line:fan}\;
+        \fix{Traverse the maximal $\{\alpha, \beta\}$-alternating path $P_u$ starting at $u$ to its far endpoint $z$\;}
+        \fix{Pick a leaf $x \in \{v, w\} \setminus \{z\}$ and let $P_x$ be the maximal $\{\alpha, \beta\}$-alternating path starting at $x$}\;
+        \del{Let $P$ and $P'$ be the $\{\alpha, \beta\}$-alternating paths starting at the leaves of $\f$}\label{line:paths}\;
+        Activate the u-fan $\f$ by flipping the path \del{$P$ or $P'$}\fix{$P_x$ and setting $\chi(u, x) \leftarrow \alpha'$}\label{line:actpaths}\;
+        Remove $\f$ and any damaged u-fans from $\U$ and $\Phi$\fix{, and remove any u-fan in $\Phi$ containing $z$ from $\Phi$ (not from $\U$)}\label{line:removedead}\fixmark{fix:activate-alg}\;
+    }
+    \caption{$\ActUFans(\mathcal U, \alpha, \beta)$}
+    \label{alg:actufans}
+\end{algorithm}
+\fixnotetext{As originally written, activating $\f$ sets $\chi(u, x) \leftarrow \alpha'$, which merges the $\{\alpha, \beta\}$-paths at $u$ and $x$. On $\mu$ vertex-disjoint u-fans linked by two-edge paths $u_i\text{--}\beta\text{--}a_i\text{--}\alpha\text{--}v_{i+1}$, flipping $P_{v_i}$ in order $i = 1, \dots, \mu$ merges the paths into length $\Omega(i)$ and makes \Cref{alg:actufans} take $\Omega(\mu^2)$ time, violating \Cref{lem:actUfanTime}. Traversing $P_u$ first to its far endpoint $z$, picking $x \in \{v, w\} \setminus \{z\}$, and removing any u-fan in $\Phi$ containing $z$ from $\Phi$ prevents future iterations from re-traversing merged paths, restoring $O(m/\Delta)$ time while weakening \Cref{lem:activation number} from $\mu/2$ to $\ceil{\mu/3}$.}
+
+\subsubsection*{Analysis of $\ActUFans$}
+
+The following lemmas summarise the key properties of the subroutine $\ActUFans$.
+
+\begin{lemma}\label{lem:activation number}
+    The subroutine $\ActUFans$ extends the coloring $\chi$ to at least \del{$\mu/2$}\fix{$\ceil{\mu/3}$} more edges.\fixnote{fix:lem89}{Under the repaired \Cref{alg:actufans}, each iteration removes up to three u-fans from $\Phi$ (namely $\f$, at most one damaged u-fan, and at most one u-fan containing $z$), rather than two, yielding at least $\ceil{\mu/3}$ newly colored edges instead of $\mu/2$. Later lemmas use only $\Omega(\mu)$, so their statements stand.}
+\end{lemma}
+
+\begin{proof}
+    During each iteration of the \textup{\textbf{while}} loop, we activate a u-fan $\f$ and extend the coloring to an uncolored edge in $\f$. By \Cref{lem:low damage flips}, \fix{flipping $P_x$ }damages at most \del{$2$}\fix{$1$} u-fan\del{s} in $\U \fix{\setminus \{\f\}}$\del{ (including $\f$)}\fix{, and since the u-fans in $\Phi$ are vertex-disjoint, at most one u-fan in $\Phi \setminus \{\f\}$ contains $z$}. Thus, in each iteration $|\Phi|$ decreases by at most \del{$2$}\fix{$3$}, and hence we extend the coloring to at least \del{$\mu/2$}\fix{$\ceil{\mu/3}$} more edges across all the iterations performed by the subroutine.
+\end{proof}
+
+\begin{lemma}\label{lem:actUfanTime}
+    The subroutine $\ActUFans$ has a running time of $O(m / \Delta)$.
+\end{lemma}
+
+\begin{proof}
+    {\sloppy
+    \del{Let $\mathcal P$ denote the collection of maximal $\{\alpha, \beta\}$-alternating paths in the coloring $\chi$ when we first call $\ActUFans$. Since at most $O(m/\Delta)$ edges have color $\alpha$ and $\beta$ in this coloring, we have that the total length of the paths in $\mathcal P$ is $O(m/\Delta)$ since the paths in $\mathcal P$ are all vertex-disjoint.}
+
+    \del{Throughout the run of $\ActUFans$, we only modify $\chi$ by flipping the colors of $\{\alpha,\beta\}$-alternating paths (see \mbox{\Cref{line:actpaths}}). Thus, the structure of the paths in $\mathcal P$ does not change (but their colors might be flipped).
+    Furthermore, each time the subroutine flips an $\{\alpha,\beta\}$-alternating path, it removes any u-fan from $\Phi$ that contains an endpoint of this alternating path (see \mbox{\Cref{line:removedead}}). Thus, each path in $\mathcal P$ is only flipped at most once.}
+
+    \del{Using standard data structures, each iteration of the \mbox{\textup{\textbf{while}}} loop can be implemented in time proportional to the length of the alternating path that is flipped during the iteration (see \mbox{\Cref{line:actpaths}}). It follows that the total running time of the subroutine across all iterations is at most} $\delm{\sum_{P \in \mathcal P} O(|P|) \leq O(m /\Delta)}$.
+    \par}
+
+    \fix{We maintain the set $D$ of ``dead'' edges, defined as the union of all connected components of the current $\{\alpha, \beta\}$-subgraph $H_{\alpha, \beta}$ that share no vertex with any remaining u-fan in $\Phi$. Initially $D = \varnothing$. Consider an iteration that picks $\f = (u, v, w, \alpha', \beta') \in \Phi$ and leaf $x \in \{v, w\} \setminus \{z\}$. Since $u, x \in \f$ and $\f \in \Phi$, neither $P_u$ nor $P_x$ contains any edge of $D$. Because $x \neq z$ and both $u$ and $x$ are endpoints of their maximal $\{\alpha, \beta\}$-paths (as $\alpha' \in \miss_\chi(u)$ and $\beta' \in \miss_\chi(x)$), the paths $P_u$ and $P_x$ are vertex-disjoint. Flipping $P_x$ and setting $\chi(u, x) \leftarrow \alpha'$ joins $P_u$, $(u, x)$, and $P_x$ into a single maximal $\{\alpha, \beta\}$-path $Q$ with endpoints $z$ and $y$, where $y$ is the far endpoint of $P_x$. No internal vertex of $Q$ belongs to any remaining u-fan in $\Phi$: every vertex of a u-fan in $\Phi$ misses $\alpha$ or $\beta$ and therefore has degree at most $1$ in $H_{\alpha, \beta}$, while $u$ and $x$ belong to $\f$, which is removed from $\Phi$. At the endpoints of $Q$, any u-fan in $\Phi$ containing $z$ is explicitly removed from $\Phi$, and any u-fan in $\Phi \setminus \{\f\}$ containing $y$ must have $|P_x| > 0$ (otherwise $y = x \in \f$), so $y$ has degree $1$ in $H_{\alpha, \beta}$ and flipping $P_x$ removes its unique missing color in $\{\alpha, \beta\}$, damaging that u-fan and removing it from $\Phi$. Hence $Q$ is disjoint from all remaining u-fans in $\Phi$, and adding all edges of $Q$ to $D$ preserves the invariant while increasing $|D|$ by $|P_u| + |P_x| + 1$. Using standard data structures, the iteration takes $O(|P_u| + |P_x| + 1) = O(|D'| - |D|)$ time. Summing over all iterations, the total running time is $O(|D_{\mathrm{final}}|)$, where $D_{\mathrm{final}}$ consists of $\{\alpha, \beta\}$-edges in the final coloring. Since there are $O(m/\Delta)$ initial $\{\alpha, \beta\}$-edges and at most $\mu \leq O(m/\Delta)$ newly colored edges, $|D_{\mathrm{final}}| = O(m/\Delta)$, and the total running time is $O(m/\Delta)$.}\fixnote{fix:lem810}{The original proof claims that $\ActUFans$ only flips $\{\alpha,\beta\}$-paths and leaves the path structure $\mathcal P$ unchanged, which is false because coloring $(u, x) \leftarrow \alpha'$ merges $P_u$ and $P_x$. The dead-edge invariant above proves the $O(m/\Delta)$ bound for the repaired \Cref{alg:actufans}.}
+\end{proof}
+
+\begin{claim}\label{cl:big U 2}
+    $|\mathcal U|$ decreases by at most $2\mu$ throughout the run of $\ActUFans$.
+\end{claim}
+
+\begin{proof}
+During each iteration, we flip an alternating path and remove the damaged u-fans from $\U$ and $\Phi$\fix{ (the u-fan containing $z$ is removed only from $\Phi$, not from $\U$)}. 
+It follows from \Cref{lem:low damage flips} that each iteration removes at most $2$ u-fans from \del{these sets}\fix{$\U$}. Since we perform at most $\mu$ iterations, the claim follows.
+\end{proof}
+
+\subsection{Analysis of $\ColorUFans$: Proof of \Cref{lem:color u-fans}}\label{sec:proof of L1}
+
+Given a separable collection of $\lambda\fix{_0}$ u-fans $\mathcal U$, the algorithm $\ColorUFans$ repeatedly calls $\PrimeUFans$ and $\ActUFans$ with the set $\mathcal U$ as described in \Cref{alg:colorufansfinal}.
+It repeats this process for \fix{at most }$\lfloor \Delta/2 \rfloor$ iterations\fix{, stopping early if $|\mathcal U| < \lambda_0/2$}.
+\fix{If $\lambda_0 \geq 96\Delta$, then whenever $|\mathcal U| \geq \lambda_0/2 \geq 48\Delta$, }\del{It follows from }Claims~\ref{cl:big U} and \ref{cl:big U 2} \fix{imply }that $|\mathcal U|$ decreases by at most a $(1 - 1/\Delta)$ factor during each iteration. Thus, by Bernoulli's inequality, we get that
+$$ |\mathcal U| \geq \lambda\fix{_0} \cdot \left(1 - \frac{1}{\Delta} \right)^{\Delta/2} \geq \frac{\lambda\fix{_0}}{2} $$
+throughout the entire run of the algorithm\fix{, so the guard $|\mathcal U| < \lambda_0/2$ never triggers}. 
+In each iteration of \Cref{alg:colorufansfinal}, we extend the coloring to $\Omega(\lambda\fix{_0} / \Delta)$ edges in $O(m \log n/\Delta)$ time w.h.p. Thus, in total, we extend the coloring to $\Omega(\lambda\fix{_0})$ edges in $O(m \log n)$ time w.h.p.
+\fix{If instead $\lambda_0 < 96\Delta$, then in every executed round we have $|\mathcal U| \geq \lambda_0/2$, so $\PrimeUFans$ outputs $\mu = \ceil{|\mathcal U|/(48\Delta)} \geq 1$ primed u-fans in $O((m/\lambda_0)\log n)$ time w.h.p.\ by \Cref{lemma:prime time}, and $\ActUFans$ colors at least $\ceil{\mu/3} \geq 1$ edge in $O(m/\Delta)$ time while reducing $|\mathcal U|$ by at least $1$ and at most $5\mu$ (at most $3\mu$ in $\PrimeUFans$ and $2\mu$ in $\ActUFans$). If the guard stops the loop early, then $|\mathcal U|$ dropped by more than $\lambda_0/2$, so the total number of primed u-fans across all rounds is at least $\lambda_0/10$ and at least $\lambda_0/30 = \Omega(\lambda_0)$ edges are colored. If the guard does not fire, all $\lfloor \Delta/2 \rfloor$ rounds run, each coloring at least $\ceil{|\mathcal U|/(144\Delta)} = \Omega(\lambda_0/\Delta)$ edges, again coloring $\Omega(\lambda_0)$ edges in total. Because $|\mathcal U|$ drops by at least $1$ in every round, the guard ensures at most $\min(\lfloor \Delta/2 \rfloor, \lfloor \lambda_0/2 \rfloor + 1) \leq \lambda_0$ rounds run, so the total time is at most $\lambda_0 \cdot O((m/\lambda_0)\log n) + (\Delta/2) \cdot O(m/\Delta) = O(m \log n)$ w.h.p.}

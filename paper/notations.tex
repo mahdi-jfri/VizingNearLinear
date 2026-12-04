@@ -1,0 +1,15 @@
+\section{Basic Notation}
+\label{sec:prelim:notation}
+
+
+
+
+Let $G = (V, E)$ be graph on $n$ vertices with $m$ edges and maximum degree $\Delta$ and let $\chi : E \rightarrow [\Delta + 1] \cup \{ \bot\}$ be a (partial) $(\Delta + 1)$-edge coloring of $G$. We refer to edges $e \in E$ with $\chi(e) = \bot$ as \emph{uncolored}. Given a vertex $u \in V$, we denote the set of colors that are not assigned to any edge incident on $u$ by $\miss_\chi(u)$. We sometimes refer to $\miss_\chi(u)$ as the \emph{palette} of $u$. We say that the colors in $\miss_\chi(u)$ are \emph{missing} (or \emph{available}) at $u$. 
+
+Given a path $P = e_1,\dots,e_k$ in $G$, we say that $P$ is an \emph{$\{\alpha, \beta\}$-alternating path} if $\chi(e_i)= \alpha$ whenever $i$ is odd and $\chi(e_i) = \beta$ whenever $i$ is even (or vice versa). We say that the alternating path $P$ is \emph{maximal} if one of the colors $\alpha$ or $\beta$ is missing at each of the endpoints of $P$. We refer to the process of changing the color of each edge $e_i \in P$ with color $\alpha$ (resp.~$\beta$) to $\beta$ (resp.~$\alpha$) as \emph{flipping} the path $P$. We denote by  $|P|$ the length (i.e., the number of edges) of the alternating path $P$. We define the \emph{length $i$ prefix} of the path $P$ to be the path $P_{\leq i} := e_1,\dots,e_i$.
+
+Consider a set $U \subseteq E$ of edges that are uncolored under $\chi$, i.e., $\chi(e) = \bot$ for all $e \in U$. We use the phrase {\em ``extending $\chi$ to $U$''} to mean the following: Modify $\chi$ so as to ensure that $\chi(e)\neq \bot$ for all $e \in U$, without creating any new uncolored edges. When the set $U$ consists of a single edge $e$ (i.e., when $U = \{e\}$), we use the phrase {\em ``extending $\chi$ to the edge $e$''} instead of {\em ``extending $\chi$ to $U$''}. 
+
+
+Our algorithms will always work by modifying a partial coloring $\chi$; unless explicitly specified otherwise, every new concept we define (such as u-fans and separable collection in \Cref{sec:prelim:new}) will be defined with respect to this particular partial coloring $\chi$.
+

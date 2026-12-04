@@ -1,0 +1,244 @@
+% Corrected copy of arXiv:2410.05240v3 (CC BY 4.0). The changes are marked; see about.tex.
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+
+\usepackage[ruled,vlined,linesnumbered,noend]{algorithm2e}
+\SetKwInOut{Parameter}{Parameters}
+\newcommand {\ignore} [1] {}
+\usepackage{amsthm}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumerate}
+\usepackage{graphicx}
+\usepackage[margin=1in]{geometry}
+\usepackage{dsfont}
+\usepackage{booktabs} 
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage[shortlabels]{enumitem}
+\usepackage{tablefootnote}
+\usepackage{tocloft}
+
+\usepackage[dvipsnames]{xcolor}
+\definecolor{ForestGreen}{rgb}{0.1333,0.5451,0.1333}
+\definecolor{DarkRed}{rgb}{0.65,0,0}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=DarkRed,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    citecolor=ForestGreen,
+    linktocpage=true,
+    pagebackref=true,
+    bookmarks=true,
+    bookmarksopen=true,
+    bookmarksnumbered=true
+}
+
+\usepackage{cleveref}
+
+\usepackage{framed}
+\usepackage[framemethod=tikz]{mdframed}
+\usepackage{tikz-cd}
+\usetikzlibrary{shapes.misc}
+\tikzset{cross/.style={cross out, draw=black, fill=none, minimum size=2*(#1-\pgflinewidth), inner sep=0pt, outer sep=0pt}, cross/.default={10pt}}
+\usetikzlibrary{arrows.meta, calc}
+
+\newenvironment{wrapper}[1]
+{
+	\begin{center}
+		\begin{minipage}{\linewidth}
+			\begin{mdframed}[hidealllines=true, backgroundcolor=gray!20, leftmargin=0cm,innerleftmargin=0.4cm,innerrightmargin=0.4cm,innertopmargin=0.4cm,innerbottommargin=0.4cm,roundcorner=3pt]
+				#1}
+			{\end{mdframed}
+		\end{minipage}
+	\end{center}
+}
+
+% \newcommand{\tianyi}[1]{{\color{teal}Tianyi: #1}}
+% \newcommand{\sayan}[1]{{\color{blue}Sayan: #1}}
+% \newcommand{\shay}[1]{{\color{orange}Shay: #1}}
+% \newcommand{\martin}[1]{{\color{red}Martin: #1}}
+% \newcommand{\soheil}[1]{{\color{purple}Soheil: #1}}
+% \newcommand{\sepehr}[1]{{\color{purple}Sepehr: #1}}
+
+
+\newcommand{\brac}[1]{\left(#1\right)}
+\newcommand{\miss}{\mathsf{miss}}
+\newcommand{\clr}{\mathsf{clr}}
+\newcommand{\clrs}{\mathsf{clrs}}
+\newcommand{\lst}{\mathsf{lst}}
+\newcommand{\ds}{\mathcal{D}}
+\newcommand{\br}{\mathsf{br}}
+\newcommand{\paths}{\mathcal{P}}
+\newcommand{\lone}{\mathsf{lone}}
+\newcommand{\desc}{\mathsf{desc}}
+\newcommand{\cng}{\mathsf{cng}}
+\newcommand{\hi}{\mathrm{hi}}
+\newcommand{\lo}{\mathrm{lo}}
+
+\newcommand{\rdy}{\mathsf{rdy}}
+\newcommand{\scl}{\mathsf{scl}}
+\newcommand{\ind}{\mathsf{ind}}
+\newcommand{\lon}{\mathsf{lon}}
+
+\newcommand{\Vizing}{\textnormal{\textsf{Vizing}}}
+\newcommand{\TVizing}{\textnormal{\textsf{Truncated-Vizing}}}
+\newcommand{\VizingF}{\textnormal{\texttt{Vizing-Fan}}}
+\newcommand{\VizingP}{\textnormal{\texttt{Vizing-Path}}}
+
+\newcommand{\ColorUFans}{\textnormal{\textsf{Color-U-Fans}}}
+\newcommand{\PrimeUFans}{\textnormal{\textsf{Prime-U-Fans}}}
+\newcommand{\ActUFans}{\textnormal{\textsf{Activate-U-Fans}}}
+
+\newcommand{\ConUFans}{\textnormal{\textsf{Construct-U-Fans}}}
+\newcommand{\PruneVFans}{\textnormal{\textsf{Prune-Vizing-Fans}}}
+\newcommand{\ReduceUEdges}{\textnormal{\textsf{Reduce-U-Edges}}}
+\newcommand{\FindShortP}{\textnormal{\textsf{Find-Short-Paths}}}
+\newcommand{\UpdatePath}{\textnormal{\textsf{Update-Path}}}
+\newcommand{\cost}{\textnormal{\texttt{cost}}}
+
+
+
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1 \right\rfloor}
+
+\DeclareMathAlphabet{\mathmybb}{U}{bbold}{m}{n}
+\newcommand{\1}{\mathmybb{1}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem*{proposition*}{Proposition}
+
+\newtheorem{definition}[theorem]{Definition}
+
+\newtheorem{invariant}[theorem]{Invariant}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{observation}[theorem]{Observation}
+\newtheorem{claim}[theorem]{Claim}
+
+\DeclareMathOperator*{\poly}{poly}
+\DeclareMathOperator*{\polylog}{polylog}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\DeclareMathOperator*{\U}{\mathcal U}
+\DeclareMathOperator*{\E}{\mathcal E}
+\DeclareMathOperator*{\f}{\boldsymbol{f}}
+\DeclareMathOperator*{\e}{\boldsymbol{e}}
+\DeclareMathOperator*{\g}{\boldsymbol{g}}
+\DeclareMathOperator*{\F}{\mathbf F}
+\DeclareMathOperator*{\s}{\boldsymbol{S}}
+
+\newcommand{\expect}[1]{\mathbb E \left[#1\right]}
+\newcommand{\paren}[1]{\left( #1 \right)}
+\newcommand{\sparen}[1]{\left[ #1 \right]}
+
+\setlength{\parskip}{3pt}
+\renewcommand{\le}{\leq}
+\renewcommand{\ge}{\geq}
+
+\allowdisplaybreaks
+
+\title{Vizing's Theorem in Near-Linear Time}
+
+
+\author{
+Sepehr Assadi\thanks{University of Waterloo, \texttt{sepehr@assadi.info}}
+\and
+Soheil Behnezhad\thanks{Northeastern University, \texttt{s.behnezhad@northeastern.edu}}
+\and
+Sayan Bhattacharya\thanks{University of Warwick, \texttt{s.bhattacharya@warwick.ac.uk}}
+\and 
+Mart\'in Costa\thanks{University of Warwick, \texttt{martin.costa@warwick.ac.uk}}
+\and 
+Shay Solomon\thanks{Tel Aviv University, \texttt{solo.shay@gmail.com}} \and 
+Tianyi Zhang\thanks{ETH Z\"urich, \texttt{tianyi.zhang@inf.ethz.ch} \smallskip}
+}
+
+\date{}
+
+\input{fixes}
+\input{kinds}
+
+\begin{document}
+
+\maketitle
+
+ \pagenumbering{gobble}
+
+\begin{abstract}
+    Vizing's theorem states that any $n$-vertex $m$-edge graph of maximum degree $\Delta$ can be \emph{edge colored} using at most $\Delta + 1$ different colors [Vizing, 1964]. Vizing's original proof is algorithmic and shows that such an edge coloring can be found in $O(mn)$ time. This was subsequently improved to $\tilde O(m\sqrt{n})$ time, independently by [Arjomandi, 1982] and by [Gabow et al., 1985].\footnote{Throughout, we use $\tilde O(f) := O(f \polylog{(n)})$ to suppress log-factors in the number of vertices of the graph.}
+    
+    \medskip
+    
+    Very recently, independently and concurrently, using randomization, this runtime bound was further improved to  $\tilde{O}(n^2)$ by [Assadi, 2024] and $\tilde O(mn^{1/3})$ by [Bhattacharya, Carmon, Costa, Solomon and Zhang, 2024] (and subsequently to $\tilde O(mn^{1/4})$ by [Bhattacharya, Costa, Solomon and Zhang, 2024]). 
+
+     \medskip
+    In this paper, we present a randomized algorithm that computes a $(\Delta+1)$-edge coloring in near-linear time---in fact, only $O(m\log{\Delta})$ time \fix{for graphs without isolated vertices}\fixmark{fix:cor-C.1-abstract}---with high probability, \emph{giving a near-optimal algorithm for this fundamental problem}.
+ \end{abstract}
+\fixnotetext{The $O(m\log\Delta)$ bound of~\Cref{cor:small-Delta} requires that the graph has no isolated vertices; see note~\ref{fix:cor-C.1-isolated}.}
+
+\clearpage
+
+\input{about}
+\clearpage
+
+\setlength{\cftbeforesecskip}{7pt}
+
+\setcounter{tocdepth}{3}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+
+\clearpage
+\setcounter{page}{1}
+
+
+\input{intro}
+
+\input{notations}
+
+\input{bipartite}
+
+\input{prelim}
+
+
+\input{alg}
+
+\input{build-ufans}
+
+\input{color-ufans}
+
+\input{ds}
+
+\input{logn}
+
+\section*{Acknowledgements} 
+Part of this work was conducted while Sepehr Assadi and Soheil Behnezhad were visiting the Simons Institute for the Theory of Computing as part of the Sublinear Algorithms program. 
+
+Sepehr Assadi is supported in part by a Sloan Research Fellowship, an NSERC Discovery Grant (RGPIN-2024-04290), and a Faculty of Math Research Chair grant from University of Waterloo.
+Soheil Behnezhad is funded by an NSF CAREER award CCF-2442812 and a Google Faculty Research Award. Mart\'in Costa is supported by a Google PhD Fellowship. Shay Solomon is funded by the European Union (ERC, DynOpt, 101043159). Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or the European Research Council. Neither the European Union nor the granting authority can be held responsible for them. Shay Solomon is also funded by a grant from the United States-Israel Binational Science Foundation (BSF), Jerusalem, Israel, and the United States National Science Foundation (NSF). Tianyi Zhang is supported by funding from the starting grant ``A New Paradigm for Flow and Cut Algorithms'' (no. TMSGI2\_218022) of the Swiss National Science Foundation.
+
+\bibliography{bibliography.bib}
+\bibliographystyle{alpha}
+
+\newpage
+
+\appendix
+
+\input{vizing-for-multi}
+
+\input{shannon}
+
+\input{small-delta}
+
+\input{app-concentration}
+
+\end{document}

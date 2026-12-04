@@ -1,0 +1,172 @@
+\section{Vizing's Theorem for Multigraphs in Near-Linear Time}
+
+We now show how to extend our arguments to \emph{multigraphs}. A generalization of Vizing's theorem to multigraphs shows that any multigraph $G$ with maximum degree $\Delta$ and maximum multiplicity $\mu$ can be edge colored with $\Delta + \mu$ colors \cite{Vizing} (and this is worst-case optimal for $\mu \leq \Delta/2$ in the sense that not every multigraph admits an edge coloring with fewer colors). We prove the following theorem, which shows how to compute such a coloring in near-linear time.
+
+\begin{theorem}\label{thm:multi Viz}
+    There is a randomized algorithm that, given an undirected multigraph $G = (V, E)$ on $n$ vertices and $m$ edges with maximum degree $\Delta$ and maximum multiplicity $\mu$, finds a $(\Delta + \mu)$-edge coloring of $G$ in \del{$O(m\log{n})$} \fix{$O(m\log(n+\Delta))$}\fixnote{fix:thm-A.1-time}{In a multigraph, $\Delta \leq \mu(n - 1)$ can exceed any polynomial in $n$, so the $O(m\log\Delta)$ bound of~\Cref{lem:log(n)-Euler-multi} is not $O(m\log n)$. The proof below therefore establishes $O(m\log(n+\Delta))$ time with high probability rather than $O(m\log n)$; this does not rule out a different $O(m\log n)$ algorithm. The formalization does not prove \Cref{thm:multi Viz}, so this correction is not checked in Lean. It proves part~2 of \Cref{cor:small-Delta} instead, the bound $O(m\log\Delta)$ for multigraphs without isolated vertices.} time with high probability.
+\end{theorem}
+
+Similar to our results for $(\Delta+1)$ edge coloring, we first focus on only obtaining an $\tilde O(m)$ time algorithm, and then use almost exactly the same argument we used to extend~\Cref{thm:main-tech} 
+to~\Cref{thm:main}, to optimize this runtime to $O(m\log{n})$ time. 
+
+\medskip
+\noindent\textbf{Notation for Multigraphs:}
+We refer to edges in $G$ with the same endpoints as \emph{parallel}. Whenever we refer to an edge $e$ of the multigraph $G$, we are referring to a specific edge and say that this edge is distinct from its parallel edges.
+
+\subsection{Vizing Fans and Separable Collection in Multigraphs}
+
+Let $G = (V, E)$ be an undirected multigraph on $n$ vertices and $m$ edges with maximum degree $\Delta$ and maximum multiplicity $\mu$, and $\chi$ be a partial $(\Delta + \mu)$-edge coloring of $G$. 
+We now describe how to generalize the objects used by our algorithm for simple graphs to deal with multigraphs.
+We begin by defining a generalization of Vizing fans for multigraphs \cite{Vizing}. For convenience, we still refer to them as Vizing fans.
+
+\begin{definition}[Vizing fan for multigraphs]\label{def:multifans}
+A \emph{Vizing fan} for a multigraph is a sequence $\F = (u, \alpha),(v_1,e_1,C_1),\dots,(v_k,e_k,C_k)$ where $u,v_1,\dots,v_k$ are distinct vertices, $C_1,\dots,C_k \subseteq [\Delta + \mu]$ are subsets of colors and $e_1,\dots,e_k$ are edges such that
+\begin{enumerate}
+    \item $\alpha \in \miss_\chi(u)$ and $C_i \subseteq \miss_\chi(v_i)$ of size $\mu$ for all $i \in [k]$.\label{def:multif:1}
+    \item $v_1,\dots,v_k$ are distinct neighbours of $u$ and $e_i$ is an edge with endpoints $u$ and $v_i$ for all $i \in [k]$.
+    \item $\chi(e_1) = \bot$ and, for all $i > 1$, there exists $p(i) \in [i-1]$ such that $\chi(e_i) \in C_{p(i)}$.
+    \item The sets $C_1,\dots,C_{k-1},\miss_\chi(u)$ are mutually disjoint.\label{def:multif:4}
+    \item Either $C_k \cap \miss_\chi(u) \neq \varnothing$ or $C_k \cap \left(C_1 \cup \dots \cup C_{k-1}\right) \neq \varnothing$.
+\end{enumerate}
+\end{definition}
+
+\noindent
+We say that the Vizing fan $\F = (u, \alpha),(v_1,e_1,C_1),\dots,(v_k,e_k,C_k)$ is $\alpha$-\emph{primed}, has \emph{center} $u$ and \emph{leaves} $v_1,\dots,v_k$. We refer to $C_i$ as the colors of $v_i$ within $\F$.
+A crucial property is that we can \emph{rotate} colors around the Vizing fan $\F$: given any $i \in [k]$, there is a sequence $1 = i_1 < \dots < i_\ell = i$ (where $i_{\ell-j} = p^{(j)}(i)$) such that we can set $\chi(e_{i_1}) \leftarrow \chi(e_{i_2}),\dots, \chi(e_{i_{\ell - 1}}) \leftarrow \chi(e_{i_\ell}), \chi(e_{i_\ell}) \leftarrow \bot$.
+We say that $\F$ is a \emph{trivial} Vizing fan if $C_k \cap \miss_\chi(u) \neq \varnothing$.
+Note that, if $\F$ is trivial, we can immediately extend the coloring $\chi$ to $(e_1)$ by rotating colors around $\F$ to leave $(e_1)$ uncolored and setting $\chi(e_k)$ to be any color in $C_k \cap \miss_\chi(u)$.
+
+For completeness, we prove the following lemma, which shows how to efficiently construct such a Vizing fan.
+
+\begin{lemma}[\cite{Vizing}] Given an uncolored edge $e = (u,v)$ and a color $\alpha \in \miss_\chi(u)$, we can construct an $\alpha$-primed Vizing fan $\F$ with center $u$ in $O(\Delta)$ time.
+\end{lemma}
+
+\begin{proof}
+    Let $v_1 = v$, $e_1 = e$ and $C_1 \subseteq \miss_\chi(v)$ be a subset of size $\mu$. If $C_1 \cap \miss_\chi(u) \neq \varnothing$, then we can return $(u,\alpha), (v_1, e_1, C_1)$ as a Vizing fan. Otherwise, we assume inductively that we have constructed a sequence $(u,\alpha), (v_1,e_1, C_1),\dots, (v_i, e_i, C_i)$ satisfying Conditions~\ref{def:multif:1} to \ref{def:multif:4} of \Cref{def:multifans}. In this case, we have that $|C_1 \cup \dots \cup C_i| = i\mu$. Since there are at most $i \mu - 1$ many colored edges that have $u$ as one endpoint and one of $v_1,\dots,v_i$ as the other, it follows that there must be some edge $e_{i+1} = (u, v_{i+1})$ such that $\chi(e_{i+1}) \in C_1 \cup \dots \cup C_i$ and $v_{i+1} \notin \{v_1,\dots,v_i\}$. Let $C_{i+1} \subseteq \miss_\chi(v_{i+1})$ be a subset of size $\mu$. If either $C_{i+1} \cap \miss_\chi(u) \neq \varnothing$ or $C_{i+1} \cap \left(C_1 \cup \dots \cup C_{i}\right) \neq \varnothing$, then $(u,\alpha), (v_1, e_1, C_1),\dots, (v_{i+1}, e_{i+1}, C_{i+1})$ is a Vizing fan and we are done. Otherwise, we continue the induction on this longer sequence. Since this process must terminate within at most $\Delta/\mu$ steps, this process always returns a Vizing fan. Furthermore, using standard data structures, we can implement this process in $O(\Delta)$ time.
+\end{proof}
+
+\medskip
+\noindent \textbf{Vizing Chains in Multigraphs:} Let $\F= (u, \alpha),(v_1,e_1,C_1),\dots,(v_k,e_k,C_k)$ be a non-trivial $\alpha$-primed Vizing fan, let $c$ be a color in $C_k \cap (C_1,\dots,C_{k-1})$ and let $P$ denote the maximal $\{\alpha, c\}$-alternating path starting at $u$.
+Then, by a similar argument to the case of simple graphs, we can extend the coloring $\chi$ to the edge $e_1$ by flipping the path $P$ and rotating colors around $\F$. Furthermore, this can be done in time $O(\Delta + |P|)$. We denote a call to the algorithm that extends the coloring in the manner by $\Vizing(\F)$.
+
+\medskip
+\noindent \textbf{Separable Collections in Multigraphs:}
+We define a separable collection of u-components $\U$ in a multigraph in the exact same way as simple graphs. We emphasise that, given a separable collection $\U$, any distinct u-components $\g_1, \g_2 \in \U$ are edge-disjoint but may contain parallel edges. In other words, it is possible for two distinct parallel uncolored edges $e_1$ and $e_2$ to be contained in u-components within the separable collection $\U$.
+
+We define $\U$-avoiding Vizing fans for multigraphs in the following analogous way.
+
+\begin{definition}\label{def:U-avoid:multi}
+    Let $\U$ be a separable collection and $\F = (u,\alpha),(v_1,e_1,C_1),\dots, (v_k,e_k,C_k)$ be a Vizing fan. We say that the Vizing fan $\F$ is \emph{$\U$-avoiding} if $C_i \subseteq \miss_\chi(v_i) \setminus C_{\U}(v_i)$ for each $v_i \in \F$.
+\end{definition}
+
+Using these new definitions, we can directly extend \Cref{lem:fast U-avoid fan,lem:Vfans are safe} to multigraphs by slightly changing the proofs, giving us the following lemmas.
+
+\begin{lemma}\label{lem:fast U-avoid fan:multi}
+    Given a u-edge $\e \in \U$, there exists a $\U$-avoiding Vizing fan $\F$ of $\e$. Furthermore, we can compute such a Vizing fan in $O(\Delta)$ time.\footnote{Recall that we say that $\F$ is a Vizing fan of $\e = (u,v,\alpha)$ if $\F$ is $\alpha$-primed, has center $u$, and its first leaf is $v$.}
+\end{lemma}
+
+\fix{\noindent \textbf{Data Structures for Multigraphs:} Constructing a $\U$-avoiding Vizing fan in $O(\Delta)$ time requires retrieving $\mu$ distinct colors from $\miss_\chi(x) \setminus C_{\U}(x)$ at each leaf $x$ in $O(\mu)$ time while keeping total space $O(m)$. The simple-graph palette $[\deg(x) + 1]$ of~\Cref{sec:data structs} may contain fewer than $\mu$ missing colors, whereas maintaining $[\deg(x) + \mu]$ at every vertex would require $\Theta(m + n\mu)$ space and initialization time. Instead, we adapt~\Cref{sec:data structs} as follows. Let $d_c$ and $d_u$ be the numbers of colored and uncolored edges incident to $x$, so $d_c + d_u = \deg(x) \leq \Delta$. By separability, $|C_{\U}(x)| \leq d_u$. For each active vertex $x$, maintain the restricted palette
+\[
+    \overline{C}_{\U}(x) := (\miss_\chi(x) \cap [B_x]) \setminus C_{\U}(x), \qquad B_x := \min\{2\deg(x), \Delta + \mu\},
+\]
+using the dynamic set structure of~\Cref{sec:data structs}. Its capacity is at most $2\deg(x)$, so total space over all active vertices is $\sum_x 2\deg(x) = O(m)$, and updates take $O(1)$ time. Because at most $d_c$ colors in $[B_x]$ are used at $x$ and at most $d_u$ are in $C_{\U}(x)$, we have
+\[
+    |\overline{C}_{\U}(x)| \geq B_x - d_c - d_u = B_x - \deg(x) = \min\{\deg(x), \Delta + \mu - \deg(x)\} \geq \min\{\deg(x), \mu\}.
+\]
+If $\deg(x) \geq \mu$, then $|\overline{C}_{\U}(x)| \geq \mu$, so reading the first $\mu$ elements of $\overline{C}_{\U}(x)$ yields $\mu$ colors in $\miss_\chi(x) \setminus C_{\U}(x)$ in $O(\mu)$ time. If $\deg(x) < \mu$, then $\deg(x) + \mu \leq \Delta + \mu$ and $\deg(x) + \mu < 2\mu$; scanning every color $c \in [\deg(x) + \mu]$ and checking membership in the color dictionary and in $\psi_x$ finds at least $(\deg(x) + \mu) - d_c - d_u = \mu$ colors in $\miss_\chi(x) \setminus C_{\U}(x)$ in $O(\mu)$ time. Finally, to detect parallel edges in $O(1)$ time in $\PruneVFans$ and $\UpdatePath$ (\Cref{sec:proof lem multi1}), we maintain a dictionary (\Cref{prop:hash-map}) keyed by unordered vertex pairs $\{u, v\}$ recording the active u-edge or prefix-path edge between $u$ and $v$.}\fixnote{fix:sec9-multi}{The paper omits the data-structure extension of~\Cref{sec:data structs} to multigraphs. Maintaining $\overline{C}_{\U}(x)$ over $[\min\{2\deg(x), \Delta+\mu\}]$ uses $O(m)$ space and gives $\mu$ avoiding missing colors in $O(\mu)$ time whenever $\deg(x) \geq \mu$, while scanning $[\deg(x)+\mu]$ handles $\deg(x) < \mu$ in $O(\mu)$ time.}
+
+\begin{lemma}\label{lem:Vfans are safe:multi}
+Let $\chi$ be a $(\Delta + \mu)$-edge coloring of a graph $G$ and $\U$ be a separable collection. For any u-edge $\e = (u,v,\alpha) \in \U$ with a $\U$-avoiding Vizing fan $\F$, we have the following:
+\begin{enumerate}
+    \item Rotating colors around $\F$ does not damage any u-component in $\U \setminus \{\e\}$.
+    \item Calling $\Vizing(\F)$ damages at most one u-component in $\U \setminus \{\e\}$. Furthermore, we can identify the damaged u-component in $O(1)$ time.
+\end{enumerate}
+\end{lemma}
+
+\subsection{Proof of \Cref{thm:multi Viz}}
+
+Our main algorithm for multigraphs is completely analogous to our main algorithm for simple graphs, which we describe in \Cref{sec:main:algo}. In particular, the algorithm also consists of two main components that are combined in the same way, which we summarize in the following lemmas.
+
+\begin{lemma}[A modification of~\Cref{lem:build u-fans} for multigraphs]\label{lem:build u-fans:multi}
+    There is an algorithm that, given a multigraph $G$, a partial $(\Delta + \mu)$-edge coloring $\chi$ of $G$ and a set of $\lambda$ uncolored edges $U$, does one of the following in $O(m + \Delta \lambda)$ time:
+    \begin{enumerate}
+        \item  Extends the coloring to $\Omega(\lambda)$ uncolored edges.
+        \item  Modifies $\chi$ to obtain a separable collection of $\Omega(\lambda)$ u-fans $\mathcal U$.
+    \end{enumerate}
+\end{lemma}
+
+\noindent The proof of this lemma is similar to the proof of \Cref{lem:build u-fans} but with some minor changes.
+In \Cref{sec:proof lem multi1}, we sketch how to modify the proof of \Cref{lem:build u-fans} to extend it to \Cref{lem:build u-fans:multi}.
+
+\begin{lemma}[A modification of~\Cref{lem:color u-fans} for multigraphs]\label{lem:color u-fans:multi}
+    There is an algorithm that, given a multigraph $G$, a partial $(\Delta + \mu)$-edge coloring $\chi$ of $G$ and a separable collection of $\lambda$ u-fans $\mathcal U$, extends $\chi$ to $\Omega(\lambda)$ edges in $O(m \log n)$ time w.h.p.
+\end{lemma}
+
+
+\noindent The proof of this lemma is almost identical to the proof of \Cref{lem:color u-fans}, thus we omit the details.
+
+Using \Cref{lem:build u-fans:multi,lem:color u-fans:multi}, we get the following lemma which allows us to extend an edge coloring $\chi$ to a set of uncolored edges.
+
+\begin{lemma}[A modification of~\Cref{lem:main extend} for multigraphs]\label{lem:main extend:multi}
+    There is an algorithm that, given a multigraph $G$ and a partial $(\Delta + \mu)$-edge coloring $\chi$ of $G$ with $\lambda$ uncolored edges $U$, extends $\chi$ to the remaining uncolored edges in time $O((m + \Delta \lambda)\log^2 n)$ w.h.p.
+\end{lemma}
+
+\noindent The proof of this lemma is verbatim the same as the proof of \Cref{lem:main extend}, and hence is omitted. 
+
+Finally, in the same way as in the proof of \Cref{thm:main}, we can apply \fix{a modified} \del{standard} Euler partitioning using \Cref{lem:main extend:multi} to merge the colorings. We only note that in multigraphs, 
+\del{splitting an $m$-edge multigraph $G$ via the Euler partition leads to two multigraphs, each with $\ceil{m/2}$ edges, maximum degree $\ceil{\Delta/2}$, and maximum multiplicity $\ceil{\mu/2}$.}
+\fix{a plain Euler tour need not halve edge multiplicities, so we split an $m$-edge multigraph $G$ in two stages: first group parallel edges by unordered endpoint pair $\{u, v\}$ (in $O(m)$ time by bucket grouping over active vertices) and distribute $\floor{\mu_{u,v}/2}$ matched pairs evenly between $G_1$ and $G_2$, leaving a simple graph $G'$ of unpaired edges; then apply the Euler partition to $G'$ and add its two halves to $G_1$ and $G_2$. This produces two edge-disjoint multigraphs $G_1, G_2$ with $m(G_1) + m(G_2) = m$, $m(G_1), m(G_2) \leq \ceil{m/2}$, maximum multiplicity $\mu(G_1), \mu(G_2) \leq \ceil{\mu/2}$, and maximum degree $\Delta(G_1), \Delta(G_2) \leq \floor{\Delta/2} + 1$ (for $\Delta > 0$).}\fixnote{fix:euler-multi}{A plain Euler partition of a multigraph does not guarantee maximum multiplicity $\ceil{\mu/2}$: on a $4$-cycle $(u, v, x, y)$ with every edge doubled, the Euler tour $u, v, x, y, u, v, x, y, u$ places both copies of each edge in the same half. Moreover, the degree bound on general graphs is $\floor{\Delta/2} + 1$ rather than $\ceil{\Delta/2}$; see note~\ref{fix:euler-degree}. Pairing parallel edges before Euler-partitioning the remaining simple graph achieves both bounds in $O(m)$ time.}
+Thus, \fix{stopping the recursion at $\Delta(H) \leq 2$ (where $H$ is colored greedily with $\Delta(H) + \mu(H)$ colors in $O(m(H) + 1)$ time),} the number of colors used to color the graph recursively will be \del{$2 \cdot (\ceil{\Delta/2} + \ceil{\mu/2}) = \Delta + \mu + O(1)$} \fix{at most $2(\floor{\Delta/2} + 1 + \ceil{\mu/2}) \leq \Delta + \mu + 3$} colors. Hence, we again only need to uncolor \fix{at most $3$ smallest color classes, leaving $O(\ceil{m/\Delta})$} \del{$O(m/\Delta)$} edges
+to obtain a $(\Delta+\mu)$ coloring and then extend this coloring to the remaining \fix{$O(\ceil{m/\Delta})$} \del{$O(m/\Delta)$} edges using~\Cref{lem:main extend:multi}. This leads to an \del{$O(m\log^3{n})$} \fix{$O(m\log\Delta \log^2 n)$} time algorithm for finding a $(\Delta+\mu)$ edge coloring with high probability. 
+
+We can also optimize this algorithm to run in \del{$O(m\log{n})$} \fix{$O(m\log(n+\Delta))$} time with high probability \fix{by the same argument as in~\Cref{sec:log(n)} (using the corrected multigraph Euler partition above, with base case $\Delta(H) \leq 2$, at most three smallest color classes uncolored, and post-order stochastic domination before~\Cref{prop:conc}), so}\fixnote{fix:euler-degree-A.10}{\Cref{lem:log(n)-Euler-multi} inherits the corrected Euler-partition recursion of~\Cref{lem:log(n)-Euler}: each half has $\Delta(G_i) \leq \floor{\Delta/2} + 1$ (see note~\ref{fix:euler-degree}) and $\mu(G_i) \leq \ceil{\mu/2}$ (see note~\ref{fix:euler-multi}), the base case is $\Delta(H) \leq 2$, and up to three smallest color classes are uncolored.} \del{exactly as in our $(\Delta+1)$ edge coloring algorithm. Specifically, using exactly the same argument as in~\mbox{\Cref{sec:log(n)}},} we have the following analogues of~\Cref{lem:log(n)-Euler} and~\Cref{lem:log(n)-wrap-up} for multigraphs. 
+
+\begin{lemma}[A modification of~\Cref{lem:log(n)-Euler} for multigraphs]\label{lem:log(n)-Euler-multi}
+     There is an algorithm that given a multigraph $G$, finds a $(\Delta+\mu)$ edge coloring of all but \del{(exactly) $m/\Delta$} \fix{at most $\ceil{m/\Delta}$} edges \del{in $O(m\log{\Delta})$ time
+     with high probability.} \fix{in deterministic $O(m+1)$ time when $\Delta \leq 2$, and when $\Delta \geq 3$ in randomized time $T$ such that for some $T_0 = O(m\log_2\Delta)$ and every $\delta > 0$,
+     \[
+         \Pr\sparen{T \geq (1+\delta)\cdot 2T_0} \leq \exp\paren{-\frac{\delta \cdot m \log_2 \Delta}{200\Delta}}.
+     \]
+     In particular, the runtime is $O(m\log(n+\Delta))$ with high probability for every multigraph, and $O(m\log\Delta)$ with high probability when $G$ has no isolated vertices ($n \leq 2m$).}\fixnote{fix:lem-A.10-tail}{As in~\Cref{lem:log(n)-Euler} (see notes~\ref{fix:lem-10.4-uncolored} and~\ref{fix:lem-10.4-small-m}), the algorithm leaves at most $\ceil{m/\Delta}$ uncolored edges, and the unconditional $O(m\log\Delta)$ high-probability claim requires $n \leq 2m$ (when $n \leq 3$ and $\Delta \geq 3$, we have $m\log_2\Delta/\Delta \geq \log_2\Delta \geq \ln n$, so $\delta = 800d$ gives failure probability at most $n^{-d}$ for all $n \geq 2$). Taking $\delta = 200d\ln n/\log_2\Delta$ yields $O(m\log(n+\Delta))$ time with high probability for every multigraph.}
+\end{lemma}
+
+\begin{lemma}[A modification of~\Cref{lem:log(n)-wrap-up} for multigraphs]\label{lem:log(n)-wrap-up-multi}
+	There is an algorithm that, given a multigraph $G$, a partial $(\Delta+\mu)$-edge coloring $\chi$ 
+	with $\lambda=m/\Delta$ uncolored edges, extends the coloring to all edges in $O(m\log{n})$ time with high probability. 
+\end{lemma}
+
+\Cref{thm:multi Viz} \fix{(with the time bound $O(m\log(n+\Delta))$)} now follows \del{immediately} from~\Cref{lem:log(n)-Euler-multi} and~\Cref{lem:log(n)-wrap-up-multi} \fix{(for $\Delta < n$, where $2m \leq n\Delta < n^2$, running~\Cref{lem:log(n)-wrap-up-multi} takes $O(m\log n)$ time with high probability; for $\Delta \geq n$, coloring the at most $\ceil{m/\Delta}$ edges left by~\Cref{lem:log(n)-Euler-multi} directly via multigraph Vizing fans and chains takes $\ceil{m/\Delta}\cdot O(\Delta + n) = O(m)$ deterministic time)}\fixnote{fix:thm-A.1-proof}{Combining~\Cref{lem:log(n)-Euler-multi} with~\Cref{lem:log(n)-wrap-up-multi} (or direct Vizing chains when $\Delta \geq n$, since a multigraph Vizing fan costs $O(\Delta)$) yields $O(m\log(n+\Delta))$ time with high probability; see note~\ref{fix:thm-A.1-time}.}.
+
+\subsection{Proof Sketch of \Cref{lem:build u-fans:multi}}\label{sec:proof lem multi1}
+
+The algorithm for \Cref{lem:build u-fans:multi} is almost identical to the algorithm for \Cref{lem:build u-fans}, except that we replace the relevant definitions with their generalizations for multigraphs, leading to a few extra cases. The overall structure of the algorithm is still the same as \Cref{alg:constructUfans}, but using modifications of $\PruneVFans$ and $\ReduceUEdges$ for multigraphs.
+
+\medskip
+\noindent \textbf{Initializing the Seperable Collection $\U$:} Given a set of $\lambda$ uncolored edges $U$, we can construct a separable collection of $\lambda$ u-edges $\U$ in the exact same way as simple graphs. However, there may exist distinct u-edges $\e, \e' \in \U$ that correspond to parallel (but distinct) uncolored edges.
+
+\medskip
+\noindent \textbf{Modifying $\PruneVFans$ for Multigraphs:} Suppose that we want to run $\PruneVFans$ on a separable collection $\U$ with color $\alpha$. In this call to the subroutine, we consider all of the $\alpha$-primed u-edges in $\E_\alpha(\U) \subseteq \U$. We implement this subroutine for multigraphs in the same way as for simple graphs, \emph{but with the following additional preprocessing step to ensure that none of the u-edges in $\E_\alpha(\U)$ are parallel}.
+
+
+
+Suppose that we have distinct $\e, \e' \in \E_\alpha(\U)$ that correspond to parallel uncolored edges with endpoints $u$ and $v$. Then, by the definition of a separable collection, one of these u-edges must have $u$ as a center and the other must have $v$ as a center. Thus, $\alpha \in \miss_\chi(u) \cap \miss_\chi(v)$, so we can extend the coloring to one of these u-edges by coloring it with $\alpha$ and then remove them both from $\U$. We can scan through all of the $\alpha$-primed u-edges and perform this operation whenever we encounter parallel u-edges.
+This maintains the invariant that $\U$ is a separable collection and ensures that none of the u-edges in $\E_\alpha(\U)$ are parallel.
+
+After performing this preprocessing step, we can implement the rest of $\PruneVFans$ in the exact same way as described in \Cref{sec:prune}, except that we must use the generalization of Vizing fans for multigraphs. In particular, all of the lemmas in \Cref{sec:prune} describing the properties of $\PruneVFans$ still hold.
+
+\medskip
+\noindent \textbf{Modifying $\ReduceUEdges$ for Multigraphs:} Suppose that we want to run $\ReduceUEdges$ on a separable collection $\U$ with color $\alpha$ and have obtained a collection of vertex-disjoint $\U$-avoiding Vizing fans $\mathcal F$ corresponding to the u-edges in $\E_\alpha(\U)$ from calling $\PruneVFans$. We implement the subroutine $\ReduceUEdges$ in the same way as described in \Cref{sec:reduce} but with the following modification to \Cref{alg:update path} to account for an additional case.
+
+Suppose that we call $\UpdatePath(\F)$ and take one more step along the path $\VizingP(\F)$ and observe the edge $e = (x,y)$. If the edge $e$ has already been seen (i.e.~is contained in $S$) then we proceed as normal.\footnote{That is, this exact copy of the edge is in $S$, not just an edge parallel to $e$.} If neither the edge $e$ nor any edge parallel to $e$ is contained in $S$, then we again proceed as normal. However, if we observe that $e$ is not already contained in $S$ but some edge $e'$ that is parallel to $e$ is contained in $S$, then we do the following: Let $\F' \in \mathcal F$ be the Vizing fan such that $e' \in P_{\F'}$, set $\chi(e) \leftarrow \bot$ and $\chi(e') \leftarrow \bot$, call $\Vizing(\F)$ and $\Vizing(\F')$, set $\chi(e) \leftarrow \alpha$, remove $\F$ and $\F'$ from $\mathcal F$ and $\e_{\F}$ and $\e_{\F'}$ from $\U$, and set $S \leftarrow S \setminus (P_{\F} \cup P_{\F'})$; see \Cref{multi} for an illustration. We can verify that, if this does happen, the edges $e$ and $e'$ must appear in different orientations in the paths $P_{\F}$ and $P_{\F'}$. Consequently, this operation removes 2 u-edges from $\U$ and extends the coloring to one more edge.
+
+\begin{figure}
+	\centering
+	\input{figs/multi}
+	\caption{If $P_{\F}$ and $P_{\F'}$ meet in the middle at a pair of parallel edges $e, e'$, then we can shift the uncolored edge from $\F'$ to $e'$ and apply $\Vizing(F)$ which assigns $\chi(e)\leftarrow \alpha$; here $\alpha$ is blue.}\label{multi}
+\end{figure}
+
+After modifying \Cref{alg:update path} with this additional case, we strengthen \Cref{invaraint:paths} so that no two edges contained in distinct prefix paths in $\{P_{\F}\}_{\F \in \mathcal F}$ are parallel. This is sufficient to ensure that the analysis of $\ReduceUEdges$ in \Cref{sec:reduce} extends to multigraphs. In particular, all of the lemmas in \Cref{sec:reduce} describing the properties of $\ReduceUEdges$ still hold.
+
+
+
+

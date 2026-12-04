@@ -1,0 +1,179 @@
+\section{Introduction}
+
+Given a simple undirected graph $G = (V, E)$ on $n$ vertices and $m$ edges, as well as an integer $\kappa \in \mathbb{N}^+$, a $\kappa$-edge coloring $\chi : E \rightarrow \{1, 2, \ldots, \kappa\}$ of $G$ assigns a color $\chi(e)$ to each edge $e \in E$ so that any two adjacent edges receive distinct colors.
+The minimum possible value of $\kappa$ for which a $\kappa$-edge coloring exists in $G$ is known as the \emph{edge chromatic number} of $G$. If $G$ has maximum vertex degree $\Delta$, any proper edge coloring would require at least $\Delta$ different colors. A classical theorem by Vizing shows that $\Delta+1$ colors are always sufficient~\cite{Vizing}. Moreover, it was proven by~\cite{holyer1981np} that it is NP-complete to distinguish whether the edge chromatic number of a given graph is  $\Delta$ or $\Delta+1$, 
+and therefore $\Delta+1$ is the best bound we can hope for with polynomial time algorithms. 
+
+Vizing's original proof easily extends to an $O(mn)$ time algorithm, which was improved to $\tilde{O}(m\sqrt{n})$ in the 1980s by \cite{arjomandi1982efficient} and \cite{gabow1985algorithms} independently.
+More recently, the algorithms of~\cite{arjomandi1982efficient,gabow1985algorithms} were simplified in \cite{sinnamon2019fast}, while shaving off extra logarithmic factors from their runtime complexities, achieving a clean $O(m\sqrt{n})$ runtime bound. Very recently, this longstanding $O(m\sqrt{n})$ time barrier was bypassed in two concurrent works \cite{Assadi24} and \cite{BhattacharyaCCSZ24} which improved the runtime bound to
+two incomparable bounds of $\tilde{O}(n^2)$ and $\tilde{O}(mn^{1/3})$, respectively. In a follow-up work, the $\tilde{O}(mn^{1/3})$ runtime bound of~\cite{BhattacharyaCCSZ24} to was further improved to $\tilde{O}(mn^{1/4})$ in \cite{BhattacharyaCSZ24}. 
+
+In this work, we resolve the time complexity of randomized $(\Delta+1)$-edge coloring up to at most a log factor by presenting a near-linear time algorithm for this problem.
+
+\begin{theorem}\label{thm:main}
+    There is a randomized algorithm that, given any simple undirected graph $G = (V, E)$ on $n$ vertices and $m$ edges with maximum degree $\Delta$, finds a $(\Delta + 1)$-edge coloring of $G$ in $O(m\log{n})$ time with high probability.
+\end{theorem}
+
+\noindent
+{\bf Remarks:} Several remarks on our~\Cref{thm:main} are in order: 
+\vspace{-5pt}
+\begin{itemize}[leftmargin=10pt,itemsep=1pt]
+\item Our algorithm in~\Cref{thm:main} does not rely on any of the recent developments in~\cite{Assadi24,BhattacharyaCCSZ24,BhattacharyaCSZ24} 
+and takes an entirely different path. We present an overview of our approach, as well as a comparison to these recent developments in~\Cref{sec:overview}. 
+
+\item Our main contribution in this work is to improve the time-complexity of $(\Delta+1)$-edge coloring by {polynomial} factors all the way to near-linear. 
+For this reason, as well as for the sake of transparency of our techniques, we focus primarily on presenting an $O(m\log^3{n})$ time randomized algorithm (\Cref{thm:main-tech}), which showcases our most novel ideas. Later in \Cref{sec:log(n)}, we show that a more careful implementation of the same algorithm achieves a clean $O(m \log n)$ runtime.
+
+\item We can additionally use a result of~\cite{BernshteynD23} to further replace the $\log{n}$ term in~\Cref{thm:main} with a $\log{\Delta}$ term, leading to 
+an algorithm for $(\Delta+1)$-edge coloring in $O(m\log{\Delta})$ time with high probability \fix{for graphs without isolated vertices}\fixnote{fix:cor-C.1-intro}{The proof of~\Cref{cor:small-Delta} requires that the graph has no isolated vertices; see note~\ref{fix:cor-C.1-isolated}.} (\Cref{cor:small-Delta}). This matches the longstanding time bound for $\Delta$-edge coloring bipartite graphs \cite{combinatorica/ColeOS01} (which, to the best of our knowledge, is also the best known runtime for $(\Delta+1)$-edge coloring bipartite graphs). This bound is also related to a recent line of work in~\cite{BernshteynD23,bernshteyn2024linear,dhawan2024simple} that focused on the $\Delta=n^{o(1)}$ case 
+and gave a randomized $(\Delta+1)$-coloring algorithm that runs in $O(m \Delta^4 \log \Delta)$ time with high probability~\cite{bernshteyn2024linear}. 
+
+\item Vizing's theorem generalizes for (loop-less) multigraphs, asserting that any multigraph with edge multiplicity at most $\mu$ can be $(\Delta+\mu)$-edge colored~\cite{Vizing,vizing1965chromatic}. A related 
+result is Shannon's theorem~\cite{shannon1949theorem} that asserts that any multigraph can be $\floor{3\Delta/2}$ edge colored independent of $\mu$; both these bounds are tight: see the so-called {\em Shannon multigraphs}~\cite{vizing1965chromatic}.
+We show that our techniques extend to these theorems as well, giving $O(m\log{\Delta})$ time algorithms for both problems (see~\Cref{thm:multi Viz,thm:shannon} and~\Cref{cor:small-Delta}). 
+\end{itemize}
+
+\subsection{Related Work}
+
+In addition to algorithms for Vizing's theorem, there has also been a long line of work on fast algorithms {for edge coloring} that use more than $\Delta + 1$ colors. It was first shown in \cite{karloff1987efficient} that an edge coloring can be computed in $\tilde{O}(m)$ time when we have $\Delta+\tilde{O}(\sqrt{\Delta})$ different colors. In addition, there are algorithms which run in linear or near-linear time for $(1+\epsilon)\Delta$-edge coloring~\cite{duan2019dynamic,BhattacharyaCPS24,elkin2024deterministic,bernshteyn2024linear,dhawan2024simple} when $\epsilon\in (0, 1)$ is a constant. Most recently, it was shown in \cite{Assadi24} that even a $(\Delta+O(\log n))$-edge coloring can be computed in $O(m\log{\Delta})$ expected time.
+
+There are other studies on restricted graph classes. In bipartite graphs, a $\Delta$-edge coloring can be computed in $\tilde{O}(m)$ time~\cite{cole1982edge,combinatorica/ColeOS01,alon2003simple,goel2010perfect}. In bounded degree graphs, one can  compute a $(\Delta+1)$-edge coloring in $\tilde{O}(m \Delta)$ time \cite{gabow1985algorithms}, and it was generalized recently for
+bounded arboricity graphs~\cite{BhattacharyaCPS24b}; see also \cite{BhattacharyaCPS24c,ChristiansenRV24,Kowalik24} for further recent results on edge coloring in bounded arboricity graphs.
+Subfamilies of bounded arboricity graphs, including planar graphs, bounded tree-width graphs and bounded genus graphs, were studied in \cite{chrobak1989fast,chrobak1990improved,cole2008new}. 
+
+Beside the literature on classical algorithms, considerable effort has been devoted to the study of edge coloring in various computational models in the past few years, including dynamic~\cite{BarenboimM17,BhattacharyaCHN18,duan2019dynamic,Christiansen23,BhattacharyaCPS24,Christiansen24}, online~\cite{CohenPW19,BhattacharyaGW21,SaberiW21,KulkarniLSST22,BilkstadSVW24,BlikstadOnline2025,dudeja2024randomizedgreedyonlineedge}, distributed~\cite{panconesi2001some,elkin20142delta,fischer2017deterministic,ghaffari2018deterministic,grebik2020measurable,balliu2022distributed,ChangHLPU20,Bernshteyn22,Christiansen23,Davies23}, and streaming~\cite{BehnezhadDHKS19,behnezhad2023streaming,chechik2023streaming,ghosh2023low} models, among others.
+
+\subsection{Technical Overview}
+\label{sec:overview}
+
+We now present an overview of prior approaches to $(\Delta+1)$-edge coloring and describe our techniques at a high level. 
+For the following discussions, we will assume basic familiarity with Vizing's proof and its underlying algorithm; see \Cref{sec:prelim:fans} for more details on Vizing's algorithm.
+
+\medskip
+\noindent \textbf{Prior Approaches:}
+A generic approach for $(\Delta+1)$-edge coloring, dating back to Vizing's proof itself, is to {extend} a partial $(\Delta+1)$-edge coloring of the graph one edge at a time, possibly by recoloring some edges, until the entire graph 
+becomes colored. As expected, the main bottleneck in the runtime of this approach comes from extending the coloring to the last few uncolored edges. 
+For instance, given a graph $G = (V, E)$ with maximum degree $\Delta$, we can apply Eulerian partitions to divide $G$ into two edge-disjoint subgraphs $G = G_1 \cup G_2$ with maximum degrees at most  $\ceil{\Delta/2}$. 
+We then find $(\ceil{\Delta/2}+1)$-edge colorings of the subgraphs $G_1$ and $G_2$ recursively. Directly combining the colorings of $G_1$ and $G_2$ gives a coloring of $G$ with $\Delta+3$ colors, so we have to uncolor a $2/(\Delta + 3)$ fraction of the edges---amounting to $O(m/\Delta)$ edges---and try to extend the current partial $(\Delta+1)$-edge coloring to these edges. Thus, the ``only'' remaining part is to figure out a way to color
+these final $O(m/\Delta)$ edges, and let the above approach take care of the rest. 
+
+This task of extending the coloring to the last $\Theta (m/\Delta)$ edges is the common runtime bottleneck of all previous algorithms. Vizing's original algorithm \cite{Vizing} gives a procedure to extend any partial coloring to an arbitrary uncolored edge $(u, v)$ by rotating some colors around $u$ and flipping the colors of an alternating path starting at $u$. The runtime of this procedure would be proportional to the size of the rotation, usually called a \emph{Vizing fan}, and the length of the alternating path, usually called a \emph{Vizing chain}, which are bounded by $\Delta$ and $n$ respectively. As such, the total runtime for coloring the remaining $O(m/\Delta)$ edges using Vizing fans and Vizing chains will be $O(mn/\Delta)$ time. 
+
+As one can see, flipping long alternating paths is the major challenge in Vizing's approach. 
+To improve this part of the runtime, \cite{gabow1985algorithms} designed an algorithm that groups all uncolored edges into $O(\Delta^2)$ types depending on the two colors of the Vizing chain induced by this edge. Since all the Vizing chains of the same type are vertex-disjoint, they can be flipped simultaneously and their total length is only $O(n)$. This means that the runtime of coloring all edges of a single type 
+can be bounded by $O(n)$ as well. This leads to an $O(n\Delta^2)$ time algorithm for handling all $O(\Delta^2)$ types; a more careful analysis can bound this even with $O(m\Delta)$ time. 
+Finally, balancing the two different bounds of $O(mn/\Delta)$ and $O(m\Delta)$ yields a runtime bound of $O(m\sqrt n)$ for coloring $O(m/\Delta)$ edges, which leads to an $\tilde O(m\sqrt{n})$ time algorithm using the above framework. 
+
+There has been some very recent progress that broke through this classical barrier of $O(m\sqrt n)$ time in \cite{gabow1985algorithms,arjomandi1982efficient}. In \cite{BhattacharyaCCSZ24}, 
+the authors speed up the extension of the coloring to uncolored edges when these edges admit a small vertex cover.
+They then show how to precondition the problem so that uncolored edges admit a small vertex cover, leading to a $\tilde O(mn^{1/3})$ time algorithm. 
+In \cite{Assadi24}, the author avoided the need for Eulerian partition and recursion altogether 
+by instead designing a new near-linear time algorithm for $(\Delta + O(\log n))$-edge coloring. This algorithm borrows insights from sublinear matching algorithms in regular bipartite graphs by \cite{goel2010perfect} and is thus completely different from other edge coloring algorithms mentioned above. By using this algorithm, finding a $(\Delta+1)$-edge coloring directly reduces to the 
+ color extension problem with $O((m\log n)/\Delta)$ uncolored edges (by removing the colors of a $\Theta(\log{n})/\Delta$ fraction of the edges in the $(\Delta+O(\log{n}))$-edge coloring to obtain a partial $(\Delta+1)$-edge coloring first). 
+Applying Vizing's procedure for these uncolored edges takes additional $\tilde O(mn/\Delta) = \tilde O(n^2)$ time, leading to
+an $\tilde O(n^2)$ time algorithm for $(\Delta+1)$-edge coloring. 
+Finally, in \cite{BhattacharyaCSZ24}, the authors showed that a $(\Delta+1)$-coloring can be computed in $\tilde{O}(m n^{1/4})$ time, by using the algorithm of~\cite{Assadi24} for initial coloring of the graph and then presenting an improved color extension subroutine with a runtime of $\tilde{O}(\Delta^2 + \sqrt{\Delta n})$ for coloring each remaining edge; the best previous color extension time bounds were either the trivial $O(n)$ bound or the bound $\tilde{O}(\Delta^4)$ by \cite{Bernshteyn22,bernshteyn2024linear}. 
+
+\vspace{-10pt}
+\subsubsection*{Our Approach: A Near-Linear Time Color Extension Algorithm}
+\vspace{-5pt}
+
+We will no longer attempt to design a faster color extension for a {\em single edge}, and instead color them in large \emph{batches} like in \cite{gabow1985algorithms}, which allows for a much better amortization of runtime in coloring multiple edges.  
+This ultimately leads to our main technical contribution: a new randomized algorithm for solving the aforementioned color extension problem for the last $O(m/\Delta)$ edges in $\tilde{O}(m)$ time. 
+With this algorithm at hand, we can  follow the aforementioned Eulerian partition approach and obtain a $(\Delta+1)$-edge coloring algorithm whose runtime $T(m)$ follows the recursion $T(m) \leq 2 T(m/2) + \tilde{O}(m)$ with high probability; 
+this implies that $T(m) = \tilde{O}(m)$, hence, giving us a near-linear time randomized algorithm for $(\Delta+1)$-edge coloring. This way, we will not even need to rely on the $(\Delta+O(\log{n}))$-edge coloring algorithm of~\cite{Assadi24} to color the earlier parts of the graph (although one
+can use that algorithm instead of Eulerian partition approach to the same effect). 
+
+We now discuss the main ideas behind our color extension algorithm. In the following, it helps to think of the input graph as being near-regular (meaning that the degree of each vertex is $\Theta(\Delta)$), 
+and thus the total number of edges will be $m=\Theta(n\Delta)$; this assumption is \emph{not} needed for our algorithm and is only made here to simplify the exposition. 
+
+
+\medskip
+\noindent \textbf{Color Type Reduction:} Recall that the runtime of $O(n\Delta^2)$ for the color extension algorithm of~\cite{gabow1985algorithms} 
+is due to the fact that there are generally $O(\Delta^2)$ types of alternating paths in the graph and that the total length of the paths of each color type
+is bounded by $O(n)$ edges. However, \emph{if} it so happens that the existing partial coloring only involves $O(\Delta)$ color types instead, 
+then the same algorithm will only take $O(n\Delta) = O(m)$ time (by the near-regularity assumption). The underlying idea behind our algorithm 
+is to modify the current partial edge coloring (without decreasing the number of uncolored edges) so that the number of color types reduces from $O(\Delta^2)$ to $O(\Delta)$ only. 
+
+To explore this direction, let us \textbf{assume for now the input graph is \underline{bipartite}}, which greatly simplifies the structure of Vizing fans and Vizing chains,
+thus allowing us to convey the key ideas more clearly (see \Cref{sec:bipartite} for a more detailed exposition); later we highlight some of the key challenges that arise when dealing with general graphs.
+We shall note that it has been known since the 80s that one can $\Delta$-edge color bipartite graphs in $\tilde{O}(m)$ time~\cite{cole1982edge,combinatorica/ColeOS01}. However, the algorithms for bipartite graphs use techniques that are entirely different from Vizing fans and Vizing chains, and which do not involve solving the color extension problem at all.
+In particular, prior to this work, it was unclear whether one can efficiently solve the color extension problem in bipartite graphs.
+Therefore, the assumption of a bipartite input graph does not trivialize our goal of using Vizing fans and Vizing chains for efficiently solving the color extension problem.
+Additionally, we can assume that in the color extension problem, the last $O(m/\Delta)$ edges to be colored can be partitioned into $O(1)$ matchings (this guarantee follows immediately from the recursive framework we outlined earlier), and that we deal with each of these matchings separately. In other words, we can also \textbf{assume that the uncolored edges are \underline{vertex-disjoint}}.
+
+Let $\chi$ be a partial $(\Delta+1)$-edge coloring, and for any vertex $w\in V$, let $\miss_\chi(w)\subseteq [\Delta+1]$ be the set of colors missing from the edges incident to $w$ under $\chi$. 
+Given any uncolored edge $(u, v)$, the color type of this edge $(u, v)$ would be 
+$\{c_u, c_v\}$ for some arbitrary choices of $c_u\in \miss_\chi(u)$ and $c_v\in \miss_\chi(v)$ (it is possible for an edge to be able to choose more than one color type, but we fix one arbitrary choice among them); in other words, if we flip  the $\{c_u, c_v\}$-alternating path starting at $u$, then we can assign $\chi(u, v)$ to be $c_v$. To reduce the total number of different color types to $O(\Delta)$, we would have to make some color types much more \emph{popular}: at the beginning, a type spans an $\Omega(1/\Delta^2)$ proportion of the uncolored edges but we would like to have a type spanning an $\Omega(1/\Delta)$ proportion. For this purpose, we fix an arbitrary color type $\{\alpha, \beta\}$, and want to modify $\chi$ to transform the type of an arbitrary uncolored edge $(u, v)$ from $\{c_u, c_v\}$ to $\{\alpha, \beta\}$ -- we call this \emph{popularizing} the edge $(u,v)$. 
+To do this, we can simply flip the $\{\alpha, c_u\}$-alternating path $P_u$ starting at $u$ and the $\{\beta, c_v\}$-alternating path $P_v$ starting at $v$.
+
+There are two technical issues regarding this path-flipping approach. Firstly, the alternating paths $P_u$ and $P_v$ could be very long, and require a long time for being flipped. More importantly, flipping $P_u$ and $P_v$ could possibly damage other $\{\alpha, \beta\}$-type (uncolored) edges that we popularized before. More specifically, say that we have popularized a set $\Phi$ of uncolored edges. When popularizing the next uncolored edge $(u, v)$, it could be the case that the $\{\alpha, c_u\}$-alternating path $P_u$ is ending at a vertex $u'$ for some edge $(u', v')\in \Phi$. If we flip the path $P_u$, then $(u', v')$ would no longer be of $\{\alpha, \beta\}$-type as $\alpha$ would not be missing at $u'$ anymore.  See \Cref{overview-flip} for an illustration. 
+
+\begin{figure}[h]
+	\centering
+	\input{figs/overview-flip}
+	\caption{
+ In this picture, we attempt to popularize edge $(u, v)$ by flipping the $\{\alpha, \gamma\}$-alternating path from $u$ and the $\{ \beta, \lambda\}$-alternating path from $v$. However, flipping the $\{\alpha, \gamma \}$-alternating path from $u$ makes a previously popular edge $(u', v')$ unpopular as $u'$ will not miss color $\alpha$ anymore.
+ }\label{overview-flip}
+\end{figure}
+
+Our key observation is that when $|\Phi|$ is relatively small, most choices for an alternating path $P_u$ cannot be ending at edges in $\Phi$. Consider the above bad example where $P_u$ is a $\{c_u, \alpha\}$-alternating path 
+ending at $u'$ for some $(u', v')\in \Phi$. Let us instead look at this from the perspective of the $\{\alpha,\beta\}$-type edge $(u',v') \in \Phi$. 
+For any $(u', v')\in \Phi$ and any color $\gamma$, there can be at most one uncolored edge $(u, v)\notin \Phi$ whose corresponding path $P_u$ is the same $\{\gamma, \alpha\}$-alternating path starting at $u'$; 
+this is because any vertex belongs to at most one alternating path of a fixed type (here, the type $\{\gamma,\alpha\}$) 
+and each vertex belongs to at most one uncolored edge (recall that the uncolored edges form a matching).
+This is 
+also true for $\{\gamma,\beta\}$-type edges for the same exact reason. 
+As such, ranging over all possible choices of $\gamma \in [\Delta+1]$, there are at most $O(|\Phi| \Delta)$ uncolored edges $(u, v)$ whose alternating paths could damage the set $\Phi$. Therefore, as long as the
+size of $\Phi$ is a $o(1/\Delta)$ fraction (or more precisely, an $O(1/\Delta)$ fraction,
+for a sufficiently small constant hiding in the $O$-notation) of all uncolored edges, the following property holds: a constant fraction of uncolored edges $e \notin \Phi$ can be popularized using the above method without damaging $\Phi$. See \Cref{overview-damage} for an illustration.
+
+This property resolves both technical issues raised earlier simultaneously. Let $\lambda$ denote the number of uncolored edges. 
+For the second issue, as long as $|{\Phi}| = o(\lambda/\Delta)$, we can take a random uncolored edge $(u, v)\notin \Phi$ and flip $P_u$ and $P_v$ if this does not 
+damage any already popularized edge in $\Phi$; by the observation above, this happens with constant probability. For the first issue, we can
+show that the expected length of alternating paths $P_u$ and $P_v$, for the random uncolored edge picked above, is $O(m/\lambda)$; 
+indeed, this is because the number of edges colored $\alpha$ or $\beta$ is $O(n)$, hence the total length of all alternating paths with one color being fixed to $\alpha$ or $\beta$ is $O(m)$. 
+All in all, the total time we spend to popularize a single type $\{\alpha,\beta\}$ to become a $\Theta(1/\Delta)$ fraction of all uncolored edges is $O(\lambda/\Delta \cdot m/\lambda) = O(m/\Delta)$. 
+Since coloring edges of a single type takes $O(n) = O(m/\Delta)$ time by our earlier discussion,  we can color in this way a $\Theta(1/\Delta)$ fraction of all uncolored edges in $O(m/\Delta)$ expected time. As a direct corollary, we can color all uncolored edges in $O(m\log{n})$ time, hence solving the color extension problem, in (near-regular) bipartite graphs, in near-linear time. The above argument will be detailed in the proof of~\Cref{lem:main:bipartite}
+in~\Cref{sec:bipartite} (see also \Cref{lem:color u-fans} of \Cref{sec:algo} for the analogous but not identical argument in general graphs).
+
+\begin{figure}
+	\centering
+	\input{figs/overview-damage}
+	\caption{In this picture, $(u', v')\in \Phi$ with $c_{u'} = \alpha, c_{v'} = \beta$. For each uncolored edge $(u_i, v_i)$, flipping the $\{c_i, \beta\}$-alternating path from $v_i$ would damage the property that $c_{v'} = \beta$. Fortunately, there are at most $\Delta$ many different such $(u_i, v_i)$ because each of them is at the end of an $\{\beta, \cdot\}$-alternating path starting at $v'$.}\label{overview-damage}
+\end{figure}
+
+\medskip
+\noindent \textbf{Collecting U-Fans in General Graphs:} 
+We now discuss the generalization of our scheme above to non-bipartite graphs. Existence of odd cycles in non-bipartite graphs implies that 
+we can no longer assign a color type $\{c_u, c_v\}$ to an uncolored edge $(u,v)$ for $c_u\in \miss_\chi(u), c_v\in \miss_\chi(v)$, and hope that flipping the $\{c_u,c_v\}$-alternating path
+from $u$ allows us to color the edge $(u,v)$ with $c_v$ (because the path may end at $v$, and thus after flipping it $c_v$ will no longer be missing from $v$). 
+This is where Vizing fans and Vizing chains come into play: in non-bipartite graphs, a color type of an uncolored edge $(u,v)$ is $\{c_u, \gamma_{u, v}\}$ where $c_u$ is an arbitrary color in $\miss_\chi(u)$ but $\gamma_{u, v}$ is determined by the Vizing fan around $u$ and the alternating path that we take for coloring $(u,v)$ (or the Vizing chain of $(u,v)$). Thus, while as before we can switch $c_u$ with some fixed color $\alpha$, it is unclear how to flip alternating paths to change $\gamma_{u, v}$ to $\beta$ also, in order to popularize the edge $(u,v)$ to be of some designated
+type $\{\alpha,\beta\}$, without damaging another popularized edge as a result.
+
+To address this challenge, we rely on the notion of a \emph{u-fan}, introduced by \cite{gabow1985algorithms}, which is the non-bipartite graph analogue of an uncolored edge in bipartite graphs. 
+A u-fan of type $\{\alpha, \beta\}$ is a pair of uncolored edges $(u, v), (u, w)$ such that $\alpha\in \miss_\chi(u)$ and $\beta\in \miss_\chi(u)\cap \miss_\chi(v)$. 
+Consider the $\{\alpha, \beta\}$-alternating path starting at $u$. As at least one of $v$ or $w$ is not the other endpoint of this alternating path (say $v$),  flipping this path allows us to assign the color $\beta$ to $(u,v)$. 
+Consequently, as u-fans are similar to edges in bipartite graphs, we can still essentially (but not exactly) apply our color type reduction approach if all the uncolored edges are paired as u-fans. Therefore, it suffices to modify $\chi$ to pair all uncolored edges
+together to form u-fans.
+
+In order to pair different uncolored edges together and form $u$-fans, we should first be able to move uncolored edges around. Such operations already appeared in some previous work on dynamic edge coloring \cite{duan2019dynamic,Christiansen23,Christiansen24}. Basically, for any uncolored edge $(u, v)$, we can modify $\chi$ to shift this uncolored edge to any position on its Vizing chain. This naturally leads to a win-win situation: if the Vizing chain is  short, then $(u, v)$ can be colored efficiently using Vizing's procedure; otherwise if most Vizing chains are long, then there must be a pair of Vizing chains meeting together after a few steps, so we can shift two uncolored edges to form a u-fan efficiently.
+
+\begin{figure}
+	\centering
+	\input{figs/overview-pair}
+	\caption{In this picture, we have two different uncolored edges $(u_1, v_1), (u_2, v_2)$ such that $\alpha\in \miss_{\chi}(u_1)\cap \miss_{\chi}(u_2)$, and their Vizing chains first intersect at edge $(x,y)$ which currently has color $\alpha$ under $\chi$. Then we can rotate their Vizing fans and flip part of their Vizing chains to shift $(u_1, v_1), (u_2, v_2)$ to $(w_1, x), (w_2, x)$ respectively to form a u-fan; note that $\alpha\in \miss_{\chi}(w_1)\cap \miss_{\chi}(w_2)$ after this shifting procedure.}\label{overview-pair}
+\end{figure}
+
+
+Let us make this a bit more precise. Fix an arbitrary color $\alpha$ and consider the set $U_\alpha$ of all the uncolored edges $(u, v)$ such that $\alpha\in \miss_\chi(u)$ and 
+the respective Vizing chain is of type $\{\alpha,\cdot\}$.  Also, assume there are $m_\alpha$ edges colored $\alpha$ under $\chi$. If most $\{\alpha,\cdot\}$-Vizing chains have length larger than $\Omega(m_\alpha / |U_\alpha|)$, then on average, two Vizing chains should meet within the first $O(m_\alpha / |U_\alpha|)$ steps; in this case, we can repeatedly pick two intersecting Vizing chains and create a u-fan by shifting their initial uncolored edges 
+to the intersection of these Vizing chains; see \Cref{overview-pair} for illustration. Given the length of the chains, this takes $O(m_\alpha / |U_\alpha|)$ time. Otherwise, the average cost of applying Vizing's color extension procedure is $O(m_\alpha / |U_\alpha|)$, and in this case we can directly color all those edges in $O(m_\alpha)$ time. Summing over all different $\alpha\in [\Delta+1]$ gives a near-linear runtime. The above argument will be detailed in the proof of \Cref{lem:build u-fans} in \Cref{sec:algo build u-fans}.
+
+
+The above discussion leaves out various technical challenges. For instance, moving around uncolored edges as described above breaks the assumption that the uncolored edges form a matching. 
+Handling this requires dedicating \emph{different} colors from $\miss_{\chi}(u)$ for every uncolored edge incident on a vertex $u$. This is formalized via the notion of {\em separability} in \Cref{sec:prelim:u}.
+Additionally, we have ignored all algorithmic aspects of (efficiently) finding pairs of intersecting Vizing chains, as well as the corner cases of Vizing fan intersections and fan-chain intersections. 
+We defer the discussions on these details to the actual proofs in subsequent sections. 
+
+

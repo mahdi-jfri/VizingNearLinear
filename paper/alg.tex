@@ -1,0 +1,53 @@
+\section{The Main Algorithm}
+\label{sec:main:algo}
+
+We are now ready to present our main technical result, which is a slightly weaker version of~\Cref{thm:main}, and focuses on achieving a near-linear time algorithm for $(\Delta+1)$ edge coloring (instead of 
+the exact $O(m\log{n})$ time in~\Cref{thm:main}; see the remark after that theorem). We will then use this theorem in~\Cref{sec:log(n)} to conclude the proof of~\Cref{thm:main}. 
+
+\begin{theorem}\label{thm:main-tech}
+    There is a randomized algorithm that, given any simple undirected graph $G = (V, E)$ on $n$ vertices and $m$ edges with maximum degree $\Delta$, finds a $(\Delta + 1)$-edge coloring of $G$ in $\tilde O(m)$ time with high probability.
+\end{theorem}
+
+Our main algorithm consists of two main components.
+The first component is an algorithm called $\ConUFans$ that takes a partial $(\Delta+1)$-edge coloring $\chi$ with $\lambda$ uncolored edges and either extends $\chi$ to $\Omega(\lambda)$ of these edges or modifies the coloring to construct a separable collection of $\Omega(\lambda)$ u-fans. \Cref{lem:build u-fans} summarizes the behavior of this algorithm.
+
+\begin{lemma}\label{lem:build u-fans}
+    Given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ and a set of $\lambda$ uncolored edges $U$, the algorithm $\ConUFans$ does one of the following in $O(m + \Delta \lambda)$ time:
+    \begin{enumerate}
+        \item  Extends the coloring to $\Omega(\lambda)$ uncolored edges.
+        \item  Modifies $\chi$ to obtain a separable collection of $\Omega(\lambda)$ u-fans $\mathcal U$.
+    \end{enumerate}
+\end{lemma}
+
+
+The second component is an algorithm called $\ColorUFans$ that takes a collection of $\lambda$ u-fans and extends the coloring to $\Omega(\lambda)$ of the edges in the u-fans. \Cref{lem:color u-fans} summarizes the behavior of this algorithm. The reader may find it helpful to keep in mind that the algorithm for \Cref{lem:color u-fans} is a generalization of algorithm for \Cref{lem:main:bipartite} in \Cref{sec:bipartite}.
+
+\begin{lemma}\label{lem:color u-fans}
+    Given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ and a separable collection of $\lambda$ u-fans $\mathcal U$, the algorithm $\ColorUFans$ extends $\chi$ to $\Omega(\lambda)$ edges in $O(m \log n)$ time w.h.p.
+\end{lemma}
+
+
+In Sections~\ref{sec:algo build u-fans} and \ref{sec:algo}, we  prove Lemmas~\ref{lem:build u-fans} and \ref{lem:color u-fans} respectively.
+Using these lemmas, we now show how to efficiently extend an edge coloring $\chi$ to the remaining uncolored edges.
+
+\begin{lemma}\label{lem:main extend}
+    Given a graph $G$ and a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ with $\lambda$ uncolored edges $U$, we can extend $\chi$ to the remaining uncolored edges in time $O((m + \Delta \lambda)\log^2 n)$ w.h.p.
+\end{lemma}
+
+\begin{proof}
+    Let $U$ denote  the set of edges that are uncolored by $\chi$.
+    We can then apply \Cref{lem:build u-fans} to either extend $\chi$ to a constant fraction of the edges in $U$ or construct a separable collection of $\Omega(\lambda)$ u-fans $\mathcal U$ in $O(m + \Delta \lambda)$ time. In the second case, we can then apply \Cref{lem:color u-fans} to color $\Omega(\lambda)$ of the edges contained in these u-fans in $O(m \log n)$ time w.h.p. Thus, we can extend $\chi$ to a constant fraction of the uncolored edges in $O(m \log n + \Delta \lambda)$ time w.h.p. After repeating this process  $O(\log \lambda) \leq O(\log n)$ many times, no edges remain uncolored. Thus, we can extend the coloring $\chi$ to the entire graph in $O((m + \Delta \lambda)\log^2 n)$ time w.h.p. 
+\end{proof}
+
+\noindent
+We now use this lemma to prove \Cref{thm:main-tech}.
+
+\begin{proof}[Proof of \Cref{thm:main-tech}.]
+We prove this by applying \Cref{lem:main extend} to the standard Euler partition framework \cite{gabow1985algorithms, sinnamon2019fast}. \fix{If $\Delta \leq 2$, every component of $G$ is a path or a cycle, and we color $G$ greedily with $\Delta + 1$ colors in $O(m + 1)$ time. Otherwise $\Delta \geq 3$, and} \del{Given a graph $G$,} we partition \del{it}\fix{$G$} into two edge-disjoint subgraphs $G_1$ and $G_2$ on the same vertex set such that $\Delta(G_i) \leq \delm{\lceil \Delta/2 \rceil}\fix{\lfloor \Delta/2 \rfloor + 1}$ for each $G_i$, where $\Delta(G_i)$ denotes the maximum degree of $G_i$\fix{ (which satisfies $\Delta(G_i) < \Delta$)}.\fixnote{fix:euler-degree}{No edge-partition of an odd-edge $2k$-regular graph has maximum degree at most $\lceil \Delta/2 \rceil$: in $K_3$ ($\Delta = 2$, $m = 3$), one part has at least two edges and hence maximum degree $2 > \lceil 2/2 \rceil = 1$. An Euler partition gives $\Delta(G_i) \leq \lfloor \Delta/2 \rfloor + 1$. Each recursive call keeps its own maximum degree $\Delta(G_i)$, the recursion stops at $\Delta(H) \leq 2$ (colored greedily), and up to three smallest color classes are uncolored instead of two.} We then recursively compute a $(\Delta(G_i) + 1)$-edge coloring $\chi_i$ for each $G_i$. Combining $\chi_1$ and $\chi_2$, we obtain a \del{$(\Delta + 3)$}\fix{$(\Delta(G_1) + \Delta(G_2) + 2)$}-edge coloring $\chi$ of $G$\fix{, which uses at most $2(\lfloor \Delta/2 \rfloor + 1) + 2 \leq \Delta + 4$ colors}. We then uncolor the \del{two}\fix{$s \leq 3$} smallest color classes in $\chi$ \fix{needed to leave at most $\Delta + 1$ colors}, which contain $O(m / \Delta)$ edges, and apply \Cref{lem:main extend} to recolor all of the uncolored edges in $\chi$ using only $\Delta + 1$ colors in $O(m \log^2 n)$ time w.h.p.
+
+To show that the total running time of the algorithm is $O(m \log^3n)$,
+first note that \fix{defining $\hat\Delta_0 := \Delta$ and $\hat\Delta_{i+1} := \lfloor \hat\Delta_i / 2 \rfloor + 1$ gives $\hat\Delta_i = \lfloor (\Delta - 2)/2^i \rfloor + 2$ for $\Delta \geq 2$, so every subgraph at level $i$ has maximum degree at most $\hat\Delta_i$, and} the depth of the recursion tree is \fix{at most $\lfloor \log_2(\Delta - 2) \rfloor + 1 = $ }$O(\log \Delta)$.
+Next, consider the $i^{th}$ level of the recursion tree, for an arbitrary $i = O(\log \Delta)$: we have $2^i$ edge-disjoint subgraphs $G_1,\dots,G_{2^i}$ such that $\Delta(G_j) \leq \fix{\hat\Delta_i = }O(\Delta/2^i)$ and $\sum_{j = 1}^{2^i} |E(G_j)| = m$.
+Since the total running time at recursion level $i$ is $O(m \log^2 n)$ and the depth of the recursion tree is $O(\log \Delta)$, it follows that the total running time is $O(m \log^3 n)$ w.h.p.
+\end{proof}
+

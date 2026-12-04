@@ -1,0 +1,279 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{GKMU18}
+
+\bibitem[Alo03]{alon2003simple}
+Noga Alon.
+\newblock {A simple algorithm for edge-coloring bipartite multigraphs}.
+\newblock {\em Information Processing Letters}, 85(6):301--302, 2003.
+
+\bibitem[Arj82]{arjomandi1982efficient}
+Eshrat Arjomandi.
+\newblock {An efficient algorithm for colouring the edges of a graph with $\Delta+1$ colours}.
+\newblock {\em INFOR: Information Systems and Operational Research}, 20(2):82--101, 1982.
+
+\bibitem[Ass25]{Assadi24}
+Sepehr Assadi.
+\newblock {Faster Vizing and Near-Vizing Edge Coloring Algorithms}.
+\newblock In {\em Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2025.
+
+\bibitem[BBKO22]{balliu2022distributed}
+Alkida Balliu, Sebastian Brandt, Fabian Kuhn, and Dennis Olivetti.
+\newblock {Distributed edge coloring in time polylogarithmic in $\Delta$}.
+\newblock In {\em Proceedings of the 2022 ACM Symposium on Principles of Distributed Computing}, pages 15--25, 2022.
+
+\bibitem[BCC{\etalchar{+}}24]{BhattacharyaCCSZ24}
+Sayan Bhattacharya, Din Carmon, Mart{\'\i}n Costa, Shay Solomon, and Tianyi Zhang.
+\newblock {Faster $(\Delta+1)$-Edge Coloring: Breaking the $m\sqrt{n}$ Time Barrier}.
+\newblock In {\em 65th IEEE Symposium on Foundations of Computer Science (FOCS)}, 2024.
+
+\bibitem[BCHN18]{BhattacharyaCHN18}
+Sayan Bhattacharya, Deeparnab Chakrabarty, Monika Henzinger, and Danupon Nanongkai.
+\newblock {Dynamic Algorithms for Graph Coloring}.
+\newblock In {\em Proceedings of the Twenty-Ninth Annual {ACM-SIAM} Symposium on Discrete Algorithms (SODA)}, pages 1--20. {SIAM}, 2018.
+
+\bibitem[BCPS24a]{BhattacharyaCPS24c}
+Sayan Bhattacharya, Mart{\'{\i}}n Costa, Nadav Panski, and Shay Solomon.
+\newblock {Arboricity-Dependent Algorithms for Edge Coloring}.
+\newblock In {\em 19th Scandinavian Symposium and Workshops on Algorithm Theory (SWAT)}, volume 294 of {\em LIPIcs}, pages 12:1--12:15, 2024.
+
+\bibitem[BCPS24b]{BhattacharyaCPS24b}
+Sayan Bhattacharya, Mart{\'{\i}}n Costa, Nadav Panski, and Shay Solomon.
+\newblock {Density-Sensitive Algorithms for ({\(\Delta\)} + 1)-Edge Coloring}.
+\newblock In {\em 32nd Annual European Symposium on Algorithms, {ESA} 2024}, volume 308 of {\em LIPIcs}, pages 23:1--23:18, 2024.
+
+\bibitem[BCPS24c]{BhattacharyaCPS24}
+Sayan Bhattacharya, Mart\'in Costa, Nadav Panski, and Shay Solomon.
+\newblock {Nibbling at Long Cycles: Dynamic (and Static) Edge Coloring in Optimal Time}.
+\newblock In {\em Proceedings of the {ACM-SIAM} Symposium on Discrete Algorithms (SODA)}. {SIAM}, 2024.
+
+\bibitem[BCSZ25]{BhattacharyaCSZ24}
+Sayan Bhattacharya, Mart{\'\i}n Costa, Shay Solomon, and Tianyi Zhang.
+\newblock {Even Faster $(\Delta+1)$-Edge Coloring via Shorter Multi-Step Vizing Chains}.
+\newblock In {\em Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2025.
+
+\bibitem[BD23]{BernshteynD23}
+Anton Bernshteyn and Abhishek Dhawan.
+\newblock Fast algorithms for vizing's theorem on bounded degree graphs.
+\newblock {\em CoRR}, abs/2303.05408, 2023.
+
+\bibitem[BD24]{bernshteyn2024linear}
+Anton Bernshteyn and Abhishek Dhawan.
+\newblock {A linear-time algorithm for $(1+\epsilon)\Delta$-edge-coloring}.
+\newblock {\em arXiv preprint arXiv:2407.04887}, 2024.
+
+\bibitem[BDH{\etalchar{+}}19]{BehnezhadDHKS19}
+Soheil Behnezhad, Mahsa Derakhshan, MohammadTaghi Hajiaghayi, Marina Knittel, and Hamed Saleh.
+\newblock Streaming and massively parallel algorithms for edge coloring.
+\newblock In {\em 27th Annual European Symposium on Algorithms (ESA)}, volume 144 of {\em LIPIcs}, pages 15:1--15:14, 2019.
+
+\bibitem[Ber22]{Bernshteyn22}
+Anton Bernshteyn.
+\newblock {A fast distributed algorithm for $(\Delta+1)$-edge-coloring}.
+\newblock {\em J. Comb. Theory, Ser. {B}}, 152:319--352, 2022.
+
+\bibitem[BGW21]{BhattacharyaGW21}
+Sayan Bhattacharya, Fabrizio Grandoni, and David Wajc.
+\newblock Online edge coloring algorithms via the nibble method.
+\newblock In {\em Proceedings of the{ACM-SIAM} Symposium on Discrete Algorithms (SODA)}, pages 2830--2842. {SIAM}, 2021.
+
+\bibitem[BM17]{BarenboimM17}
+Leonid Barenboim and Tzalik Maimon.
+\newblock Fully-dynamic graph algorithms with sublinear time inspired by distributed computing.
+\newblock In {\em International Conference on Computational Science (ICCS)}, volume 108 of {\em Procedia Computer Science}, pages 89--98. Elsevier, 2017.
+
+\bibitem[BSVW24]{BilkstadSVW24}
+Joakim Blikstad, Ola Svensson, Radu Vintan, and David Wajc.
+\newblock Online edge coloring is (nearly) as easy as offline.
+\newblock In {\em Proceedings of the Annual {ACM} Symposium on Theory of Computing (STOC)}. {ACM}, 2024.
+
+\bibitem[BSVW25]{BlikstadOnline2025}
+Joakim Blikstad, Ola Svensson, Radu Vintan, and David Wajc.
+\newblock {Deterministic Online Bipartite Edge Coloring}.
+\newblock In {\em Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2025.
+
+\bibitem[CH82]{cole1982edge}
+Richard Cole and John Hopcroft.
+\newblock On edge coloring bipartite graphs.
+\newblock {\em SIAM Journal on Computing}, 11(3):540--546, 1982.
+
+\bibitem[CHL{\etalchar{+}}20]{ChangHLPU20}
+Yi{-}Jun Chang, Qizheng He, Wenzheng Li, Seth Pettie, and Jara Uitto.
+\newblock {Distributed Edge Coloring and a Special Case of the Constructive Lov{\'{a}}sz Local Lemma}.
+\newblock {\em {ACM} Trans. Algorithms}, 16(1):8:1--8:51, 2020.
+
+\bibitem[Chr23]{Christiansen23}
+Aleksander Bj{\o}rn~Grodt Christiansen.
+\newblock {The Power of Multi-step Vizing Chains}.
+\newblock In {\em Proceedings of the 55th Annual {ACM} Symposium on Theory of Computing (STOC)}, pages 1013--1026. {ACM}, 2023.
+
+\bibitem[Chr24]{Christiansen24}
+Aleksander B.~G. Christiansen.
+\newblock Deterministic dynamic edge-colouring.
+\newblock {\em CoRR}, abs/2402.13139, 2024.
+
+\bibitem[CK08]{cole2008new}
+Richard Cole and {\L}ukasz Kowalik.
+\newblock New linear-time algorithms for edge-coloring planar graphs.
+\newblock {\em Algorithmica}, 50(3):351--368, 2008.
+
+\bibitem[CMZ24]{chechik2023streaming}
+Shiri Chechik, Doron Mukhtar, and Tianyi Zhang.
+\newblock Streaming edge coloring with subquadratic palette size.
+\newblock In {\em 51st International Colloquium on Automata, Languages, and Programming, {ICALP} 2024, July 8-12, 2024, Tallinn, Estonia}, volume 297 of {\em LIPIcs}, pages 40:1--40:12. Schloss Dagstuhl - Leibniz-Zentrum f{\"{u}}r Informatik, 2024.
+
+\bibitem[CN90]{chrobak1990improved}
+Marek Chrobak and Takao Nishizeki.
+\newblock Improved edge-coloring algorithms for planar graphs.
+\newblock {\em Journal of Algorithms}, 11(1):102--116, 1990.
+
+\bibitem[COS01]{combinatorica/ColeOS01}
+Richard Cole, Kirstin Ost, and Stefan Schirra.
+\newblock {Edge-Coloring Bipartite Multigraphs in $O(E \log D)$ Time}.
+\newblock {\em Comb.}, 21(1):5--12, 2001.
+
+\bibitem[CPW19]{CohenPW19}
+Ilan~Reuven Cohen, Binghui Peng, and David Wajc.
+\newblock Tight bounds for online edge coloring.
+\newblock In {\em 60th {IEEE} Annual Symposium on Foundations of Computer Science (FOCS)}, pages 1--25. {IEEE} Computer Society, 2019.
+
+\bibitem[CRV24]{ChristiansenRV24}
+Aleksander B.~G. Christiansen, Eva Rotenberg, and Juliette Vlieghe.
+\newblock Sparsity-parameterised dynamic edge colouring.
+\newblock In {\em 19th Scandinavian Symposium and Workshops on Algorithm Theory (SWAT)}, volume 294 of {\em LIPIcs}, pages 20:1--20:18, 2024.
+
+\bibitem[CY89]{chrobak1989fast}
+Marek Chrobak and Moti Yung.
+\newblock Fast algorithms for edge-coloring planar graphs.
+\newblock {\em Journal of Algorithms}, 10(1):35--51, 1989.
+
+\bibitem[DadH90]{DietzfelbingerH90}
+Martin Dietzfelbinger and Friedhelm~Meyer auf~der Heide.
+\newblock A new universal class of hash functions and dynamic hashing in real time.
+\newblock In Mike Paterson, editor, {\em Automata, Languages and Programming, 17th International Colloquium, ICALP90, Warwick University, England, UK, July 16-20, 1990, Proceedings}, volume 443 of {\em Lecture Notes in Computer Science}, pages 6--19. Springer, 1990.
+
+\bibitem[Dav23]{Davies23}
+Peter Davies.
+\newblock Improved distributed algorithms for the lov{\'{a}}sz local lemma and edge coloring.
+\newblock In {\em Proceedings of the {ACM-SIAM} Symposium on Discrete Algorithms (SODA)}, pages 4273--4295. {SIAM}, 2023.
+
+\bibitem[DGS25]{dudeja2024randomizedgreedyonlineedge}
+Aditi Dudeja, Rashmika Goswami, and Michael Saks.
+\newblock {Randomized Greedy Online Edge Coloring Succeeds for Dense and Randomly-Ordered Graphs}.
+\newblock In {\em Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2025.
+
+\bibitem[Dha24a]{Dhawan24}
+Abhishek Dhawan.
+\newblock Edge-coloring algorithms for bounded degree multigraphs.
+\newblock In David~P. Woodruff, editor, {\em Proceedings of the 2024 {ACM-SIAM} Symposium on Discrete Algorithms, {SODA} 2024, Alexandria, VA, USA, January 7-10, 2024}, pages 2120--2157. {SIAM}, 2024.
+
+\bibitem[Dha24b]{dhawan2024simple}
+Abhishek Dhawan.
+\newblock A simple algorithm for near-vizing edge-coloring in near-linear time.
+\newblock {\em arXiv preprint arXiv:2407.16585}, 2024.
+
+\bibitem[DHZ19]{duan2019dynamic}
+Ran Duan, Haoqing He, and Tianyi Zhang.
+\newblock Dynamic edge coloring with improved approximation.
+\newblock In {\em 30th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2019.
+
+\bibitem[EK24]{elkin2024deterministic}
+Michael Elkin and Ariel Khuzman.
+\newblock {Deterministic Simple $(1+\epsilon)$-Edge-Coloring in Near-Linear Time}.
+\newblock {\em arXiv preprint arXiv:2401.10538}, 2024.
+
+\bibitem[EPS14]{elkin20142delta}
+Michael Elkin, Seth Pettie, and Hsin-Hao Su.
+\newblock {$(2\Delta - 1)$-Edge-Coloring is Much Easier than Maximal Matching in the Distributed Setting}.
+\newblock In {\em Proceedings of the Twenty-Sixth Annual ACM-SIAM Symposium on Discrete Algorithms}, pages 355--370. SIAM, 2014.
+
+\bibitem[FGK17]{fischer2017deterministic}
+Manuela Fischer, Mohsen Ghaffari, and Fabian Kuhn.
+\newblock Deterministic distributed edge-coloring via hypergraph maximal matching.
+\newblock In {\em 2017 IEEE 58th Annual Symposium on Foundations of Computer Science (FOCS)}, pages 180--191. IEEE, 2017.
+
+\bibitem[GKK10]{goel2010perfect}
+Ashish Goel, Michael Kapralov, and Sanjeev Khanna.
+\newblock Perfect matchings in $o(n\log n)$ time in regular bipartite graphs.
+\newblock In {\em Proceedings of the Forty-second ACM Symposium on Theory of Computing}, pages 39--46, 2010.
+
+\bibitem[GKMU18]{ghaffari2018deterministic}
+Mohsen Ghaffari, Fabian Kuhn, Yannic Maus, and Jara Uitto.
+\newblock Deterministic distributed edge-coloring with fewer colors.
+\newblock In {\em Proceedings of the 50th Annual ACM SIGACT Symposium on Theory of Computing}, pages 418--430, 2018.
+
+\bibitem[GNK{\etalchar{+}}85]{gabow1985algorithms}
+Harold~N Gabow, Takao Nishizeki, Oded Kariv, Daneil Leven, and Osamu Terada.
+\newblock Algorithms for edge coloring.
+\newblock {\em Technical Rport}, 1985.
+
+\bibitem[GP20]{grebik2020measurable}
+Jan Greb{\'\i}k and Oleg Pikhurko.
+\newblock Measurable versions of vizing's theorem.
+\newblock {\em Advances in Mathematics}, 374:107378, 2020.
+
+\bibitem[GS24]{ghosh2023low}
+Prantar Ghosh and Manuel Stoeckl.
+\newblock Low-memory algorithms for online edge coloring.
+\newblock In {\em 51st International Colloquium on Automata, Languages, and Programming, {ICALP} 2024, July 8-12, 2024, Tallinn, Estonia}, volume 297 of {\em LIPIcs}, pages 71:1--71:19. Schloss Dagstuhl - Leibniz-Zentrum f{\"{u}}r Informatik, 2024.
+
+\bibitem[Hol81]{holyer1981np}
+Ian Holyer.
+\newblock The np-completeness of edge-coloring.
+\newblock {\em SIAM Journal on computing}, 10(4):718--720, 1981.
+
+\bibitem[KLS{\etalchar{+}}22]{KulkarniLSST22}
+Janardhan Kulkarni, Yang~P. Liu, Ashwin Sah, Mehtaab Sawhney, and Jakub Tarnawski.
+\newblock Online edge coloring via tree recurrences and correlation decay.
+\newblock In {\em 54th Annual {ACM} {SIGACT} Symposium on Theory of Computing (STOC)}, pages 104--116. {ACM}, 2022.
+
+\bibitem[Kow24]{Kowalik24}
+Lukasz Kowalik.
+\newblock {Edge-Coloring Sparse Graphs with {\(\Delta\)} Colors in Quasilinear Time}.
+\newblock In {\em 32nd Annual European Symposium on Algorithms, {ESA} 2024}, volume 308 of {\em LIPIcs}, pages 81:1--81:17, 2024.
+
+\bibitem[KS87]{karloff1987efficient}
+Howard~J Karloff and David~B Shmoys.
+\newblock Efficient parallel algorithms for edge coloring problems.
+\newblock {\em Journal of Algorithms}, 8(1):39--52, 1987.
+
+\bibitem[Kus22]{Kuszmaul22}
+William Kuszmaul.
+\newblock A hash table without hash functions, and how to get the most out of your random bits.
+\newblock In {\em 63rd {IEEE} Annual Symposium on Foundations of Computer Science, {FOCS} 2022, Denver, CO, USA, October 31 - November 3, 2022}, pages 991--1001. {IEEE}, 2022.
+
+\bibitem[PR01]{panconesi2001some}
+Alessandro Panconesi and Romeo Rizzi.
+\newblock Some simple distributed algorithms for sparse networks.
+\newblock {\em Distributed computing}, 14(2):97--100, 2001.
+
+\bibitem[SB24]{behnezhad2023streaming}
+Mohammad Saneian and Soheil Behnezhad.
+\newblock Streaming edge coloring with asymptotically optimal colors.
+\newblock In {\em 51st International Colloquium on Automata, Languages, and Programming, {ICALP} 2024, July 8-12, 2024, Tallinn, Estonia}, volume 297 of {\em LIPIcs}, pages 121:1--121:20. Schloss Dagstuhl - Leibniz-Zentrum f{\"{u}}r Informatik, 2024.
+
+\bibitem[Sha49]{shannon1949theorem}
+Claude~E Shannon.
+\newblock A theorem on coloring the lines of a network.
+\newblock {\em Journal of Mathematics and Physics}, 28(1-4):148--152, 1949.
+
+\bibitem[Sin19]{sinnamon2019fast}
+Corwin Sinnamon.
+\newblock Fast and simple edge-coloring algorithms.
+\newblock {\em arXiv preprint arXiv:1907.03201}, 2019.
+
+\bibitem[SW21]{SaberiW21}
+Amin Saberi and David Wajc.
+\newblock The greedy algorithm is not optimal for on-line edge coloring.
+\newblock In {\em 48th International Colloquium on Automata, Languages, and Programming (ICALP)}, volume 198 of {\em LIPIcs}, pages 109:1--109:18, 2021.
+
+\bibitem[Viz64]{Vizing}
+V.~G. Vizing.
+\newblock On an estimate of the chromatic class of a p-graph.
+\newblock {\em Discret Analiz}, 3:25--30, 1964.
+
+\bibitem[Viz65]{vizing1965chromatic}
+Vadim~G Vizing.
+\newblock The chromatic class of a multigraph.
+\newblock {\em Cybernetics}, 1(3):32--41, 1965.
+
+\end{thebibliography}

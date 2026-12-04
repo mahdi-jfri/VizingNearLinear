@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Comparator.Challenge",
+  "solution_module": "Comparator.Solution",
+  "theorem_names": [
+    "Vizing.theorem_1_1",
+    "Vizing.theorem_3_1",
+    "Vizing.corollary_C_1_1",
+    "Vizing.corollary_C_1_2"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

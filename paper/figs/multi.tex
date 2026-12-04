@@ -1,0 +1,153 @@
+\begin{tikzpicture}[thick,scale=1]
+	\draw (0, 3) node(1)[circle, draw, color=cyan, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = $u_1$] {};
+	
+	\draw (-2, 1) node(2)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = 180:{$v_1$}] {};
+	
+	\draw (-1, 1) node(3)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (0, 1) node(4)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (1, 1) node(5)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (3, 1) node(6)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (5, 1) node(7)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (7, 1) node(8)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	%\draw (9, 1) node(9)[circle, draw, fill=black!50, inner sep=0pt, minimum width=6pt, label=$x$] {};
+	% \draw (9, -1) node(10)[circle, draw, fill=black!50, inner sep=0pt, minimum width=6pt, label=-90:{$y$}] {};
+	
+	\draw (0, -3) node(11)[circle, draw, color=cyan, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = -90:{$u_2$}] {};
+	
+	\draw (-2, -1) node(12)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = 180:{$v_2$}] {};
+	
+	\draw (-1, -1) node(13)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (0, -1) node(14)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (1, -1) node(15)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (3, -1) node(16)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (5, -1) node(17)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (7, -1) node(18)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw [line width = 0.5mm, dashed] (1) to (2);
+	\draw [line width = 0.5mm, pink] (1) to (3);
+	\draw [line width = 0.5mm, magenta] (1) to (4);
+	\draw [line width = 0.5mm, purple] (1) to (5);
+	\draw [line width = 0.5mm, cyan] (5) to node[below] {$\alpha$} (6);
+	\draw [line width = 0.5mm, purple] (6) to (7);
+	\draw [line width = 0.5mm, cyan] (7) to node[below] {$\alpha$} (8);
+	\draw [line width = 0.5mm, purple] (8) to[out=-110, in=110] (18);
+	\node at (6.5, 0) {$e$};
+	\node at (7.5, 0) {$e'$};
+	
+	\draw [line width = 0.5mm, dashed] (11) to (12);
+	\draw [line width = 0.5mm, lime] (11) to (13);
+	\draw [line width = 0.5mm, teal] (11) to (14);
+	\draw [line width = 0.5mm, olive] (11) to (15);
+	\draw [line width = 0.5mm, cyan] (15) to node[above] {$\alpha$} (16);
+	\draw [line width = 0.5mm, olive] (16) to (17);
+	\draw [line width = 0.5mm, cyan] (17) to node[above] {$\alpha$} (18);
+	\draw [line width = 0.5mm, olive] (18) to[out=70, in=-70] (8);
+	
+	\draw [gray!50] plot [smooth cycle] coordinates {(0, 4) (-3, 1)  (-0.5, 0.5) (2, 1)};
+	\node at (0, 4.5) {Vizing fan $\F$ around $u_1$};
+	
+	\draw [gray!50] plot [smooth cycle] coordinates {(0, -4) (-3, -1)  (-0.5, -0.5) (2, -1)};
+	\node at (0, -4.5) {Vizing fan $\F'$ around $u_2$};
+	
+	% \draw [->, line width = 1.5mm] (4, -4) to (4, -6);
+        \draw[->, >={Triangle}, thick, line width = 0.9mm] (4, -4) to (4, -6);
+	
+	\draw (0, -7) node(21)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_1$] {};
+	
+	\draw (-2, -9) node(22)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = 180:{$v_1$}] {};
+	
+	\draw (-1, -9) node(23)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (0, -9) node(24)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (1, -9) node(25)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (3, -9) node(26)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (5, -9) node(27)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (7, -9) node(28)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	%\draw (9, -9) node(29)[circle, draw, fill=black!50, inner sep=0pt, minimum width=6pt, label = $x$] {};
+	%\draw (9, -11) node(30)[circle, draw, fill=black!50, inner sep=0pt, minimum width=6pt, label = -90:{$y$}] {};
+	
+	\draw (0, -13) node(31)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = -90:{$u_2$}] {};
+	
+	\draw (-2, -11) node(32)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = 180:{$v_2$}] {};
+	
+	\draw (-1, -11) node(33)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (0, -11) node(34)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (1, -11) node(35)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (3, -11) node(36)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (5, -11) node(37)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw (7, -11) node(38)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	
+	\draw [line width = 0.5mm, pink] (21) to (22);
+	\draw [line width = 0.5mm, magenta] (21) to (23);
+	\draw [line width = 0.5mm, purple] (21) to (24);
+	\draw [line width = 0.5mm, cyan] (21) to node[right] {$\alpha$} (25);
+	\draw [line width = 0.5mm, purple] (25) to (26);
+	\draw [line width = 0.5mm, cyan] (26) to node[below] {$\alpha$} (27);
+	\draw [line width = 0.5mm, purple] (27) to (28);
+	\draw [line width = 0.5mm, dashed] (28) to[out=-70, in=70] (38);
+	
+	\draw [line width = 0.5mm, lime] (31) to (32);
+	\draw [line width = 0.5mm, teal] (31) to (33);
+	\draw [line width = 0.5mm, olive] (31) to (34);
+	\draw [line width = 0.5mm, cyan] (31) to node[right] {$\alpha$} (35);
+	\draw [line width = 0.5mm, olive] (35) to (36);
+	\draw [line width = 0.5mm, cyan] (36) to node[above] {$\alpha$} (37);
+	\draw [line width = 0.5mm, olive] (37) to (38);
+	\draw [line width = 0.5mm, cyan] (38) to[out=110, in=-110] node[right] {$\alpha$} (28);
+	
+	\node at (6.5, -10) {$e$};
+	\node at (7.5, -10) {$e'$};	
+\end{tikzpicture}

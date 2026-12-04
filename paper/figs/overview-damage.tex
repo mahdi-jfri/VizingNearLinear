@@ -1,0 +1,101 @@
+\begin{tikzpicture}[thick,scale=1]
+	
+	\draw (7, 0) node(1)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u'$] {};
+	\draw (5, 0) node(2)[circle, draw, color=orange, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = $v'$] {};	
+	
+	\draw (3, 2) node(3)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (1, 2) node(4)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-1, 2) node(5)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-3, 2) node(6)[circle, draw, fill=black!50, 
+	inner sep=0pt, minimum width=6pt, label = $v_1$] {};
+	\draw (-5, 2) node(7)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_1$] {};
+	
+	
+	
+	\draw (3, 1) node(13)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (1, 1) node(14)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-1, 1) node(15)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-3, 1) node(16)[circle, draw, fill=black!50, 
+	inner sep=0pt, minimum width=6pt, label = $v_2$] {};
+	\draw (-5, 1) node(17)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_2$] {};
+	
+	
+	\draw (3, 0) node(23)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (1, 0) node(24)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-1, 0) node(25)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-3, 0) node(26)[circle, draw, fill=black!50, 
+	inner sep=0pt, minimum width=6pt, label = $v_3$] {};
+	\draw (-5, 0) node(27)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_3$] {};
+	
+	
+	\draw (3, -1) node(33)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (1, -1) node(34)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-1, -1) node(35)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-3, -1) node(36)[circle, draw, fill=black!50, 
+	inner sep=0pt, minimum width=6pt, label = $v_4$] {};
+	\draw (-5, -1) node(37)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_4$] {};
+	
+	
+	\draw (3, -2) node(43)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (1, -2) node(44)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-1, -2) node(45)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt] {};
+	\draw (-3, -2) node(46)[circle, draw, fill=black!50, 
+	inner sep=0pt, minimum width=6pt, label = $v_5$] {};
+	\draw (-5, -2) node(47)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=6pt, label = $u_5$] {};
+	
+	
+	\draw [line width = 0.5mm, dashed] (1) to (2);
+	
+	\draw [line width = 0.5mm, color=purple] (2) to (3);
+	\draw [line width = 0.5mm, color=orange] (3) to node[above] {$\beta$} (4);
+	\draw [line width = 0.5mm, color=purple] (4) to (5);
+	\draw [line width = 0.5mm, color=orange] (5) to node[above] {$\beta$} (6);
+	\draw [line width = 0.5mm, dashed] (6) to (7);
+	
+	\draw [line width = 0.5mm, color=cyan] (2) to (13);
+	\draw [line width = 0.5mm, color=orange] (13) to node[above] {$\beta$} (14);
+	\draw [line width = 0.5mm, color=cyan] (14) to (15);
+	\draw [line width = 0.5mm, color=orange] (15) to node[above] {$\beta$} (16);
+	\draw [line width = 0.5mm, dashed] (16) to (17);
+	
+	\draw [line width = 0.5mm, color=magenta] (2) to (23);
+	\draw [line width = 0.5mm, color=orange] (23) to node[above] {$\beta$} (24);
+	\draw [line width = 0.5mm, color=magenta] (24) to (25);
+	\draw [line width = 0.5mm, color=orange] (25) to node[above] {$\beta$} (26);
+	\draw [line width = 0.5mm, dashed] (26) to (27);
+	
+	\draw [line width = 0.5mm, color=teal] (2) to (33);
+	\draw [line width = 0.5mm, color=orange] (33) to node[above] {$\beta$} (34);
+	\draw [line width = 0.5mm, color=teal] (34) to (35);
+	\draw [line width = 0.5mm, color=orange] (35) to node[above] {$\beta$} (36);
+	\draw [line width = 0.5mm, dashed] (36) to (37);
+	
+	\draw [line width = 0.5mm, color=olive] (2) to (43);
+	\draw [line width = 0.5mm, color=orange] (43) to node[above] {$\beta$} (44);
+	\draw [line width = 0.5mm, color=olive] (44) to (45);
+	\draw [line width = 0.5mm, color=orange] (45) to node[above] {$\beta$} (46);
+	\draw [line width = 0.5mm, dashed] (46) to (47);
+	
+\end{tikzpicture}

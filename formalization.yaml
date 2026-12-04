@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): https://github.com/mathlib-initiative/formalization.yaml
+
+version: "v0.4"
+
+project:
+  name: "Vizing's theorem in near-linear time"
+  description: >-
+    A Lean 4 proof of Theorems 1.1 and 3.1 and Corollary C.1 (parts 1 and 2) of Assadi,
+    Behnezhad, Bhattacharya, Costa, Solomon and Zhang. Theorem 1.1: there is a randomized
+    algorithm that, given a simple graph on n vertices and m edges with maximum degree Delta,
+    finds a (Delta+1)-edge coloring in O(m log n) time with high probability. Theorem 3.1 gives a
+    Delta-edge coloring of a bipartite graph in O(m polylog n) time. Corollary C.1 gives, in
+    O(m log Delta) time, (Delta+1)-edge colorings of simple graphs and (Delta+mu)-edge colorings
+    of loopless multigraphs, in both cases for graphs without isolated vertices. Each algorithm is
+    one program for a randomized word RAM, and the proof shows that on every input that meets
+    these conditions, with probability at least 1 - n^(-d) for every constant d, it halts with a
+    correct coloring within the time bound. Theorem 1.1 and Corollary C.1 also bound
+    the space of the run. Every cited result that the proofs use is proved in the library.
+  authors: ["Mahdi JafariRaviz"]
+  responsible_maintainers: ["Mahdi JafariRaviz"]
+  license: "Apache-2.0"
+
+sources:
+  - title: "Vizing's Theorem in Near-Linear Time"
+    authors: ["Sepehr Assadi", "Soheil Behnezhad", "Sayan Bhattacharya", "Martín Costa",
+              "Shay Solomon", "Tianyi Zhang"]
+    id: "arXiv:2410.05240v3"
+    type: "paper"
+    location: "Theorem 1.1, Theorem 3.1, Corollary C.1 (parts 1 and 2)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Fast algorithms for Vizing's theorem on bounded degree graphs"
+    authors: ["Anton Bernshteyn", "Abhishek Dhawan"]
+    id: "arXiv:2303.05408v5"
+    type: "paper"
+    location: "Algorithm 5.3 and Sections 5 to 7 (Proposition C.3 of the main source)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Edge-coloring algorithms for bounded degree multigraphs"
+    authors: ["Abhishek Dhawan"]
+    id: "arXiv:2307.06579v3"
+    type: "paper"
+    location: "Theorem 1.6, part 1, and Appendix A (Proposition C.5 of the main source)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "A New Universal Class of Hash Functions and Dynamic Hashing in Real Time"
+    authors: ["Martin Dietzfelbinger", "Friedhelm Meyer auf der Heide"]
+    id: "doi:10.1007/BFb0032018"
+    type: "paper"
+    location: "The dynamic dictionary of Sections 2 to 5 (Proposition 5.6 of the main source)"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      The library proves Proposition 5.6 of the main source for a word-RAM program that follows
+      this dictionary with changes to the construction. README.md, section "The dictionaries",
+      lists the changes, and the module docstring of Vizing/Dict/Prop56.lean, section "Departures
+      from [DietzfelbingerH90]", describes them in full. Theorem 1.1 and Corollary C.1 use the
+      dictionary inside a restarting wrapper, described in the same README section.
+
+related_formalizations:
+  - id: "https://github.com/mahdi-jfri/WordRam"
+    relationship: "builds-on"
+    note: >-
+      The machine model of the statements (WordRAM/Model.lean and WordRAM/Space.lean), and the
+      program logic, contracts, linking and dictionary oracle that the proofs use.
+
+classification:
+  arxiv: ["cs.DS"]
+  msc2020: ["68W20", "68W40", "05C15", "05C85"]
+
+status:
+  scope: >-
+    Theorems 1.1 and 3.1 and Corollary C.1, parts 1 and 2. Not Theorem A.1, whose proof does not
+    give its time bound (part 2 of Corollary C.1 states the bound that it gives), and not
+    Shannon's theorem (Theorem B.1 and part 3 of Corollary C.1).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Vizing.theorem_1_1"
+      file: "Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Vizing.theorem_3_1"
+      file: "Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Vizing.corollary_C_1_1"
+      file: "Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Vizing.corollary_C_1_2"
+      file: "Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: >-
+    AI agents wrote all of the Lean code, under the direction of the author. This includes the
+    statements (Vizing/Statement/Graph.lean, Vizing/Statement/Multigraph.lean and
+    Vizing/Statement/Main.lean) and the machine model (WordRAM/Model.lean and
+    WordRAM/Space.lean). AI agents also wrote the list of corrections and the corrected copy of
+    the paper.
+
+fidelity:
+  divergences: >-
+    The paper does not fix a machine model. The statements fix one: the randomized word RAM of
+    the package WordRAM, with words of Theta(log N) bits, where N is the input length plus its
+    largest number. "With high probability" is read as probability at least 1 - n^(-d) for every
+    constant d, with one program for all d. Time O(f) is read as K*(f+1) steps. Theorem 1.1 and
+    Corollary C.1 add a space bound for the whole run, O(n+m) and O(m), which the paper states
+    for its data structures only. Corollary C.1 assumes that no vertex is isolated, since the
+    paper's proof does not bound the failure probability in terms of n otherwise. Theorem A.1 is
+    not stated, since its proof gives O(m (log Delta + log n)) and not O(m log n). The proofs
+    correct the paper in 32 places, listed in corrections/paper.md: 3 results that are false as
+    written, 8 steps of algorithms that fail as written, 13 steps of proofs that do not follow as
+    written, 2 steps that the paper leaves out, 1 claim that fails in a trivial case, and 5
+    misprints. corrections/cited.md lists 7 more places in the two cited works. Of all these, only
+    the one about isolated vertices changes the four theorems, through the assumption of
+    Corollary C.1. paper/vizing-near-linear-corrected.pdf is a copy of the paper with each
+    correction made in place.
+
+review:
+  status: "self-assessed"
+  reviewers: ["Mahdi JafariRaviz"]
+  notes: >-
+    The author checked by hand that the statements and the machine model match Theorems 1.1 and
+    3.1 and Corollary C.1 of the paper, with the differences listed under fidelity. These are the
+    five files that Comparator/Challenge.lean repeats: WordRAM/Model.lean, WordRAM/Space.lean,
+    Vizing/Statement/Graph.lean, Vizing/Statement/Multigraph.lean and
+    Vizing/Statement/Main.lean. The proofs were not read by hand. Lean's kernel checks every
+    proof, so the trust in the result rests on the statements, not on how the proofs were
+    written. No other person has reviewed the formalization.
+
+alignment:
+  namespace: "Vizing"
+  statements:
+    - source: "Theorem 1.1"
+      lean: "Vizing.theorem_1_1"
+      module: "Comparator/Solution.lean"
+      status: "proved"
+    - source: "Theorem 3.1"
+      lean: "Vizing.theorem_3_1"
+      module: "Comparator/Solution.lean"
+      status: "proved"
+    - source: "Corollary C.1, part 1"
+      lean: "Vizing.corollary_C_1_1"
+      module: "Comparator/Solution.lean"
+      status: "proved"
+    - source: "Corollary C.1, part 2"
+      lean: "Vizing.corollary_C_1_2"
+      module: "Comparator/Solution.lean"
+      status: "proved"

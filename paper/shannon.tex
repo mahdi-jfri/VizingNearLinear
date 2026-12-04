@@ -1,0 +1,247 @@
+\section{Shannon's Theorem for Multigraphs in Near-Linear Time}\label{sec:shannon}
+
+A classical theorem by Shannon shows that any multigraph $G$ with maximum degree $\Delta$ can be edge colored with $\floor{3\Delta/2}$ colors \cite{shannon1949theorem}. Unlike Vizing's theorem for multigraphs, this bound does not depend on the maximum multiplicity of the graph. We show that we can also extend our approach to a near-linear time randomized algorithm for computing such a coloring. Previously, only 
+the original $O(mn)$ time algorithm of~\cite{shannon1949theorem} and a recent $O(n \cdot \Delta^{18})$ time algorithm of~\cite{Dhawan24} were known for this problem. 
+
+\begin{theorem}\label{thm:shannon}
+    There is a randomized algorithm that, given an undirected multigraph graph $G = (V, E)$ on $n$ vertices and $m$ edges with maximum degree $\Delta$, finds a $\floor{3\Delta/2}$-edge coloring of $G$ in $O(m\log{n})$ time with high probability.
+\end{theorem}
+
+Yet again, we first focus on obtaining a near-linear time algorithm, and postpone optimizing the runtime to $O(m\log{n})$ to the end of the proof. 
+
+\subsection{Shannon Fans}
+
+Let $G = (V, E)$ be an undirected multigraph on $n$ vertices and $m$ edges with maximum degree $\Delta$ and $\chi$ be a partial $\floor{3\Delta/2}$-edge coloring of $G$. 
+We begin by defining the notion of a \emph{Shannon fan}, which is conceptually very similar to a u-fan.
+
+\begin{definition}[Shannon fan]
+    A \emph{Shannon fan} is a tuple $\s = (u, v, w, \alpha, \beta, \gamma)$ where $u$, $v$ and $w$ are distinct vertices and $\alpha$, $\beta$ and $\gamma$ are distinct colors such that:
+    \begin{enumerate}
+        \item $(u,v)$ is an uncolored edge and $(u,w)$ is an edge with color $\gamma$.
+        \item $\alpha \in \miss_\chi(u)$, $\beta \in \miss_\chi(v) \cap \miss_\chi(w)$ and $\gamma \in \miss_\chi(v)$.
+    \end{enumerate}
+\end{definition}
+\noindent
+We say that $u$ is the \emph{center} of $\s$ and that $v$ and $w$ are the \emph{leaves} of $\s$. We also say that the Shannon fan $\s$ is \emph{$\{\alpha, \beta\}$-primed}, and that $\gamma$ is the \emph{auxiliary} color. We say that $\s$ is the Shannon fan of the uncolored edge $(u,v)$.
+
+\medskip
+\noindent \textbf{Activating Shannon Fans:}
+Let $\s$ be an $\{\alpha,\beta\}$-primed Shannon fan with center $u$ and leaves $v$ and $w$. The key property of Shannon fans is that at most one of the $\{\alpha, \beta\}$-alternating paths starting at $v$ or $w$ ends at $u$. Suppose that the $\{\alpha, \beta\}$-alternating path starting at $v$ does not end at $u$. Then, after flipping this $\{\alpha, \beta\}$-alternating path, both $u, v$ are missing color $\alpha$. Thus, we can extend the coloring $\chi$ by assigning $\chi(u, v)\leftarrow \alpha$. If the path does not end a $w$ instead, we can set $\chi(u,w) \leftarrow \bot$ and $\chi(u,v) \leftarrow \gamma$ and carry out an analogous argument.
+We refer to this as \emph{activating} the Shannon fan $\s$.
+
+\medskip
+\noindent \textbf{Constructing Shannon Fans:} The following lemma shows how to construct a Shannon fan.
+
+\begin{lemma}\label{lem:create S fan}
+    Given an uncolored edge $e$, we can either construct a Shannon fan $\s$ of the edge $e$ or extend $\chi$ to $e$ in $O(\Delta)$ time.
+\end{lemma}
+
+\begin{proof}
+    Let $u$ and $v$ be the endpoints of $e$ and let $\gamma$ be any color in $\miss_\chi(v)$. If $\gamma \in \miss_\chi(u)$, then we can set $\chi(u,v) \leftarrow \gamma$ and we are done. Otherwise, let $(u,w)$ be the edge incident on $u$ with color $\gamma$ (note that $w \neq v$ since $\gamma \in \miss_\chi(v)$). Now, suppose that $\miss_\chi(u)$ is disjoint from both $\miss_\chi(v)$ and $\miss_\chi(w)$. Otherwise, we can extend $\chi$ to $e$ by shifting the color $\gamma$ between $(u,v)$ and $(u,w)$ and directly coloring the uncolored edge. The following claim shows that we can find a color in $\miss_\chi(v) \cap \miss_\chi(w)$.
+    \begin{claim}
+        We have that $\miss_\chi(v) \cap \miss_\chi(w) \neq \varnothing$.
+    \end{claim}
+    \begin{proof}
+        Suppose that $\miss_\chi(v)$ and $\miss_\chi(v)$ are disjoint. Then we have that 
+        $$2 \cdot \paren{\floor{\frac{3\Delta}{2}} - (\Delta - 1)} + \paren{\floor{\frac{3\Delta}{2}} - \Delta} \geq |\miss_\chi(u)| + |\miss_\chi(v)| + |\miss_\chi(w)| \geq \floor{\frac{3\Delta}{2}}, $$
+        which implies that $\floor{3\Delta/2} \geq (3\Delta/2) - 1$, giving a contradiction.
+    \end{proof}
+    \noindent
+    Now, we can find colors $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v) \cap \miss_\chi(w)$ in $O(\Delta)$ time. It follows that $\s = (u,v,w,\alpha, \beta, \gamma)$ is a Shannon fan of the edge $e$.
+\end{proof}
+
+
+
+
+\medskip
+\noindent \textbf{Pre-Shannon Fans:} For notational convenience, we introduce the notion of a \emph{pre-Shannon fan}.
+
+\begin{definition}[pre-Shannon fan]
+    A \emph{pre-Shannon fan} is a tuple $\s^\star = (u, v, w, \gamma)$ where $u$, $v$ and $w$ are distinct vertices and $\gamma$ is the auxiliary color such that $(u,v)$ is an uncolored edge, $(u,w)$ is an edge with color $\gamma$ and $\gamma \in \miss_\chi(v)$.
+\end{definition}
+
+\noindent
+By slightly modifying the proof of \Cref{lem:create S fan}, we get the following lemma which shows that we can either convert a pre-Shannon fan $\s^\star$ into a Shannon fan $\s$ or extend the coloring to the uncolored edge in $\s^\star$.
+
+\begin{lemma}\label{lem:pre S fan}
+    Given a pre-Shannon fan $\s^\star = (u,v,w,\gamma)$, we can do one of the following in $O(\Delta)$ time:
+    \begin{enumerate}
+        \item Find colors $\alpha$ and $\beta$ such that $\s = (u,v,w,\alpha, \beta,\gamma)$ is a Shannon fan.
+        \item Extend the coloring to $(u,v)$ while only changing the color of $(u,w)$.
+    \end{enumerate}
+\end{lemma}
+
+
+
+
+\subsection{Proof of \Cref{thm:shannon}}
+
+Our final algorithm for Shannon's theorem is completely analogous to our final algorithm for simple graphs, which we describe in \Cref{sec:main:algo}. In particular, the algorithm also consists of two main components that are combined in the same way, which we summarize in the following lemmas.
+
+\begin{lemma}[A modification of~\Cref{lem:build u-fans} for Shannon fans]\label{lem:Shannon1}
+    There is an algorithm that, given a multigraph $G$, a partial $\floor{3\Delta/2}$-edge coloring $\chi$ and $\lambda = O(m/\Delta)$ uncolored edges that form a matching, does one of the following in $O(m)$ time deterministically:
+    \begin{enumerate}
+        \item  Extends the coloring to $\Omega(\lambda)$ uncolored edges.
+        \item  Returns a set of $\Omega(\lambda)$ vertex-disjoint Shannon fans of the uncolored edges that all share the same auxiliary color.
+    \end{enumerate}
+\end{lemma}
+
+\noindent We defer the proof of this lemma to \Cref{sec:proof lem Sh1}.
+
+\begin{lemma}[A modification of~\Cref{lem:color u-fans} for Shannon fans]\label{lem:Shannon2}
+    There is an algorithm that, given a multigraph $G$, a partial $\floor{3\Delta/2}$-edge coloring $\chi$ and set of $\lambda$ vertex-disjoint Shannon fans $\mathcal U$ sharing the same auxiliary color, extends $\chi$ to $\Omega(\lambda)$ edges in $O(m \log n)$ time with high probability.
+\end{lemma}
+
+\noindent The proof of this lemma is almost identical to the proof of \Cref{lem:color u-fans}, thus we omit the details. In particular, the set of vertex-disjoint Shannon fans $\U$ in this lemma has the same key properties as the separable collection of u-fans in \Cref{lem:color u-fans}, so the proof extends directly by simply replacing the u-fans with Shannon fans.
+We remark that the additional condition that the Shannon fans must share the same auxiliary color $\gamma$ is crucial. In particular, it ensures that we can prime these Shannon fans by flipping alternating paths \emph{which will not contain the color $\gamma$}, and thus will not interfere with the auxiliary colors of the other Shannon fans in $\U$.
+
+Using \Cref{lem:Shannon1,lem:Shannon2}, we get the following lemma which allows us to extend an edge coloring $\chi$ to a matching of uncolored edges.
+
+\begin{lemma}[A modification of~\Cref{lem:main extend} for Shannon fans]\label{lem:shannon extend}
+    There is an algorithm that, given a multigraph $G$, a partial $\floor{3\Delta/2}$-edge coloring $\chi$ and a set of $\lambda = O(m/\Delta)$ uncolored edges that form a matching, extends $\chi$ to these uncolored edges in $O(m\log^2 n)$ time with high probability.
+\end{lemma}
+
+\noindent The proof of this lemma is almost identical to the proof of \Cref{lem:main extend}, with the observation that repeatedly applying \Cref{lem:Shannon1,lem:Shannon2} does not change the fact that the remaining uncolored edges form a matching.\footnote{Note that this is \emph{not} true when we repeatedly apply \Cref{lem:build u-fans,lem:color u-fans} in our algorithm for simple graphs, since \Cref{lem:build u-fans} changes the locations of the uncolored edges.}
+
+Finally, in the same way as in the proof of \Cref{thm:multi Viz}, we can apply standard Euler partitioning using \Cref{lem:shannon extend} to merge the colorings, applying it separately for each color class that we uncolor. This allows for obtaining 
+an $O(m\log^3{n})$ time algorithm. 
+
+The extension to an $O(m\log{n})$ time algorithm is verbatim as in~\Cref{thm:multi Viz} and~\Cref{thm:main} and we only mention the relevant lemmas below without proving them. 
+
+\begin{lemma}[A modification of~\Cref{lem:log(n)-Euler} for Shannon's Theorem]\label{lem:log(n)-Euler-shannon}
+     There is an algorithm that, given a multigraph $G$, finds a $\floor{3\Delta/2}$-edge coloring of all but (exactly) $m/\Delta$ edges in $O(m\log{\Delta})$ time
+     with high probability. 
+\end{lemma}
+
+\begin{lemma}[A modification of~\Cref{lem:log(n)-wrap-up} for Shannon's Theorem]\label{lem:log(n)-wrap-up-shannon}
+	There is an algorithm that, given a multigraph $G$, a partial $\floor{3\Delta/2}$-edge coloring $\chi$ 
+	with $\lambda=m/\Delta$ uncolored edges, extends the coloring to all edges in $O(m\log{n})$ time with high probability. 
+\end{lemma}
+
+This concludes the proof of \Cref{thm:shannon}.
+
+\subsection{Proof of \Cref{lem:Shannon1}}\label{sec:proof lem Sh1}
+
+Let $U$ be the set of $\lambda = O(m/\Delta)$ uncolored edges forming a matching. We first scan through the edges $(u,v) \in U$ and check if $\miss_\chi(u) \cap \miss_\chi(v) \neq \varnothing$ in $O(\Delta) \cdot \lambda = O(m)$ time. If this holds for at least $\lambda/2$ of these edges, we can extend the coloring to these edges in $O(m)$ time and we are done. Otherwise, let $U' \subseteq U$ be the subset of uncolored edges where this does not hold.
+
+Now, for each color $c$, we compute 
+$$\texttt{freq}(c) := \sum_{(u, v) \in U'} \1[c \in \miss_{\chi}(v)]$$ 
+by scanning over each $(u, v) \in U'$, taking $O(\lambda \Delta)$ time in total. We now define an auxiliary color 
+$$\gamma := \arg \max_{c} \texttt{freq}(c)$$
+and proceed to construct a vertex-disjoint collection of pre-Shannon fans $\U'$ with auxiliary color $\gamma$ as described in \Cref{alg:shannon}.
+
+% We can then run \Cref{alg:shannon} with the set $U'$ to obtain a set $\U'$ of vertex-disjoint pre-Shannon fans.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    $\U' \leftarrow \varnothing$ and $S \leftarrow \varnothing$\;
+    \If{$(u,v) \in U'$\label{loop:for:shan}}{
+        \If{ $\gamma \in \miss_\chi(v)$}{
+            Let $(u,w)$ be the edge with $\chi(u,w) = \gamma$\;
+            \If{$\{u,v,w\} \cap S = \varnothing$} {
+                $\U' \leftarrow \U' \cup \{(u,v,w,\gamma)\}$\;
+                $S \leftarrow S \cup \{u,v,w\}$\;
+            }
+        }
+    }
+    \Return{$\U'$}
+    \caption{$\textsf{Construct-Pre-Shannon-Fans}(U')$}
+    \label{alg:shannon}
+\end{algorithm}
+
+\noindent
+We can observe that the set $\U'$ produced by \Cref{alg:shannon} consists of vertex-disjoint pre-Shannon fans with auxiliary color $\gamma$, and that this can be computed in $O(\lambda)$ time. The following lemma shows that $\U'$ contains $\Omega(\lambda)$ Shannon fans.
+
+
+
+\begin{lemma}
+    We have that $|{\U'}| \geq \lambda/24$.
+\end{lemma}
+
+\begin{proof}
+    We begin by proving the following claim, which shows that $\gamma$ is available at the endpoints of $\Omega(\lambda)$ many edges in $U'$.
+    \begin{claim}\label{P1:high freq v}
+        We have that $\textnormal{\texttt{freq}}(\gamma) \geq \lambda / 12$.
+    \end{claim}
+
+    \begin{proof}
+        We can first observe that
+        $$\sum_c \texttt{freq}(c) = \sum_c \sum_{(u, v) \in U'} \1[c \in \miss_\chi(v)] = \sum_{(u, v) \in U'} \sum_c \1[c \in \miss_\chi(v)] $$
+        $$ \geq \sum_{(u, v) \in U'} \left( \floor{\frac{3\Delta}{2}} - \Delta \right) \geq \left( \frac{\Delta - 1}{2} \right) \cdot |U'| \geq  \frac{\Delta}{4} \cdot |U'| \geq \frac{\lambda \Delta}{8}, $$
+        where we are using the facts that each vertex has at least $\floor{3\Delta/2} - \Delta$ missing colors, that $\Delta > 1$ (otherwise, the problem is trivial), and that $|U'| \geq \lambda/2$. Thus, we have that
+        $$ \texttt{freq}(\gamma) \geq \frac{1}{\floor{3\Delta/2}} \cdot \sum_c \texttt{freq}(c) \geq \frac{2}{3\Delta} \cdot \frac{\lambda \Delta}{8} = \frac{\lambda}{12}. \qedhere $$
+    \end{proof}
+    It follows from this claim that we can create pre-Shannon fans with $\gamma$ as an auxiliary color with at least $\lambda/12$ of the uncolored edges in $U'$. Since the uncolored edges in $U'$ are vertex-disjoint, two pre-Shannon fans with auxiliary color $\gamma$ on these edges, $(u_i, v_i, w_i,\gamma)$ and $(u_j, v_j, w_j,\gamma)$, intersect if and only if $u_i = w_j$ and $w_i = u_j$. Thus, any such fan can intersect at most one other such fan. It follows that the algorithm produces a collection $\U'$ of size at least $\lambda/24$.
+\end{proof}
+
+
+
+
+
+% \begin{lemma}
+%     We have that $|\mathcal U'| \geq \lambda/64$.
+% \end{lemma}
+
+% \begin{proof}
+%     We prove this claim using a potential function argument. Let $B$ denote the set of edges $(u,v) \in U'$ such that $\{u,v\} \cap S \neq \varnothing$. We refer to the edges in $B$ as the \emph{blocked edges}.
+%     Given an edge $e = (u,v) \in U'$, we define the \emph{potential of $e$} by 
+%     $$\Psi_e := \1[e \notin B] \cdot |\miss_\chi(v) \setminus \{\chi(e') \mid e' \in B\}|.$$
+%     Let $\Psi := \sum_{e \in U'} \Psi_e$ denote the total potential of all edges in $U'$.
+
+%     \begin{claim}
+%         Initially, $\Psi \geq \lambda \Delta/8$. Furthermore, $\Psi \geq 0$ at all times. 
+%     \end{claim}
+
+%     \begin{proof}
+%         Initially, we have that $S = \varnothing$ and $B = \varnothing$. Thus, we can observe that $\Psi_e \geq \floor{3\Delta/2} - \Delta \geq \Delta/4$ for each $e \in U'$ so we have that $\Psi \geq |U'|\Delta/4 \geq \lambda \Delta/8$. Furthermore, since the potential of an edge $e$ is always non-negative, we always have that $\Psi \geq 0$.
+%     \end{proof}
+
+%     \noindent
+%     Now, consider some iteration of the \textbf{for} loop on \Cref{loop:for:shan} of \Cref{alg:shannon} where we consider an edge $e = (u,v) \in U'$. If we have that $\Psi_e = 0$ at the start of this iteration, then it's easy to verify that the algorithm will not change the sets $\U'$ and $S$ during this iteration, and hence $\Psi$ will not decrease.
+%     Suppose that $\Psi_e > 0$ at the start of this iteration. The following claim describes is the main potential argument.
+
+%     \begin{claim}
+%         By the end of the iteration, we have added a pre-Shannon fan $\s^\star$ of $e$ to $\U'$ and $\Psi$ has decreased by at most $8\Delta$.
+%     \end{claim}
+
+%     \begin{proof}
+%         Since $\Psi_e > 0$, we can see that $(u,v)$ is not a blocked edge. Furthermore, there exists a color $\gamma \in \miss_\chi(v)$ such that the edge $(u,w)$ incident on $u$ with color $\gamma$ is not a blocked edge, so we have that $\{u,v,w\} \cap S \neq \varnothing$. Thus, during this iteration, the algorithm computes a pre-Shannon fan $\s^\star$ of $e$ and adds it to $\U'$.
+
+%         We now lower bound the decrease in the potential $\Psi$. Let $\s^\star = (u,v,w,\gamma)$ be the pre-Shannon fan of $e$ added to $\U'$ during this iteration. We can see that at most $2$ uncolored edges in $U'$ (including the edge $e$) become blocked by adding $u$, $v$ and $w$ to $S$. This causes the potential to decrease by at most $2\Delta$. Similarly, this causes at most $3\Delta$ colored edges to become blocked, which causes to potential to decrease by at most $6\Delta$. Thus, in total, $\Psi$ decreases by at most $8\Delta$.
+%     \end{proof}
+
+%     \noindent It follows that each time our algorithm adds a pre-Shannon fan to $\U'$ the potential drops by at most $8\Delta$. Since the potential is initially at least $\lambda\Delta/8$ at the start of the algorithm and is equal to $0$ by the end, it follows that $|\mathcal U'| \geq (\lambda\Delta/8) / (8 \Delta) = \lambda/64$.
+% \end{proof}
+
+
+
+
+
+% \noindent
+% The following lemma shows that this algorithm runs in linear time.
+
+% \begin{lemma}
+%     \Cref{alg:shannon} runs in time $O(m)$.
+% \end{lemma}
+
+% \begin{proof}
+%     We first prove the following simple claim, which shows that the endpoints of edges in $U'$ have large degrees.
+
+%     \begin{claim}
+%         For each $(u,v) \in U'$, we have that $\deg_G(v) \geq \Delta/4$.
+%     \end{claim}
+
+%     \begin{proof}
+%         By the definition of $U'$, we know that any edge  $(u,v) \in U'$ satisfies $\miss_\chi(u) \cap \miss_\chi(v) = \varnothing$. Thus, if $\deg_G(v) < \Delta /4$, it follows that $\deg_G(u) + \deg_G(v) < \Delta + \Delta/4 \leq \floor{3\Delta/2}$, giving us a contradiction.
+%     \end{proof}
+
+%     \noindent Now, note that each iteration of the \textbf{for} loop on \Cref{loop:for:shan} of \Cref{alg:shannon} where we consider an edge $e = (u,v) \in U'$ can be implemented in $O(\Delta)$. Since $\deg_G(v) = \Theta(\Delta)$ by the preceding claim, it follows that we can express the time taken to handle this iteration as $O(\deg_G(v))$. Thus, the total running time of the algorithm is at most $\sum_{(u,v) \in U'} O(\deg_G(v)) \leq \sum_{u \in V} O(\deg_G(u)) \leq O(m)$.
+% \end{proof}
+
+
+
+
+Finally, we can take the set $\U'$ of vertex-disjoint pre-Shannon fans and apply \Cref{lem:pre S fan} to each $\s^\star \in \U'$ to compute a set $\U$ of at least $|\mathcal U'|/2 = \Omega(\lambda)$ vertex-disjoint Shannon fans or extend $\chi$ to at least $|\mathcal U'|/2 = \Omega(\lambda)$ edges in $|\mathcal U'| \cdot O(\Delta) \leq \lambda \cdot O(\Delta) \leq O(m)$ time.

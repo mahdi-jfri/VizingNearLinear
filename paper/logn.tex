@@ -1,0 +1,184 @@
+\newcommand{\set}[1]{\ensuremath{\{#1\}}}
+
+\section{The Final Algorithm: Proof of~\Cref{thm:main}}\label{sec:log(n)}
+
+Up until this point in the presentation of our algorithm and its analysis, we made no attempt in optimizing the logarithmic runtime factors, which led to an algorithm with $O(m\log^3{n})$ time for finding a $(\Delta+1)$-edge coloring with high probability in~\Cref{thm:main-tech}. We now show that we can further optimize the algorithm and obtain an $O(m\log{n})$ time algorithm and conclude the proof of~\Cref{thm:main}. 
+
+Let us first start by listing where the $\log(n)$-terms come from in the proof of~\Cref{thm:main-tech}: 
+\begin{enumerate}
+	\item In~\Cref{lem:color u-fans}, when coloring u-fans, we are losing an $O(\log{n})$ factor to ensure the probabilistic guarantees of the algorithm hold with high probability in {each step} (see~\Cref{lemma:prime time}).\label{item:log:2} 
+	\item Our application of~\Cref{lem:build u-fans,lem:color u-fans} can color a constant fraction of remaining uncolored edges, hence, we need to run them $O(\log{n})$ times to color all uncolored edges (see~\Cref{lem:main extend}).\label{item:log:3}  
+	\item And finally, the entire framework of reducing $(\Delta+1)$ coloring to extending the coloring to $O(m/\Delta)$ uncolored edges using Eulerian partition technique (in the proof of~\Cref{thm:main-tech}) leads 
+	to a recursion depth of $O(\log{n})$ leading to another $O(\log{n})$ overhead in the runtime.\label{item:log:4}
+\end{enumerate}
+All in all, these factors led to the $O(m  \log^3{n})$ bound of our algorithm in~\Cref{thm:main-tech}. 
+
+We now show how these log factors can be reduced to a single one. The two main ideas are: (1) relaxing the requirement of~\Cref{lem:color u-fans} so that its runtime holds in expectation, plus a suitable tail bound. 
+Then, instead of maintaining high probability bound on \emph{each} invocation of this lemma, we only bound the runtime of \emph{all} invocations of this lemma together with high probability; (2) relaxing the 
+Eulerian partition technique to color most of the graph recursively, instead of the entire graph, and then taking care of the remaining uncolored edges at the end. 
+
+
+We start by presenting a more fine-grained version of two of our main technical lemmas in the proof of~\Cref{thm:main-tech} (\Cref{lem:color u-fans} and~\Cref{lem:main extend}; recall that~\Cref{lem:build u-fans} already runs in linear time deterministically), which correspond to part (1) above, and then use these 
+to present part (2) of above and conclude the proof. 
+
+\subsection{Fine-Grained Variants of ~\Cref{lem:color u-fans} and~\Cref{lem:main extend}}
+
+We remove the $O(\log{n})$-term of~\Cref{lem:color u-fans} by focusing on the expected runtime of the algorithm (plus a crucial tail inequality). In the next part, we show how to recover the final result 
+even from this weaker guarantee. 
+
+\begin{lemma}[A slight modification of~\Cref{lem:color u-fans}]\label{lem:log(n)-color u-fans}
+ 	There is an algorithm that, given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ and a separable collection of 
+	$\lambda$ u-fans, extends $\chi$ to $\Omega(\lambda)$ in $T$ (randomized) time such that for some $T_0 = O(m)$, we have, 
+	\[
+	\expect{T} \leq T_0 \quad \text{and for all $\delta > 0$} \quad \Pr\sparen{T \geq (1+\delta) \cdot 2 T_0} \leq \exp\paren{-\frac{\delta \cdot \lambda}{100}}.
+	\] 
+\end{lemma}
+
+\begin{proof}
+	The amortized runtime for coloring each single edge in~\Cref{lem:color u-fans} is $O(m/\lambda)$ by~\Cref{lem:bipartite:2} assuming the coloring succeeds, 
+	which happens with probability at least $1/4$ by~\Cref{lem:bipartite:1}. We emphasize that 
+	this is in an average sense: the algorithm $\ColorUFans$ first uses $\PrimeUFans$ to prime $\Omega(\lambda/\Delta)$ u-fans in expected $O(m/\lambda)$ time per u-fan and thus $O((\lambda/\Delta) \cdot (m/\lambda)) = O(m/\Delta)$ expected
+	total time, and then deterministically colors them in $O(m/\Delta)$ time using $\ActUFans$. It then repeats this process $\Delta/2$ times to color $\Omega(\lambda)$ edges, implying that $\expect{T} = O(m)$ time. 
+		
+        We now prove the desired tail inequality on $T$ as well. 
+        Let us number all iterations of the while-loop in $\PrimeUFans$ from $1$ to $t$, across \emph{all} $\Delta/2$ times $\PrimeUFans$ is called in $\ColorUFans$: for the $i^{th}$ iteration, define an indicator random variable $X_i$ 
+        which is $1$ iff this iteration of the while-loop is successful in priming a u-fan (i.e., increasing the size of $\Phi$). Additionally, for every such $i$, define $S_i := \sum_{j=1}^{i} X_j$ which 
+        denotes the number of successful iterations after the algorithm has done $i$ iterations in total. Thus, $t$ is the smallest integer where $S_t = \gamma \cdot \lambda$ for some integer $\gamma \in (0,1)$ which is the fraction of u-fans the algorithm colors 
+        (precisely, $\gamma = 1/48 \cdot 1/2 \geq 1/100$). 
+        
+        For any $i \geq 1$, $S_i$ stochastically dominates the binomial distribution with parameters $i$ and $p=1/4$ (by~\Cref{lem:bipartite:1} each iteration is 
+        successful with probability at least $1/4$). Hence, for $\delta > 0$, \fix{letting $M := \ceil{(1+\delta)\cdot 8\gamma\lambda} - 1$ (so $t \geq (1+\delta)\cdot 8\gamma\lambda$ implies $S_M \leq \gamma\lambda - 1$, while $\mu_M := M/4 \geq 2(1+\delta)\gamma\lambda - 1/4$),} by \fix{the lower-tail Chernoff bound $\Pr\sparen{\mathrm{Bin}(M, 1/4) \leq r} \leq \exp\paren{-(\mu_M - r)^2/(2\mu_M)}$} \del{concentration results for the binomial distribution}, 
+        \[
+        		\Pr\sparen{t \geq (1+\delta) \cdot 8\gamma \cdot \lambda} \leq \exp\paren{-\delm{\frac{(2(1+\delta))^2}{2+2(1+\delta)} \cdot 4\gamma \cdot \lambda}\fix{\frac{(1+2\delta)^2}{4(1+\delta)} \cdot \gamma \cdot \lambda}}\fixmark{fix:lem-10.1-binom} \leq \exp\paren{-\frac{\delta \cdot \lambda}{100}},
+        \]
+        \fixnotetext{The middle expression used an upper-tail Chernoff form with the wrong mean and fails, for example, at $\gamma\lambda = 1$ and $\delta = 1$. The lower-tail Chernoff bound for $\mathrm{Bin}(M, 1/4)$ gives exponent at least $(1+2\delta)^2\gamma\lambda/(4(1+\delta)) > \delta\gamma\lambda \geq \delta\lambda/100$.}using a loose upper bound in the last step. Given that the runtime of the algorithm is $t \cdot O(m/\lambda)$, the tail inequality follows. 
+\end{proof}
+
+We note~\Cref{lem:log(n)-color u-fans} guarantees that as long as $\lambda = \omega(\log{n})$, the $O(m)$ runtime of the algorithm also holds with high probability. For smaller values of $\lambda$ (which happens only as a corner case in the algorithm\footnote{The
+only case in our algorithm where this tail bound cannot be replaced with a high probability bound is when $m/\Delta = o(\log{n})$ and at the same time $\Delta\log^2\Delta = \omega(m\log{\Delta})$, which means $m = o(n\log{n})$ and yet $\Delta = \omega(n/\log{n})$.}), we need the specific tail inequality proven in the lemma instead. 
+
+
+Furthermore, we provide a similarly fine-grained version of~\Cref{lem:main extend} that will be used in the last step of the argument to bypass the $O(\log{n})$ factor
+loss of the original lemma. 
+
+\begin{lemma}[A slight modification of \Cref{lem:main extend}]\label{lem:log(n)-main extend}	    
+     There is an algorithm that given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ with $\lambda$ uncolored edges, 
+     and an integer $\lambda_0 \leq \lambda$, extends $\chi$ to all but $\lambda_0$ uncolored edges in $T$ (randomized) time such that 
+     for some $T_0 = O(m \cdot \log{(\lambda/\lambda_0)} + \Delta \lambda)$, we have, 
+     \[
+     	\expect{T} \leq T_0 \quad \text{and for all $\delta > 0$} \quad \Pr\sparen{T \geq (1+\delta) \cdot 2T_0} \leq \exp\paren{-\frac{\delta \cdot \lambda_0}{200}}. 
+     \] 
+\end{lemma}
+\begin{proof}
+	The algorithm is verbatim as in~\Cref{lem:main extend} by replacing~\Cref{lem:color u-fans} with~\Cref{lem:log(n)-color u-fans}: repeatedly color
+	a constant fraction of remaining edges as long as $\lambda_0$ uncolored edges remain. 
+	Since we start with $\lambda$ uncolored edges and finish with $\lambda_0$ many, and reduce uncolored edges by a constant factor each time, we apply~\Cref{lem:build u-fans} and~\Cref{lem:log(n)-color u-fans} for a total of $O(\log{(\lambda/\lambda_0)})$ times. Moreover, 
+	 the $\Delta \lambda$ terms in the runtime of~\Cref{lem:build u-fans}  form a geometric series and thus their contribution to the runtime is $O(\Delta\lambda)$ in total.
+	This proves the expected bound on the runtime, i.e., $\expect{T} \leq T_0 = O(m\cdot\log{(\lambda/\lambda_0)} + \Delta \lambda)$. 
+	
+	As for the tail bound, \fix{we may assume $\lambda > \lambda_0 \geq 1$ (otherwise the algorithm performs zero rounds). Suppose each round reduces the number of uncolored edges by a factor at most $1 - 1/D$ for a constant integer $D \geq 2$, and set $\gamma := D/(D-1) \geq 1 + 1/D$. Then there are at most $L := \ceil{\log(\lambda/\lambda_0)/\log\gamma} = O(\log(\lambda/\lambda_0))$ rounds while more than $\lambda_0$ edges remain uncolored. In each such round with $\lambda' \in (\lambda_0, \lambda]$ uncolored edges,~\Cref{lem:build u-fans} either colors $\Omega(\lambda')$ edges directly or produces at least $\lambda'/b$ u-fans for a constant $b \geq 1$ ($b = 18$ in~\Cref{lem:build u-fans}). Letting $T'_0 = O(m)$ be the $T_0$-parameter of~\Cref{lem:log(n)-color u-fans}, for every $\delta' > 0$ we have, conditioned on the prior rounds,} \del{in each application of~\mbox{\Cref{lem:log(n)-color u-fans}} with an intermediate value $\lambda' \in [\lambda_0 , \lambda]$, 
+	and $T'_0 = O(m)$ being the $T_0$-parameter of~\mbox{\Cref{lem:log(n)-color u-fans}}, we have,} 
+	\[
+		\Pr\sparen{\text{runtime of~\Cref{lem:log(n)-color u-fans} with $\lambda'$ uncolored edges} \geq (1+\delm{\delta}\fix{\delta'}) \cdot 2T'_0} \leq  \exp\paren{-\frac{\delm{\delta}\fix{\delta'} \cdot \lambda'}{100\fix{b}}}.
+	\]
+	\fix{Let $D_{\mathrm{tot}} = O(m\log(\lambda/\lambda_0) + \Delta\lambda)$ bound the total deterministic time across all rounds, set $B := 100b$ and $c := BD + 1$, and define $T_0 := D_{\mathrm{tot}} + c \cdot L \cdot T'_0 = O(m\log(\lambda/\lambda_0) + \Delta\lambda)$. For any $\delta > 0$, set $\delta' := (c - 1) + c\delta$, so that $1 + \delta' = c(1 + \delta)$. If the total runtime is at least $(1+\delta)\cdot 2T_0$, then the randomized work across the at most $L$ calls to~\Cref{lem:log(n)-color u-fans} is at least $L \cdot (1+\delta')\cdot 2T'_0$, so at least one call has runtime at least $(1+\delta')\cdot 2T'_0$. Partition $(\lambda_0, \lambda]$ into the $L$ intervals $(\lambda_0 \gamma^i, \lambda_0 \gamma^{i+1}]$ for $0 \leq i < L$. Since the number of uncolored edges drops by a factor of at least $\gamma$ in each active round, at most one round has $\lambda'$ in the $i$-th interval, and for that round $\lambda' > \lambda_0\gamma^i$.} Thus, by \fix{a} union bound, 
+	\begin{align*}
+		\Pr\sparen{\text{total runtime} \geq \delm{k}\fix{(1+\delta)\cdot 2} \cdot T_0} &\leq \sum_{\lambda'} \exp\paren{-\frac{\delm{\delta}\fix{\delta'} \cdot \lambda'}{100\fix{b}}} \\
+		&\leq \sum_{i=0}^{\delm{\infty}\fix{L-1}} \exp\paren{-\frac{\delm{\delta}\fix{\delta'} \cdot \lambda_0 \cdot \gamma^i}{100\fix{b}}} \tag{as \fix{at most one round lies in $(\lambda_0\gamma^i, \lambda_0\gamma^{i+1}]$}} \\
+		&\leq \exp\paren{-\frac{\delta \cdot \lambda_0}{200}},\fixmark{fix:lem-10.2-union}
+	\end{align*}
+	\fixnotetext{The original union bound fails for small $\delta$ (as $\delta \to 0$, every term approaches $1$ and the series diverges), omits the constant factor $b$ between uncolored edges and u-fans in~\Cref{lem:build u-fans}, and writes $k \cdot T_0$ in place of $(1+\delta)\cdot 2T_0$. Scaling $T_0$ by the constant $c = 100bD + 1$ shifts the parameter to $\delta' = 100bD + c\delta$ and makes the geometric series sum to at most $\exp(-\delta\lambda_0/200)$ for every $\delta > 0$ and $\lambda_0 \geq 1$.}\fix{where the last inequality holds as follows. Set $x := \delta'\lambda_0/B$ and $r := e^{-x/D}$. By Bernoulli's inequality, $\gamma^i \geq (1 + 1/D)^i \geq 1 + i/D$, so the $i$-th term is at most $e^{-x} r^i$ and the sum is at most $e^{-x}/(1 - r)$. Since $\delta' = BD + c\delta$ and $\lambda_0 \geq 1$, we have $x/D = \lambda_0 + c\delta\lambda_0/(BD) \geq 1 > \ln 2$, so $r \leq 1/2$ and $1/(1-r) \leq 2$. Moreover, $x = D\lambda_0 + (c/B)\delta\lambda_0$ with $D\lambda_0 \geq 2 > \ln 2$ and $c/B > D \geq 2 > 1/200$, giving $e^{-x} \leq \frac{1}{2}\exp(-\delta\lambda_0/200)$. Multiplying by $2$ completes the bound.} \del{by (loosely) upper bounding the sum of the geometric series using its first term.}
+\end{proof}
+
+Before moving on from this subsection, we mention the following specialized concentration inequality that we need in order to be able to exploit the tail bounds proven in~\Cref{lem:log(n)-color u-fans} and~\Cref{lem:log(n)-main extend}. 
+The proof follows a standard moment generating function argument and is postponed to~\Cref{app:concentration}. 
+\begin{proposition}\label{prop:conc}
+	Let $\set{X_i}_{i=1}^{n}$ be $n$ independent non-negative random variables associated with parameters $\set{\alpha_i}_{i=1}^{n}$ and $\set{\beta_i}_{i=1}^{n}$ such that for each $i \in [n]$, $\alpha_i,\beta_i \geq 1$, and for every $\delta > 0$, 
+	\[
+		\Pr\sparen{X_i \geq (1+\delta) \cdot \alpha_i} \leq \exp\paren{- \delta \cdot \beta_i}; 
+	\]
+	then,  for every $t \geq 0$,
+	\[
+		\Pr\sparen{\sum_{i=1}^{n} X_i \geq \sum_{i=1}^{n} \alpha_i + t} \leq \exp\paren{-\left(\min_{i=1}^n\frac{\beta_i}{2\alpha_i} \right) \cdot \paren{t-2\sum_{i=1}^n\frac{\alpha_i}{\beta_i}}}.
+	\]
+\end{proposition}
+
+\subsection{Proof of~\Cref{thm:main}}
+We are now ready to use the more fine-grained versions of our main technical lemmas to $(\Delta+1)$ edge color the graph in $O(m\log{n})$ randomized time, and conclude the proof of~\Cref{thm:main}. 
+
+The first part is based on a modification to the Eulerian partition approach used in the proof of~\Cref{thm:main-tech}. Notice that the runtime of this algorithm is even $O(m\log{\Delta})$ and not $O(m\log{n})$ (the distinction 
+at this point is irrelevant for us in proving~\Cref{thm:main}, but we state the result this way so we can use it later in~\Cref{app:small-Delta} as well).  
+
+\begin{lemma}\label{lem:log(n)-Euler}
+     There is an algorithm that given a graph $G$, finds a $(\Delta+1)$ edge coloring of all but \del{(exactly) $m/\Delta$} \fix{at most $\ceil{m/\Delta}$}\fixnote{fix:lem-10.4-uncolored}{The ratio $m/\Delta$ need not be an integer, and the base case leaves $0$ uncolored edges; the algorithm leaves at most $\ceil{m/\Delta}$ uncolored edges.} edges \del{in $O(m\log{\Delta})$ time
+     with high probability.} \fix{in deterministic $O(m+1)$ time when $\Delta \leq 2$, and when $\Delta \geq 3$ in randomized time $T$ such that for some $T_0 = O(m\log_2 \Delta)$ and every $\delta > 0$,
+     \[
+         \Pr\sparen{T \geq (1+\delta)\cdot 2T_0} \leq \exp\paren{-\frac{\delta \cdot m \log_2 \Delta}{200\Delta}}.
+     \]
+     In particular, the runtime is $O(m\log n)$ with high probability for every graph, and $O(m\log\Delta)$ with high probability when $G$ has no isolated vertices ($n \leq 2m$).}\fixnote{fix:lem-10.4-small-m}{When $m$ is small compared to $n$ (for example $m = \sqrt{\log n}$ and $\Delta = 4$), the exponent $m\log\Delta/\Delta$ is $o(\log n)$, so the tail bound $\exp(-\Theta(m\log\Delta/\Delta))$ is not $1/\poly(n)$ and the proof does not yield $O(m\log\Delta)$ time with high probability. Stating the parameterized tail bound instead gives $O(m\log n)$ time with high probability for all graphs (used in~\Cref{thm:main}) and $O(m\log\Delta)$ time with high probability when $G$ has no isolated vertices (used in~\Cref{cor:small-Delta}).}
+\end{lemma}
+\begin{proof}
+	Consider the following recursive algorithm. 
+	\fix{If $\Delta \leq 2$, color all edges of $G$ greedily with $\Delta + 1$ colors in $O(m + 1)$ deterministic time (every edge is adjacent to at most $2 \leq \Delta$ other edges), leaving $0$ uncolored edges. Otherwise ($\Delta \geq 3$), find} \del{Find} an Eulerian tour of $G$ and partition $G$ into two edge-disjoint subgraphs $G_1$ and $G_2$ on the same vertex set such that $\Delta(G_1),\Delta(G_2) \leq \delm{\lceil \Delta/2 \rceil}\fix{\floor{\Delta/2} + 1}$
+	and $m(G_1),m(G_2) \leq \lceil m/2 \rceil$ \fix{with $m(G_1) + m(G_2) = m$}. For $i \in \{1,2\}$, recursively, find a $(\Delta(G_i)+1)$-edge coloring $\chi_i$ of $G_i$ that leaves \fix{$0$ edges uncolored if $\Delta(G_i) \leq 2$, and at most $\ceil{m(G_i)/\Delta(G_i)}$} \del{$m(G_i)/\Delta(G_i) = O(m/\Delta)$} edges uncolored \fix{otherwise}. 
+	Combining $\chi_1$ and $\chi_2$ \fix{(using $K := \Delta(G_1) + \Delta(G_2) + 2 \leq \Delta + 4$ colors)} and uncoloring the \del{two} \fix{$K - (\Delta + 1) \leq 3$} smallest color classes, gives a $(\Delta+1)$ coloring $\chi$ of all but $\lambda \fix{\leq 7\ceil{m/\Delta}} = O(\fix{\ceil{m/\Delta}}\,\delm{m/\Delta})$ edges.\fixnote{fix:euler-degree-10.4}{An Euler partition of a general graph guarantees $\Delta(G_i) \leq \floor{\Delta/2} + 1$, not $\ceil{\Delta/2}$; see note~\ref{fix:euler-degree}. In this proof, each recursive call uses its own maximum degree $\Delta(G_i)$, the recursion stops at $\Delta(H) \leq 2$ (where $\floor{\Delta/2} + 1 = \Delta$), and up to three smallest color classes are uncolored when combining $\chi_1$ and $\chi_2$.} \fix{Indeed, since $\Delta \leq \Delta(G_1) + \Delta(G_2)$ and $\Delta(G_{3-i}) \leq \floor{\Delta/2} + 1$, every non-base child $G_i$ (having $\Delta(G_i) \geq 3$) satisfies $2\Delta(G_i) \geq \Delta - 2$ and hence $8\Delta(G_i) = 6\Delta(G_i) + 2\Delta(G_i) \geq 3(\Delta - 2) + 6 = 3\Delta$. Thus each child's uncolored edge count $u_i$ satisfies $3\Delta(u_i - 1) \leq 8 m(G_i)$ (trivially when $u_i = 0$, and via $u_i - 1 \leq m(G_i)/\Delta(G_i)$ when $u_i \geq 1$). Summing over $i \in \{1, 2\}$ gives $3(u_1 + u_2 - 2) \leq 8\ceil{m/\Delta}$, whence $u_1 + u_2 \leq 4\ceil{m/\Delta}$. Since $K \geq \Delta(G_1) + \Delta(G_2) \geq \Delta$, uncoloring the $K - (\Delta + 1) \leq 3$ smallest color classes uncolors at most $(3/K)m \leq 3\ceil{m/\Delta}$ edges, giving $\lambda \leq 7\ceil{m/\Delta}$.}
+	We then run~\Cref{lem:log(n)-main extend} \fix{(if $\lambda > \lambda_0$)} to reduce the number of uncolored edges to \fix{at most} $\lambda_0 := \fix{\ceil{m/\Delta}}\delm{m/\Delta}$ edges. 
+	The correctness of the algorithm thus follows immediately. 
+	
+	For the runtime\fix{ when $\Delta \geq 3$, define $\hat{\Delta}_0 := \Delta$ and $\hat{\Delta}_{d+1} := \floor{\hat{\Delta}_d/2} + 1$. By induction, $\hat{\Delta}_d = \floor{(\Delta - 2)/2^d} + 2$, and every subproblem at depth $d$ has maximum degree at most $\hat{\Delta}_d$. Hence every branch reaches the base case $\Delta(H) \leq 2$ by depth $D := \floor{\log_2(\Delta - 2)} + 1 \leq \ceil{\log_2 \Delta}$, with $2^D \leq 2(\Delta - 2)$. At each internal depth $0 \leq d < D$, there are at most $2^d$ subproblems whose edge counts sum to at most $m$, and $2^d \hat{\Delta}_d \leq (\Delta - 2) + 2^{d+1} \leq 3\Delta$. In particular, the total deterministic work $T_{\det}$ across all partitions, base cases, and coloring combinations is $O(D \cdot m) = O(m\log_2 \Delta)$.} \del{, we have $k:= O(\Delta)$ sub-problems in total, with $2^{d}$ subproblems on $\ceil{m/2^{d}}$ edges and maximum degree $\ceil{\Delta/2^{d}}$ for $d \leq \ceil{\log{\Delta}}$.}
+	Let $X_1,\ldots,X_{k}$ denote the \fix{runtimes of the calls to~\Cref{lem:log(n)-main extend} at the internal subproblems $H_1, \ldots, H_k$ (with $m_i$ edges and maximum degree $\Delta_i \geq 3$), ordered in post-order (children before their parent),} \del{runtime of these subproblems} and thus \fix{$T = T_{\det} + X$ where} $X := \sum_{i=1}^{k} X_i$ is the total \fix{randomized} runtime. We have, 
+	\[
+		\expect{X} = \sum_{i} \expect{X_i} = \sum_{d=\delm{1}\fix{0}}^{\delm{\ceil{\log{\Delta}}}\fix{D-1}} \delm{2^{d} \cdot} \fix{\sum_{H_i \text{ at depth } d}} O \left(\delm{\frac{m}{2^{d}}}\fix{m_i} \cdot \log{(\lambda_i/\lambda_{0,i})} + \delm{\frac{\Delta}{2^{d}}}\fix{\Delta_i} \cdot \lambda_i \right) = O(m\log{\Delta})
+	\]
+	by~\Cref{lem:log(n)-main extend}, since \fix{at each internal subproblem $H_i$ we have $\lambda_i \leq 7\lambda_{0,i}$ with $\lambda_{0,i} = \ceil{m_i/\Delta_i}$, so $\log(\lambda_i/\lambda_{0,i}) = O(1)$ and $\Delta_i \lambda_i \leq 14 m_i$, and $\sum_{H_i \text{ at depth } d} m_i \leq m$.} \del{$\lambda = O(m/\Delta)$,} \del{$\lambda_0 = m/\Delta$,} \del{and thus $\log{(\lambda/\lambda_0)} = O(1)$ and $\Delta \cdot \lambda = O(m)$.} Moreover, 
+	by~\Cref{lem:log(n)-main extend}, for the sub-problem corresponding to $X_i$ \fix{with parameter $T_{0,i} \leq C_4 m_i / 2$ (for a uniform constant $C_4 \geq 1$), conditioned on all prior subproblems $1, \ldots, i-1$,} \del{at some level $d$ of the recursion, $T^d_0 = O(m/2^d)$,} and every $\delta' > 0$, 
+	\[
+		\Pr\sparen{X_i \geq (1+\delta') \cdot \delm{2T^d_0}\fix{C_4 m_i} \fix{\mid \mathcal{F}_{i-1}}} \leq \exp\paren{-\delta' \cdot \frac{\lambda_{0,i}}{200}} = \exp\paren{-\delta' \cdot \frac{\fix{\ceil{m_i/\Delta_i}}\delm{m}}{200\delm{\Delta}}}. 
+	\]
+	For this $X_i$, define $\alpha_i := \delm{2T^d_0}\fix{C_4 m_i}$ and $\beta_i := \fix{\ceil{m_i/\Delta_i}/200}\delm{m/200\Delta}$. \fix{The variables $X_1, \ldots, X_k$ are not independent, because a parent subproblem runs~\Cref{lem:log(n)-main extend} on the colorings returned by its children. However, since the bound above holds conditionally given the past $\mathcal{F}_{i-1}$, the sum $\sum_{i=1}^k X_i$ is stochastically dominated by $\sum_{i=1}^k \tilde{X}_i$, where $\tilde{X}_1, \ldots, \tilde{X}_k$ are independent random variables with tails $\Pr[\tilde{X}_i \geq (1+\delta')\alpha_i] = \exp(-\delta'\beta_i)$ (for example, $\tilde{X}_i = \alpha_i(1 + E_i/\beta_i)$ with independent unit-mean exponentials $E_i$). Indeed, by induction on $k$, letting $S_{k-1} := \sum_{i=1}^{k-1} X_i$ and taking $\tilde{X}_k$ independent of $\mathcal{F}_{k-1}$, for any threshold $r$ we have
+	\begin{align*}
+		\Pr\sparen{S_{k-1} + X_k \geq r} &= \expect{\Pr\sparen{X_k \geq r - S_{k-1} \mid \mathcal{F}_{k-1}}} \leq \expect{\Pr\sparen{\tilde{X}_k \geq r - S_{k-1} \mid S_{k-1}}} \\
+		&= \expect{\Pr\sparen{S_{k-1} \geq r - \tilde{X}_k \mid \tilde{X}_k}} \leq \Pr\sparen{\sum_{i=1}^k \tilde{X}_i \geq r}.\fixmark{fix:lem-10.4-indep}
+	\end{align*}
+	}\fixnotetext{The proof applies~\Cref{prop:conc} directly to $X_1, \ldots, X_k$, but these runtimes are not independent because a parent runs~\Cref{lem:log(n)-main extend} on the colorings returned by its children. Since each $X_i$ obeys the tail bound conditionally given all earlier subproblems in post-order, $\sum_{i=1}^k X_i$ is stochastically dominated by a sum of independent variables with the same tails, to which~\Cref{prop:conc} applies.}We can now apply~\Cref{prop:conc} \fix{(which holds for all $\alpha_i, \beta_i > 0$; see~\Cref{app:concentration}) to $\tilde{X}_1, \ldots, \tilde{X}_k$. For every $i \in [k]$, since $m_i \leq \Delta_i\ceil{m_i/\Delta_i} \leq \Delta\ceil{m_i/\Delta_i}$, we have $\beta_i/(2\alpha_i) \geq 1/(400 C_4 \Delta)$ and $\alpha_i/\beta_i \leq 200 C_4 \Delta_i$. Set $S_\alpha := \sum_{i=1}^k \alpha_i \leq C_4 D m$ and $S_{\mathrm{ratio}} := 2\sum_{i=1}^k \alpha_i/\beta_i \leq 400 C_4 \sum_{d=0}^{D-1} 2^d \hat{\Delta}_d \leq 1200 C_4 D \Delta \leq 1200 C_4 D m$, and define $T_0 := T_{\det} + S_\alpha + 2 S_{\mathrm{ratio}} + C_4 m \log_2 \Delta = O(m\log_2 \Delta)$. For any $\delta > 0$, set $t := 2 S_{\mathrm{ratio}} + 2\delta T_0$. Then $T_{\det} + X \geq (1+\delta)\cdot 2T_0$ implies $X \geq S_\alpha + t$, while $t - S_{\mathrm{ratio}} \geq 2\delta T_0 \geq 2\delta C_4 m \log_2 \Delta$. Applying~\Cref{prop:conc} yields
+	\begin{align*}
+		\Pr\sparen{T_{\det} + X \geq (1+\delta)\cdot 2T_0} &\leq \Pr\sparen{\sum_{i=1}^k \tilde{X}_i \geq S_\alpha + t} \\
+		&\leq \exp\paren{-\frac{1}{400 C_4 \Delta}\cdot (t - S_{\mathrm{ratio}})} \leq \exp\paren{-\frac{\delta \cdot m \log_2 \Delta}{200 \Delta}}.
+	\end{align*}
+	For any graph $G$ and any constant $d > 0$, choosing $\delta := 200d \ln n / \log_2 \Delta$ gives failure probability at most $\exp(-d(m/\Delta)\ln n) \leq n^{-d}$ (as $m \geq \Delta$) in time $(1+\delta)\cdot 2T_0 = O(d \cdot m\log n)$. When $G$ has no isolated vertices ($n \leq 2m$), since $G$ is simple and $\Delta \geq 3$ we have $n \geq 4$, and $m\log_2\Delta / \Delta \geq \frac{1}{4}\ln n$: if $\Delta \leq \sqrt{m}$, then $m\log_2\Delta/\Delta \geq \sqrt{m} \geq \sqrt{n/2} > \frac{1}{2}\ln n$ (putting $y = \sqrt{n/2}$, we have $\ln n = \ln 2 + 2\ln y \leq 1 + 2(y-1) < 2y$); if $\Delta > \sqrt{m}$, then $\ln\Delta > \frac{1}{2}\ln(n/2) = \frac{1}{2}(\ln n - \ln 2) \geq \frac{1}{4}\ln n$ (as $\ln n \geq 2\ln 2$), so $m\log_2\Delta/\Delta \geq \log_2\Delta \geq \frac{1}{4}\ln n$. Choosing $\delta := 800d$ therefore gives failure probability at most $n^{-d}$ in time $(1+\delta)\cdot 2T_0 = O(d \cdot m\log\Delta)$.}\fixnote{fix:lem-10.4-small-m-proof}{The original calculation claimed $\exp(-\Theta(m\log\Delta/\Delta)) \leq 1/\poly(n)$ unconditionally, which fails when $m = o(\log^2 n)$ and $\Delta = O(1)$; see note~\ref{fix:lem-10.4-small-m}. Tracking $T_0$ explicitly yields the parameterized tail bound above, from which both high-probability bounds follow.} \del{and for} 
+	\[
+	\delm{t := 1000 \sum_{i=1}^{k} \alpha_i = 1000 \cdot \sum_{d=1}^{\ceil{\log{\Delta}}} 2^d \cdot 2T^d_0 = O(m\log{\Delta}),}
+	\]
+	 \del{have,} 
+	\begin{align*}
+		\delm{\Pr\sparen{X \geq t}} &\delm{\leq \exp\paren{-\left(\min_{i=1}^n\frac{\beta_i}{2\alpha_i}\right) \cdot \paren{t-2\sum_{i=1}^n\frac{\alpha_i}{\beta_i}}}} \\
+		&\delm{= \exp\paren{-\frac{\Theta(1)}{\Delta} \cdot \paren{t- 2 \cdot \frac{t \cdot 200\Delta}{1000 \cdot m}}}} \\
+		&\delm{\leq \exp\paren{-\frac{\Theta(1)}{\Delta} \cdot (3t/5)}} \tag{\textcolor{delcolor}{as $\Delta \leq m$ always trivially}} \\
+		&\delm{= \exp\paren{-\Theta(1) \cdot \frac{m\log{\Delta}}{\Delta}},} 
+	\end{align*}
+	\del{where we can make the constant in $\Theta(1)$ arbitrarily large without changing the asymptotic runtime of the algorithm. 
+	This probability is always at most $1/\poly(n)$ because either $\Delta < \sqrt{m}$, in which case, the probability is at most $1/2^{\Theta(\sqrt{m})}$, 
+	or $\Delta > \sqrt{m}$, and thus $\log{\Delta} = \Theta(\log{n})$ and the probability is $1/\poly(n)$ at the very least.} This concludes the proof. 
+\end{proof}  
+
+To conclude the proof, we have the following lemma that colors the remaining $m/\Delta$ edges left uncolored by the algorithm of~\Cref{lem:log(n)-Euler}. The proof is a straightforward application of~\Cref{lem:log(n)-main extend},
+plus the original Vizing's Fan and Chain approach stated in~\Cref{lem:full vizing proof}.  
+
+\begin{lemma}\label{lem:log(n)-wrap-up}
+	There is an algorithm that, given a graph $G$, a partial $(\Delta+1)$-edge coloring $\chi$ 
+	with $\lambda=m/\Delta$ uncolored edges, extends the coloring to all edges in $O(m\log{n})$ time with high probability. 
+\end{lemma}
+\begin{proof}
+	We first run our~\Cref{lem:log(n)-main extend} with the given parameters $\lambda=m/\Delta$ and $\lambda_0=100\log{n}$. By~\Cref{lem:log(n)-main extend}, the expected runtime will be 
+	some $T_0 = O(m\log{(\lambda/\lambda_0)} + \Delta \lambda) = O(m\log{n})$ since $\lambda \leq m$ and $\lambda_0 \geq 1$. 
+	Moreover, by the same lemma \fix{(with $\delta = 2d$ for any constant $d > 0$)}, 
+	\begin{align*}
+		\Pr\sparen{\text{runtime of the algorithm} \geq \delm{2000}\fix{2(1+2d)} \cdot T_0} &\leq \exp\paren{-\delm{10}\fix{\frac{d}{100}} \lambda_0} \\
+		&\leq \exp\paren{-\delm{1000}\fix{d}\log{n}} = \delm{1/\poly(n)}\fix{n^{-d}},\fixmark{fix:lem-10.5-const}
+	\end{align*}
+	\fixnotetext{In~\Cref{lem:log(n)-main extend}, $2000\cdot T_0 = (1 + 999)\cdot 2T_0$ gives $\exp(-999\lambda_0/200)$, not $\exp(-10\lambda_0)$. Setting $\delta = 2d$ yields failure probability at most $n^{-d}$ for every constant $d > 0$ without changing the algorithm.}since $\lambda_0 \geq 100\log{n}$. Thus, after running this part, in $O(m\log{n})$ time, with high probability, we will be left with only $O(\log{n})$ uncolored edges. 
+	We can then color each remaining uncolored edge in \del{$O(n)$} \fix{$O(\Delta + |P|) = O(m)$}\fixnote{fix:lem-10.5-last-edges}{Charging $O(n)$ time per edge gives $O(n\log n)$ total time, which exceeds $O(m\log n)$ when $m = o(n)$. By~\Cref{lem:full vizing proof}, extending $\chi$ to one edge takes $O(\Delta + |P|)$ time, and both $\Delta$ and the alternating path length $|P|$ are at most $m$.} time using the original Vizing's Fans and Chains approach of~\Cref{lem:full vizing proof} \fix{(since both $\Delta$ and the length $|P|$ of the alternating path are at most $m$)}, 
+	thus obtaining a $(\Delta+1)$ coloring of the entire graph in $O(m\log{n})$ time with high probability. 
+\end{proof}
+
+\Cref{thm:main} now follows immediately from~\Cref{lem:log(n)-Euler} and~\Cref{lem:log(n)-wrap-up}. 

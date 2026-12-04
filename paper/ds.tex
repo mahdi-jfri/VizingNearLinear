@@ -1,0 +1,60 @@
+\section{Implementation and Data Structures}\label{sec:data structs}
+
+In this section, we describe the key data structures that we use to implement an edge coloring $\chi$ and a separable collection $\U$, allowing us to efficiently implement the operations performed by our algorithms.
+We first describe the data structures and then show how they can be used to efficiently implement the queries described in \Cref{sec:data struc overview}.
+
+\medskip
+\noindent \textbf{Implementing an Edge Coloring:}
+Let $G = (V, E)$ be a graph of maximum degree $\Delta$ and let $\mathcal C := [\Delta + 1] \cup \{\bot\}$.
+We implement an edge coloring $\chi : E \longrightarrow \mathcal C$ of $G$ using the following:
+\begin{itemize}
+    \item The map $\phi : E \longrightarrow \mathcal C$ where $\phi(e) := \chi(e)$ for all $e \in E$.
+    \item The map $\phi' : V \times \mathcal C \longrightarrow E$ where $\phi_u'(c) := \{e \ni u \mid \chi(e) = c\}$.
+    \item The set $\chi^{-1}(c) := \{e \in E \mid \chi(e) = c\}$, for all $c \in \mathcal C$.
+    \item The set $\miss_\chi(u) \cap [\deg_G(u) + 1]$, for all $u \in V$.\footnote{We take this intersection with $[\deg_G(u)+1]$ instead of maintaining $\miss_\chi(u)$ directly to ensure that the space complexity and initialization time of the data structures are $\tilde O(m)$ and not $\Omega(\Delta n)$.}
+\end{itemize}
+We implement all of the maps and sets using hashmaps, allowing us to perform membership queries, insertions and deletions in $O(1)$ time (see \Cref{prop:hash-map}).\footnote{By using balanced search trees instead of hashmaps, we can make the data structures deterministic while increasing the time taken to perform these operations to $O(\log n)$.}
+The map $\phi'$ allows us to check if a color $c \in [\Delta + 1]$ is available at a vertex $u \in V$ in $O(1)$ time, and if it is not, to find the edge $e \ni u$ with $\chi(e) = c$.
+The sets $\{\chi^{-1}(c)\}_{c \in \mathcal C}$ allow us to easily return all edges with a specific color (including $\bot$). Furthermore, we can determine which color classes are the least common in $O(1)$ time.\footnote{For example, we can then maintain a list of colors $c \in \mathcal C$ sorted by the values of $|\chi^{-1}(c)|$.} 
+Each time an edge $e$ changes color under $\chi$, we can easily update all of these data structures in $O(1)$ time. Furthermore, given $O(1)$ time query access to an edge coloring $\chi$, we can initialize these data structures in $O(m)$ time.
+We note that $\chi$ is a proper edge coloring if and only if $|\phi'_u(c)| \leq 1$ for all $u \in V, c \in [\Delta + 1]$.
+
+Since the hashmap used to implement $\phi$ stores $m$ elements, it follows that it can be implemented with $O(m)$ space. Similarly, the map $\phi'$ stores $2m$ elements (if $\{e \ni u \mid \chi(e) = c\} = \varnothing$, then we do not store anything for $\phi'_u(c)$) and thus can be implemented with $O(m)$ space since each element has size $O(1)$ (recall that $|\phi'_u(c)| \leq 1$ since the coloring is proper). Since each set $\chi^{-1}(c)$ can be stored in space $O(|\chi^{-1}(c)|)$ and $\sum_{c}|\chi^{-1}(c)| = m$, these sets can be implemented in space $O(m)$. Similarly, since $\sum_{\fix{u \in V : \deg_G(u) > 0}} |\miss_\chi(u) \cap [\deg_G(u) + 1]| \leq \fix{4m = }O(m)$, the sets $\miss_\chi(u) \cap [\deg_G(u) + 1]$ \fix{for active (non-isolated) vertices $u$ }can also be implemented in $O(m)$ space \fix{(using reusable pre-zeroed vertex-indexed arrays of size $n$, allocated once for the whole algorithm, to store degrees and pointers into an $O(m)$-size pool for the active vertices, so isolated vertices are never touched)}.\fixnote{fix:ds-isolated}{Summing $|\miss_\chi(u) \cap [\deg_G(u) + 1]|$ or scanning all $u \in V$ during initialization takes $O(n + m)$ space and time, not $O(m)$. In Lemma~10.4, the recursion runs on up to $\Theta(\Delta)$ subgraphs on the same vertex set $V$, so scanning $V$ per subproblem would cost $\Theta(n\Delta)$. Storing per-vertex sets only for active endpoints of $E$ in an $O(m)$ pool indexed by reusable pre-zeroed vertex arrays (and clearing only active entries on teardown) keeps initialization and teardown in $O(m)$ time and total space across the run in $O(n + m)$.}
+
+\medskip
+\noindent \textbf{Implementing a Separable Collection:}
+We implement a separable collection $\U$ in a similar manner using the following:
+\begin{itemize}
+    \item The map $\psi : V \times [\Delta + 1] \longrightarrow \U$ where $\psi_u(c) := \{\g \in \U \mid u \in \g, c_{\g}(u) = c\}$.
+    \item \fix{An edge-indexed array $\mathrm{edgeOwner}[e]$ for $e \in E$ recording the unique u-component $\g \in \U$ containing $e$, or $\bot$ if none exists.}
+    \item \fix{An indexed set of the active u-fans in $\U$ (a dense array of active u-fan identifiers together with each identifier's position in the array).}
+    \item The set $C_{\U}(u) := \{c_{\g}(u) \mid \g \in \U, u \in \g\}$, for all \fix{active }$u \in V$.
+    \item The set $\overline{C}_{\U}(u) := \left(\miss_\chi(u) \cap [\deg_G(u) + 1] \right) \setminus C_{\U}(u)$, for all \fix{active }$u \in V$.
+\end{itemize}
+We again implement all of the maps and sets using hashmaps \fix{(or indexed sets backed by pre-zeroed vertex arrays)}, allowing us to access and change entries in $O(1)$ time.
+We note that, since $\U$ is separable, $|\psi_u(c)| \leq 1$ for all $u \in V, c \in [\Delta + 1]$.
+Thus, \fix{using the indexed set of active u-fans, }we can determine the size of $\U$ \fix{(and the number $k$ of active u-fans) }and also sample \fix{a u-fan }from $\U$ uniformly at random in $O(1)$ \fix{expected }time \fix{(with an exponential tail)}.\footnote{\del{For example, we can sample a number $r \sim [|\mathcal U|]$ u.a.r.~and then return the $r^{th}$ element in the hashmap that implements $\psi$.}\fix{We draw a uniform index $r \in \{0, \dots, k - 1\}$ by rejection sampling on a random word masked to the smallest power of two at least $k$ (each round succeeds with probability at least $1/2$) and return the $r$-th entry of the dense array of active u-fans.}}\fixnote{fix:ds-sample}{The footnote's construction does not work: a dynamic dictionary (\Cref{prop:hash-map}) does not support indexing its $r$-th element in $O(1)$ time, and $\psi$ stores each u-fan three times (once per vertex), not once. Maintaining a dense array of active u-fan identifiers with a position map supports $O(1)$ insertion, swap-with-last deletion, and uniform random sampling in $O(1)$ expected time (with an exponential tail via rejection sampling).} Each time we remove a color $c \in [\Delta + 1]$ from the palette $\miss_\chi(u)$ of a vertex $u \in V$, we can update $\overline{C}_{\U}(u)$ in $O(1)$ time and check $\psi_u(c)$ in $O(1)$ time to find any u-component that has been damaged. Each time we add or remove a u-component from $\U$, we can update all of these data structures in $O(1)$ time. 
+Furthermore, we can initialize these data structures for an empty collection in $O(m)$ time by creating an empty map $\psi$, empty sets $C_{\U}(u)$ for each \fix{active }$u \in V$ and copying the sets $\overline{C}_{\U}(u) = \miss_\chi(u) \cap [\deg_G(u) + 1]$ for each \fix{active }$u \in V$ which are maintained by the data structures for the edge coloring $\chi$.
+Since $\U$ is separable, we can see that $\overline{C}_{\U}(u) \neq \varnothing$. Thus, whenever we want a color from the set $\miss_\chi(u) \setminus C_{\U}(u)$, it suffices to take an arbitrary color from $\overline{C}_{\U}(u)$.
+
+For each $\g \in \U$, we can see that $\g$ is contained at most $3$ times in $\psi$. Thus, the total space required to store the hashmap that implements $\psi$ is $O(|\U|)$. Since $\U$ is separable, the u-components in $\U$ are edge-disjoint, and thus $|\mathcal U| \leq m$. It follows that the map $\psi$\fix{, the array $\mathrm{edgeOwner}$, and the indexed set of active u-fans} can be stored with $O(m)$ space. For each \fix{active }$u \in V$, we can observe that $|C_{\U}(u)| \leq \deg_G(u)$ since at most $\deg_G(u)$ many u-components in $\U$ contain the vertex $u$, and $|\overline{C}_{\U}(u)| \leq \deg_G(u) + 1$ since $\overline{C}_{\U}(u) \subseteq [\deg_G(u) + 1]$. Thus, the total space required to store the sets $\{C_{\U}(u)\}$ and $\{\overline{C}_{\U}(u)\}$ \fix{over all active vertices $u \in V$ }is $O(m)$.
+
+\subsection{Implementing the Operations from \Cref{sec:data struc overview}}\label{sec:implementing queries}
+
+We now describe how to implement each of the operations from \Cref{sec:data struc overview}.
+
+\medskip
+\noindent \textbf{Implementing} $\textsc{Initialize}(G, \chi)$: Suppose that we are given the graph $G$ and $O(1)$ time query access to an edge coloring $\chi$ of $G$. We can initialize the data structures used to maintain the maps $\phi$ and $\phi'$ in $O(m)$ time. We can then scan through the edges $e \in E$ \fix{(collecting the at most $2m$ active endpoints)} and initialize the sets $\chi^{-1}(c)$ in $O(m)$ time. Finally, we can scan through \del{the vertices $u \in V$}\fix{only the active vertices (see \ref{fix:ds-isolated})} and initialize the sets $\miss_\chi(u) \cap [\deg_G(u) + 1]$ in $O(m)$ time. We can then initialize the data structures for an empty separable collection in $O(m)$ time by creating an empty map $\psi$\fix{, setting $\mathrm{edgeOwner}[e] \leftarrow \bot$ for $e \in E$, initializing an empty indexed set of active u-fans,} and, for each \fix{active }$u \in V$, initializing the sets $C_{\U}(u) \leftarrow \varnothing$ and $\overline{C}_{\U}(u) \leftarrow \miss_\chi(u) \cap [\deg_G(u) + 1]$. \fix{On teardown, we clear only the active vertices and edges in $O(m)$ time so the shared vertex-indexed arrays return to zero for subsequent subproblems.}
+
+\medskip
+\noindent \textbf{Implementing} $\textsc{Insert}_{\U}(\g)$: By \fix{checking $\mathrm{edgeOwner}[e] = \bot$ for each edge $e \in \g$ (at most $2$ lookups) and }performing at most $3$ queries to the map $\psi$ \fix{(at $(x, c_{\g}(x))$ for $x \in \g$ with $c_{\g}(x) \neq \bot$)}, we can check if $\U \cup \{\g\}$ is separable.\fixnote{fix:ds-insert}{Querying $\psi$ alone checks only condition~2 of Definition~5.3 (distinctness of $C_{\U}(x)$) and misses condition~1 (edge-disjointness). For example, if $\e_1 = (u, v, \alpha) \in \U$ (stored only at $\psi_u(\alpha)$), calling $\textsc{Insert}_{\U}(\e_2)$ for $\e_2 = (v, u, \beta)$ or $(u, v, \beta)$ with $\beta \neq \alpha$ finds an empty entry in $\psi$ and inserts $\e_2$ on the same edge $(u, v)$. Maintaining the $O(m)$-space array $\mathrm{edgeOwner}$ checks and updates edge-disjointness in $O(1)$ time.} If so we can update $\psi$\fix{, $\mathrm{edgeOwner}$, the indexed set of active u-fans (if $\g$ is a u-fan),} and the sets $C_{\U}(x)$ and $\overline{C}_{\U}(x)$ for $x \in \g$ in $O(1)$ time in order to insert $\g$ into $\U$. Otherwise, we return $\texttt{fail}$.
+
+\medskip
+\noindent \textbf{Implementing} $\textsc{Delete}_{\U}(\g)$: We can first make a query to $\psi$ to ensure that $\g \in \U$. If so, we can update $\psi$\fix{, reset $\mathrm{edgeOwner}[e] \leftarrow \bot$ for $e \in \g$, remove $\g$ from the indexed set of active u-fans (if $\g$ is a u-fan),} and \fix{update }the sets $C_{\U}(x)$ and $\overline{C}_{\U}(x)$ for $x \in \g$ in $O(1)$ time to remove $\g$ from $\U$.
+
+\medskip
+\noindent \textbf{Implementing} $\textsc{Find-Component}_{\U}(x,c)$: We make a query to $\psi$ by checking if there is an element $\psi_x(c)$. If no such element is contained in $\psi$, then return $\texttt{fail}$. Otherwise, return the unique u-component in the set $\psi_x(c)$.
+
+\medskip
+\noindent \textbf{Implementing} $\textsc{Missing-Color}_{\U}(x)$: Return an arbitrary color from the set $\overline{C}_{\U}(x)$.
+

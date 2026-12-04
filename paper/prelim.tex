@@ -1,0 +1,253 @@
+\section{Preliminaries: Vizing Fans and Vizing Chains}
+\label{sec:prelim}
+\label{sec:prelim:fans}
+
+We now define the notion of \emph{Vizing fans}, which has been used extensively in the edge coloring literature \cite{Vizing, gabow1985algorithms, sinnamon2019fast}.
+
+\begin{definition}[Vizing fan]
+A \emph{Vizing fan} is a sequence $\F = (u, \alpha),(v_1,c_1),\dots,(v_k,c_k)$ where $u,v_1,\dots,v_k$ are distinct vertices and $c_1,\dots,c_k$ are colors such that
+\begin{enumerate}
+    \item $\alpha \in \miss_\chi(u)$ and $c_i \in \miss_\chi(v_i)$ for all $i \in [k]$.
+    \item $v_1,\dots,v_k$ are distinct neighbours of $u$.
+    \item $\chi(u,v_1) = \bot$ and $\chi(u,v_i) = c_{i-1}$ for all $i > 1$.
+    \item Either $c_k \in \miss_\chi(u)$ or $c_k \in \{c_1,\dots,c_{k-1}\}$.
+\end{enumerate}    
+\end{definition}
+
+\noindent
+We say that the Vizing fan $\F = (u, \alpha),(v_1,c_1),\dots,(v_k,c_k)$ is $\alpha$-\emph{primed}, has \emph{center} $u$ and \emph{leaves} $v_1,\dots,v_k$. We refer to $c_i$ as the color of $v_i$ within $\F$.
+A crucial property is that we can \emph{rotate}  colors around the Vizing fan $\F$ by setting $\chi(u, v_1) \leftarrow c_1,\dots, \chi(u, v_{i-1}) \leftarrow c_{i-1}, \chi(u, v_i) \leftarrow \bot$ for any $i \in [k]$. 
+We say that $\F$ is a \emph{trivial} Vizing fan if $c_k \in \miss_\chi(u)$.
+Note that, if $\F$ is trivial, we can immediately extend the coloring $\chi$ to $(u, v_1)$ by rotating all the colors around $\F$ and setting $\chi(u, v_k) \leftarrow c_k$.
+
+\Cref{alg:vizing fan} describes the standard procedure used to construct Vizing fans. 
+As input, it takes a vertex $u$ and a color $\alpha \in \miss_\chi(u)$, and returns an $\alpha$-primed Vizing fan with center $u$.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    For each $x \in V$, let $\clr(x) \in \miss_\chi(x)$\;
+    $k \leftarrow 1$ and $v_1 \leftarrow v$\;
+    $c_1 \leftarrow \clr(v_1)$\; 
+    \While{$c_k \notin \{c_1 ,\dots, c_{k-1}\}$ \textnormal{and} $c_k \notin \miss_\chi(u)$}{
+        Let $(u, v_{k+1})$ be the edge with color $\chi(u, v_{k+1}) = c_k$\;
+        $c_{k+1} \leftarrow \clr(v_{k+1})$\;
+        $k \leftarrow k + 1$\;
+    }
+    \Return{$(u, \alpha),(v_1,c_1),\dots,(v_k,c_k)$}
+    \caption{$\VizingF(u, v, \alpha)$}
+    \label{alg:vizing fan}
+\end{algorithm}
+
+
+
+
+
+
+
+\medskip
+\noindent \textbf{The Algorithm \textnormal{\textsf{Vizing}}}:
+We now describe the algorithm $\Vizing$ that, given a Vizing fan $\F = (u, \alpha), (v_1,c_1),\dots,(v_k,c_k)$ as input, extends the coloring $\chi$ to the edge $(u,v_1)$ by building a Vizing chain. \Cref{alg:vizing} gives a formal description of this procedure.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    \If{$\F$ is trivial}{
+        $\chi(u, v_i) \leftarrow c_i$ for all $i \in [k]$\;
+        \Return\;
+    }
+    Let $P$ denote the maximal $\{\alpha, c_k\}$-alternating path starting at $u$\;
+    Extend $\chi$ to $(u,v_1)$ by flipping the path $P$ and rotating colors in $\F$ (details in \Cref{lem:full vizing proof})\; 
+    \caption{\textsf{Vizing}$(\F)$}
+    \label{alg:vizing}
+\end{algorithm}
+
+\noindent Thus, running $\Vizing(\F)$ extends the coloring $\chi$ to the uncolored edge $(u,v_1)$ by rotating colors in the Vizing fan $\F$ and flipping the colors of the alternating path $P$. We sometimes refer to the process of running $\Vizing(\F)$ as \emph{activating} the Vizing fan $\F$.
+
+
+\begin{lemma}\label{lem:full vizing proof}
+    \Cref{alg:vizing} extends the coloring $\chi$ to the edge $(u,v_1)$ in time $O(\Delta + |P|)$.
+\end{lemma}
+
+\begin{proof}
+    To see that the path $P$ is well-defined, note that $\alpha \in \miss_\chi(u)$ and $c_k \notin \miss_\chi(u)$, so there is an $\{\alpha,c_k\}$-alternating path starting at $u$.
+
+    \medskip
+    \noindent \textit{Extending the coloring $\chi$:}
+    By the definition of a Vizing fan, $c_k$ is the first repetition of some color in $\{c_1, \ldots, c_{k-1}\}$, so there is a unique index $j \in [k-1]$ such that $c_j = c_k$, and $P$ has $(u, v_{j+1})$ as its first edge with color $c_j$. We consider the cases where the path $P$ does or does not have $v_{j}$ as an endpoint. If $P$ does not end at $v_j$, then we can rotate the colors of the first $j + 1$ edges in the fan by setting $\chi(u, v_1) \leftarrow c_1,\dots,\chi(u, v_{j}) \leftarrow c_{j}$ and flip the colors of the alternating path $P$.
+    If $P$ does end at $v_j$, then we flip the colors of the alternating path $P$, rotate the colors of the fan by setting $\chi(u, v_1) \leftarrow \chi(u, v_2),\dots,\chi(u, v_{k-1}) \leftarrow \chi(u, v_{k})$, and set $\chi(u, v_k) \leftarrow c_k$. Note that, while rotating the fan in this last step, we have $\chi(u, v_{j+1}) = \alpha \neq c_{k}$.
+
+    \medskip
+    \noindent
+    Using standard data structures (see \Cref{sec:data structs}), we can implement this algorithm to run in time proportional to the number of edges that change their colors, which is $O(\Delta + |P|)$.
+\end{proof}
+
+\noindent Given a Vizing fan $\F$, we denote the path $P$ considered by \Cref{alg:vizing} by $\texttt{Vizing-Path}(\F)$. If the Vizing fan $\F$ is trivial, then $\texttt{Vizing-Path}(\F)$ denotes an empty path $\varnothing$.
+
+
+
+
+
+\section{Basic Building Blocks}\label{sec:prelim:new}
+
+In this section, we introduce the notation of u-fans, u-edges and separable collections, which are the definitions that work as the basic building blocks for our algorithms.
+
+\subsection{U-Fans and U-Edges}
+\label{sec:prelim:u}
+
+We begin by defining the notion of \emph{u-fans} that was used by \cite{gabow1985algorithms}.\footnote{The term `u-fan' was originally introduced by \cite{gabow1985algorithms} as an abbreviation for `uncolored fan'.}
+
+\begin{definition}[u-fan, \cite{gabow1985algorithms}]
+    A \emph{u-fan} is a tuple $\f = (u, v, w, \alpha, \beta)$ where $u$, $v$ and $w$ are distinct vertices and $\alpha$ and $\beta$ are distinct colors such that:
+    \begin{enumerate}
+        \item $(u,v)$ and $(u,w)$ are uncolored edges.
+        \item $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v) \cap \miss_\chi(w)$.
+    \end{enumerate}
+\end{definition}
+\noindent
+We say that $u$ is the \emph{center} of $\f$ and that $v$ and $w$ are the \emph{leaves} of $\f$. We also say that the u-fan $\f$ is \emph{$\{\alpha, \beta\}$-primed} and define $c_{\f}(u) := \alpha$, $c_{\f}(v) := \beta$ and $c_{\f}(w) := \beta$ (i.e.~given a vertex $x \in \f$, $c_{\f}(x)$ is the available color that $\f$ `assigns' to $x$).
+
+\medskip
+\noindent \textbf{Activating U-Fans:}
+Let $\f$ be an $\{\alpha,\beta\}$-primed u-fan with center $u$ and leaves $v$ and $w$. The key property of u-fans is that at most one of the $\{\alpha, \beta\}$-alternating paths starting at $v$ or $w$ ends at $u$. Say that the $\{\alpha, \beta\}$-alternating path starting at $v$ does not end at $u$. Then, after flipping this $\{\alpha, \beta\}$-alternating path, both $u, v$ are missing color $\alpha$. Thus, we can extend the coloring $\chi$ by assigning $\chi(u, v)\leftarrow \alpha$. 
+We refer to this as \emph{activating} the u-fan $\f$.
+
+\medskip
+\noindent
+We also define the notion of a \emph{u-edge} similarly to u-fans.
+
+\begin{definition}[u-edge]\label{def:u-edge}
+    A \emph{u-edge} is a tuple $\e = (u, v, \alpha)$ where $(u,v)$ is an uncolored edge and $\alpha$ is a color such that $\alpha \in \miss_\chi(u)$.
+\end{definition}
+
+\noindent We say that $u$ is the \emph{center} of $\e$ and that $\alpha$ is the \emph{active color} of $\e$. For notational convenience, we also say that the u-edge $\e$ is \emph{$\alpha$-primed} and define $c_{\e}(u) := \alpha$ and $c_{\e}(v) = \bot$.\footnote{Whenever we refer to an ``uncolored edge $e$'', we are referring to an edge $e \in E$ such that $\chi(e) = \bot$, whereas a `u-edge $\e$' always refers to the object from \Cref{{def:u-edge}} and is denoted in bold.}
+
+
+\medskip
+\noindent \textbf{Collections of U-Components:} While working with both u-fans and u-edges simultaneously, we sometimes refer to some $\g$ that is either a u-fan or a u-edge as a \emph{u-component}. Throughout this paper, we often consider collections of u-components $\U$. We only use the term `collection' in this context, so we abbreviate `collection of u-components' by just `collection'.
+We will be particularly interested in collections satisfying the following useful property, which we refer to as \emph{separability}.
+
+\begin{definition}[Separable Collection]
+    Let $\chi$ be a partial $(\Delta + 1)$-edge coloring of $G$ and $\mathcal U$ be a collection of u-components (i.e.~u-fans and u-edges).
+    We say that the collection $\mathcal U$ is \emph{separable} if the following holds:
+    \begin{enumerate}
+        \item All of the u-components in $\mathcal U$ are edge-disjoint.
+        \item For each $x \in V$, the colors in the multi-set
+        $C_{\mathcal U}(x) := \{ c_{\g}(x) \mid \g \in \mathcal U, \, x \in \g\}$ are distinct.
+    \end{enumerate}
+\end{definition}
+We remark that the second property of this definition is rather important because we need to ensure that different u-components are not interfering with each other when they share common vertices. Check \Cref{fig:separable} for an illustration.
+
+\begin{figure}
+    \centering
+    \input{figs/separable}
+    \caption{This picture shows two u-fans $(u_1, x_1, x, *, \beta_1)$ and $(u_2, x_2, x, *, \beta_2)$ sharing a common vertex $x$. The separable condition requires that $\beta_1\neq \beta_2$; for instance $\beta_1, \beta_2$ could be magenta and cyan as shown here.}
+    \label{fig:separable}
+\end{figure}
+
+\medskip
+\noindent \textbf{Damaged U-Components:} Suppose we have a partial $(\Delta + 1)$-edge coloring $\chi$ and a separable collection $\U$ w.r.t.~$\chi$. Now, suppose that we modify the coloring $\chi$. We say that a u-component $\g \in \U$ is \emph{damaged} if it is no longer a u-component w.r.t.~the new coloring $\chi$.
+
+We note that this can only happen for one of the following two reasons: (1) one of the uncolored edges in $\g$ is now colored, or (2) there is a vertex $x \in \g$ such the color $c_{\g}(x)$ that $\g$ assigns to $x$ is no longer missing at $x$. 
+
+The following lemma shows that flipping the colors of an alternating path cannot damage many u-components in a separable collection $\U$.
+
+\begin{lemma}\label{lem:low damage flips}
+    Let $\chi$ be a partial $(\Delta + 1)$-edge coloring of a graph $G$, $\U$ a separable collection and $P$ a maximal alternating path in $\chi$. Then flipping the colors of the alternating path $P$ damages at most $2$ u-components in $\U$ (corresponding to the two endpoints of the path).
+\end{lemma}
+
+\begin{proof}
+    Let $x$ and $y$ be the endpoints of the path $P$. Since only the palettes of $x$ and $y$ change after flipping the colors of $P$, only u-components $\g \in \U$ that contain $x$ and $y$ may be damaged. Since the palette of $x$ changes by $1$  and the collection $\U$ is separable, only one $\g \in \U$ containing $x$ may be damaged by the color $c_{\g}(x)$ no longer being available at $x$. The same holds for the vertex $y$. Thus, at most 2 u-components in $\U$ are damaged by this operation.
+\end{proof}
+
+
+
+
+
+
+
+
+\subsection{Data Structures}\label{sec:data struc overview}
+
+In \Cref{sec:data structs}, we describe the data structures that we use to implement our algorithm. On top of the standard data structures used to maintain the edge coloring $\chi$, which allows us to implement Algorithms~\ref{alg:vizing fan} and \ref{alg:vizing} efficiently, we also use data structures that allow us to efficiently maintain a separable collection $\U$. More specifically, the data structures that we use to implement a separable collection $\U$ support the following queries.
+\begin{itemize}
+    \item $\textsc{Insert}_{\U}(\g)$:  The input to this query is a u-component $\g$. In response, the data structure adds $\g$ to $\U$ if $\U \cup \{\g\}$ is separable and outputs $\texttt{fail}$ otherwise.
+    \item $\textsc{Delete}_{\U}(\g)$: The input to this query is a u-component $\g$. In response, the data structure removes $\g$ from $\U$ if $\g \in \U$ and outputs $\texttt{fail}$ otherwise.
+    \item $\textsc{Find-Component}_{\U}(x,c)$: The input to this query is a vertex $x \in V$ and a color $c \in [\Delta + 1]$. In response, the data structure returns the u-component $g \in \U$ with $c_{\g}(x) = c$ if such a u-component exists and outputs $\texttt{fail}$ otherwise.
+    \item  $\textsc{Missing-Color}_{\U}(x)$: The input to this query is a vertex $x \in V$. In response, the data structure returns an arbitrary color from the set $\miss_\chi(x) \setminus C_{\U}(x)$.\footnote{Note that, since $|C_{\U}(x)| < |\miss_\chi(x)|$, such a color always exists.}
+\end{itemize}
+The following claim shows that it is always possible to answer a $\textsc{Missing-Color}$ query.
+
+\begin{claim}\label{claim:missing color}
+    For each $x \in V$, the set $\miss_\chi(x) \setminus C_{\U}(x)$ is non-empty.
+\end{claim}
+
+\begin{proof}
+    Let $d$ denote the number of uncolored edges incident on $x$.
+    Since the collection $\U$ is separable, we have that $|C_{\U}(x)| \leq d$. Since $|\miss_\chi(x)| \geq d + 1$, it follows that $|C_{\U}(x)| < |\miss_\chi(x)|$ and so $\miss_\chi(x) \setminus C_{\U}(x) \neq \varnothing$.
+\end{proof}
+
+\noindent
+Furthermore, the data structure supports the following initialization operation.
+\begin{itemize}
+    \item $\textsc{Initialize}(G, \chi)$: Given a graph $G$ and an edge coloring $\chi$ of $G$, we can initialize the data structure with an empty separable collection $\U = \varnothing$.
+\end{itemize}
+In \Cref{sec:data structs}, we show how to implement the initialization operation in $O(m)$ time and each of these queries in $O(1)$ time with the appropriate data structures.
+\textbf{These queries provide the `interface' via which our algorithm will interact with the u-components.}
+
+\medskip
+\noindent \textbf{A Remark on Randomization:}
+In order to get good space complexity and running time simultaneously, we implement the standard data structures (used for Algorithms~\ref{alg:vizing fan} and \ref{alg:vizing}) and the data structure supporting the preceding queries using \emph{hashmaps} (see \Cref{sec:data structs}). The following proposition describes the hashmaps used by our data structures.\footnote{We could have even
+used the construction of~\cite{Kuszmaul22} to obtain exponentially small error probability in this case, but since we do not need this stronger guarantee we stick
+with the simpler work of~\cite{DietzfelbingerH90}.}
+\begin{proposition}[\cite{DietzfelbingerH90}]\label{prop:hash-map}
+	There exists a dynamic dictionary that, given a parameter $k$, can handle $k$ insertions, deletions, and map operations, 
+	uses $O(k)$ space and takes $O(1)$ worst-case time per operation with probability at least $1-O(1/k^7)$. 
+\end{proposition}
+\noindent
+This implementation gives us the guarantee that \emph{across the run of the entire algorithm, every query made to one of these data structures takes $O(1)$ time and each initialization operation takes $O(m)$ time, with high probability}\fix{, once we wrap \Cref{prop:hash-map} in a restart scheme so that the total dictionary time stays within the algorithm's time bound with probability at least $1 - n^{-d}$ for every constant $d \geq 1$. Specifically, we maintain one dictionary of capacity $k = \max(c_1 m + c_2, k_{\min})$ across the entire run (using $O(k) = O(m)$ space), together with an array of size $O(k)$ listing the at most $k/2$ currently live key-value pairs. Here $k_{\min}$ is a fixed constant large enough that each instance of \Cref{prop:hash-map} fails with probability $p \leq \min(1/8, C/k^7)$ for the constant $C$ hidden in \Cref{prop:hash-map}. We divide the stream of dictionary operations into phases of at most $k/2$ operations each. At the start of each phase, and whenever an operation exceeds its $O(1)$ step budget, we discard the underlying dictionary, rebuild it from the live list using fresh random bits in $O(k)$ time, and resume the phase. Since the algorithm's sequence of operations does not depend on the dictionary's random bits, we may condition on the algorithm's choices so that a run of $T$ operations consists of $P = \ceil{2T/k}$ phases. Failing to complete $P$ phases within $R$ attempts requires at least $F = R - P + 1$ failed attempts. By induction on $R$, the probability of at least $F$ failures is at most $\binom{R}{F} p^F$. Whenever $R \leq 2F$, we have $\binom{R}{F} \leq 2^R \leq 4^F$, so this probability is at most $(4p)^F$. For \Cref{thm:main}, setting $R = 2P + 2d(\floor{\log_2 n} + 1)$ gives $R \leq 2F$, $F \geq d(\floor{\log_2 n} + 1)$, and $4p \leq 1/2$, so the failure probability is at most $2^{-d(\floor{\log_2 n}+1)} \leq n^{-d}$ and the total dictionary time is $O(Rk) = O(T + d m \log n)$. For \Cref{cor:small-Delta} (where $n \leq 2m \leq 2k$), setting $R = 2P + d(\floor{\log_2 N_0} + 1)$ with $N_0 = \max(2, 512 C)$ gives failure probability at most $n^{-d}$ (using $4p \leq 1/2$ when $n \leq N_0$, and $4p \leq 4C/k^7 \leq 512 C / n^7 \leq 1/n$ when $n > N_0$) in $O(Rk) = O(T + d m)$ total dictionary time.}\fixnote{fix:prop56-whp}{\Cref{prop:hash-map} handles $k$ operations with failure probability $O(1/k^7)$, which does not by itself yield probability $1 - n^{-d}$ for every constant $d$ (or when $m$ is small next to $n$), nor cover more than $k$ operations. Rebuilding the dictionary from a live list every $k/2$ operations and on any slow operation gives amortized $O(1)$ time with failure probability at most $n^{-d}$ for every $d$ in $O(m)$ space.}
+Since the randomization used for the hashmaps is independent of the randomization used in the rest of the algorithm, \textbf{we implicitly condition on the high probability event that, every operation performed using a hashmap runs in $O(1)$ time throughout the rest of the paper}.\footnote{Alternatively, one can replace these hashmaps with balanced search trees to make these data structures deterministic, incurring $O(\log n)$ overhead in the running time of each operation.}
+
+\subsection{Vizing Fans in Separable Collections}\label{sec:U-avoid}
+
+Within our algorithm, we only construct Vizing fans and Vizing chains in a setting where there is some underlying separable collection $\U$.
+To ensure that activating and rotating colors around Vizing fans does not damage too many u-components, we choose the missing colors involved in Vizing fan constructions so that they `avoid' the colors assigned to the u-components in $\U$.
+\begin{definition}\label{def:U-avoid}
+    Let $\U$ be a separable collection and $\F = (u,\alpha),(v_1,c_1),\dots, (v_k,c_k)$ be a Vizing fan. We say that the Vizing fan $\F$ is \emph{$\U$-avoiding} if $c_i \in \miss_\chi(v_i) \setminus C_{\U}(v_i)$ for each leaf $v_i \in \F$.
+\end{definition}
+
+\noindent  We say that a Vizing fan \emph{$\F$ is a Vizing fan of the u-edge $\e = (u, v, \alpha)$} if $\F$ is $\alpha$-primed, has center $u$ and its first leaf is $v$. The following lemma shows that we can always find a $\U$-avoiding Vizing fan for a u-edge.
+
+\begin{lemma}\label{lem:fast U-avoid fan}
+    Given a u-edge $\e \in \U$, there exists a $\U$-avoiding Vizing fan $\F$ of $\e$. Furthermore, we can compute such a Vizing fan in $O(\Delta)$ time.
+\end{lemma}
+
+\begin{proof}
+    By \Cref{claim:missing color}, we can always find a collection of colors $\{\clr(x)\}_{x \in V}$ such that $\clr(x) \in \miss_\chi(x) \setminus C_{\U}(x)$ for each $x \in V$. If we construct a Vizing fan $\F$ by calling $\VizingF$ and using such a collection of colors within the algorithm, then it follows that the Vizing fan $\F$ is $\U$-avoiding.
+    By combining the standard implementation of \Cref{alg:vizing fan} with the queries described in \Cref{sec:data struc overview} we can do this in $O(\Delta)$ time.
+\end{proof}
+
+\noindent
+The following lemma describes some crucial properties of $\U$-avoiding Vizing fans.
+
+\begin{lemma}\label{lem:Vfans are safe}
+Let $\chi$ be a $(\Delta + 1)$-edge coloring of a graph $G$ and $\U$ be a separable collection. For any u-edge $\e = (u,v,\alpha) \in \U$ with a $\U$-avoiding Vizing fan $\F$, we have the following:
+\begin{enumerate}
+    \item Rotating colors around $\F$ does not damage any u-component in $\U \setminus \{\e\}$.
+    \item Calling $\Vizing(\F)$ damages at most one u-component in $\U \setminus \{\e\}$. Furthermore, we can identify the damaged u-component in $O(1)$ time.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+    Let $\F = (u, \alpha),(v_1, c_1),\dots, (v_k, c_k)$.
+    Rotating colors around $\F$ will only remove the color $c_i$ from the palette of a leaf $v_i$ appearing in $\F$. Since $c_i \notin C_{\U}(v_i)$, these changes to the palettes will not damage any u-component in $\U$. However, rotating colors around $\F$ will color the edge $(u,v)$, damaging the u-edge $\e$.
+
+    Now, suppose we call $\Vizing(\F)$.
+    If the Vizing fan $\F$ is trivial, then the algorithm rotates all the colors in $\F$ and sets $\chi(u, v_k) \leftarrow c_k$. Rotating the colors can only damage $\e \in \U$, and removing $c_k$ from the palette of $u$ can damage at most one other u-component in $\U$ since $\U$ is separable. Using the queries from \Cref{sec:data struc overview}, we can check if such a u-component exist and return it in $O(1)$ time.
+    If $\F$ is not trivial, then the algorithm flips the $\{\alpha, c_k\}$-alternating path $P = \VizingP(\F)$ and rotates colors around $\F$.
+    By similar arguments, rotating colors around $\F$ can only damage $\e \in \U$. Let $x$ denote the endpoint of $P$ that is not $u$. Flipping the path $P$ might remove either the color $\alpha$ or $c_k$ from the palette of $x$, which might damage at most one u-component in $\U\setminus \{e\}$ since $\U$ is separable. We can again identify this u-component in $O(1)$ time using the queries from \Cref{sec:data struc overview}. It also removes the color $\alpha$ from the palette of $u$, but this cannot damage any u-component other than $\e$ (again, since $\U$ is separable).
+\end{proof}

@@ -1,0 +1,126 @@
+\section{Edge Coloring Algorithms for Small Values of $\Delta$}\label{app:small-Delta}
+
+The main contribution and the primary message of our work is presenting the first near-linear time algorithm for $(\Delta+1)$-edge coloring and polynomial time factor improvements over prior work.
+However, it turns out that a simple corollary of our main results, plus the prior work of~\cite{BernshteynD23}, is also enough to obtain quite efficient algorithms 
+in the regime when $\Delta = n^{o(1)}$, namely, an algorithm with only $O(m\log{\Delta})$ runtime with high probability (basically, replacing $\log{n}$-term in our main results with a $\log{\Delta}$-term instead). 
+In this regime, previously, the best known bounds where $O(m \Delta^4\log \Delta)$ time randomized algorithm of~\cite{bernshteyn2024linear} for $(\Delta+1)$-edge coloring and $O(m\log{\Delta})$ 
+time randomized algorithm of~\cite{Assadi24} for $(\Delta+O(\log{n}))$-edge coloring. 
+
+\begin{corollary}\label{cor:small-Delta}
+    There are randomized algorithms that, given any undirected multigraph $G$ on $n$ vertices and $m$ edges \fix{with no isolated vertices ($n \leq 2m$),}\fixnote{fix:cor-C.1-isolated}{The proofs of~\Cref{lem:log(n)-Euler,lem:Delta-first,lem:Delta-second} rely on $m = \Omega(n)$ (for example,~\Cref{lem:Delta-first} bounds the failure probability by $\exp(-\Theta(m\log n/n))$, and~\Cref{lem:Delta-second} uses $m \geq n$ in~\eqref{eq:Delta-expect}). When $n$ is much larger than $m$, obtaining failure probability $n^{-d}$ in $O(m\log\Delta)$ time does not follow from these proofs. Assuming no isolated vertices gives $n \leq 2m$, which suffices throughout this appendix (and is weaker than $m \geq n$, since it allows forests and matchings).} with maximum degree $\Delta$ and maximum edge multiplicity $\mu$, in $O(m\log{\Delta})$ time, with high probability, output: 
+    \begin{enumerate}
+    	\item a $(\Delta+1)$-edge coloring of any simple graph $G$ (Vizing's theorem for simple graphs);
+	\item a $(\Delta+\mu)$-edge coloring of any multigraph $G$ (Vizing's theorem for multigraphs); 
+	\item a $\floor{3\Delta/2}$-edge coloring of any multigraph $G$ (Shannon's theorem for multigraphs).  
+    \end{enumerate}
+\end{corollary}
+\Cref{cor:small-Delta} improves the runtime dependence of~\Cref{thm:main},~\Cref{thm:multi Viz}, and~\Cref{thm:shannon} from $O(m\log{n})$ time to $O(m\log{\Delta})$ time instead. 
+In the following, we prove the first part of this result, namely, for $(\Delta+1)$-edge coloring of simple graphs, and then show how this argument extends to the other two parts as well. 
+
+\subsection{Proof of~\Cref{cor:small-Delta} for Simple Graphs}
+
+Recall that by~\Cref{lem:log(n)-Euler}, we already have an algorithm that, with high probability, in $O(m\log{\Delta})$ time, $(\Delta+1)$ colors all but $m/\Delta$ edges of the graph. 
+Thus, our task is now to extend the coloring to these edges as well. Previously, in~\Cref{lem:log(n)-wrap-up}, we did this by coloring a constant fraction of the edges repeatedly (using~\Cref{lem:log(n)-main extend}); since, we need $\Theta(\log{(m/\Delta)})$ attempts to color all edges and each one requires $O(m)$ time, this lead to an $O(m\log{n})$ time algorithm. 
+
+To prove~\Cref{cor:small-Delta}, we split this final task: we will 
+again run the algorithm of~\Cref{lem:log(n)-main extend}, but this time to reduce the number of uncolored edges from $m/\Delta$ to $m/\poly(\Delta)$ for some arbitrarily large polynomial in $\Delta$; thus, 
+we need $\Theta(\log{((m/\Delta)/(m/\poly(\Delta)))}) = \Theta(\log{\Delta})$ steps of coloring, and hence $O(m\log{\Delta})$ time in total. Then, to handle the very last $m/\poly(\Delta)$ remaining edges, 
+we will run the algorithm of~\cite{bernshteyn2024linear}, which extends the coloring to each 
+uncolored edge in essentially (but not formally) $\poly(\Delta)$ time per uncolored edge for some polynomial in $\Delta$. Thus, the second part of the algorithm only takes $O(m)$ time now, leaving us with an $O(m\log{\Delta})$ 
+time algorithm all in all. We formalize this approach in the following (which specifically requires extra care for obtaining a high probability guarantee). 
+
+\begin{lemma}\label{lem:Delta-first}
+	Let $c \geq 1$ be any arbitrary fixed constant and $\lambda_0 := \max\{{m}/{\Delta^{2c}},m\log{n}/n\}$. There is an algorithm that, given a graph $G$ \fix{with no isolated vertices ($n \leq 2m$)}, a partial $(\Delta+1)$-edge coloring $\chi$ 
+	with $\lambda=m/\Delta$ uncolored edges, extends the coloring to all but $\Theta(\lambda_0)$ uncolored edges in $O(m\log{\Delta})$ time with high probability. 
+\end{lemma}
+\begin{proof}
+	We simply run our~\Cref{lem:log(n)-main extend} with the given parameters $\lambda$ and $\lambda_0$. By~\Cref{lem:log(n)-main extend}, the expected runtime will be 
+	some $T_0 = O(m\log{(\lambda/\lambda_0)} + \Delta \lambda) = O(m\log{\Delta})$ since $\lambda_0 \geq m/\Delta^{2c}$ for some absolute constant $c \geq 1$. 
+	Moreover, by the same lemma \fix{(with $\delta = 400d$ for any constant $d > 0$)}, 
+	\begin{align*}
+		&\Pr\sparen{\text{runtime of the algorithm} \geq \delm{2000}\fix{2(1+400d)} \cdot T_0} \\
+		&\qquad \leq \exp\paren{-\delm{10}\fix{2d} \lambda_0} \leq \exp\paren{-\delm{\Theta(m\log{n})/n}\fix{2d m\log{n}/n}} \leq \delm{1/\poly(n)}\fix{n^{-d}},\fixmark{fix:lem-C.2-const}
+	\end{align*}
+	\fixnotetext{In~\Cref{lem:log(n)-main extend}, $2000\cdot T_0 = (1 + 999)\cdot 2T_0$ gives $\exp(-999\lambda_0/200)$, not $\exp(-10\lambda_0)$; see note~\ref{fix:lem-10.5-const}. Setting $\delta = 400d$ and using $n \leq 2m$ yields failure probability at most $n^{-d}$ for every constant $d > 0$ without changing the algorithm.}since $\lambda_0 \geq m\log{n}/n$ \fix{and $n \leq 2m$}. Thus, the algorithm finishes in $O(m\log{\Delta})$ time with high probability. 
+\end{proof}
+
+We now present the final part for coloring the last remaining edges. For this step, we use the following result from~\cite{BernshteynD23} (itself based on~\cite{Bernshteyn22,Christiansen23}) that allows for coloring a random uncolored edge in {essentially} (but not exactly) $\poly(\Delta)$ time. We note that a recent work of~\cite{bernshteyn2024linear} presents a further improvement to these bounds (in terms of the exponent of $\Delta$) but as our dependence on $\Delta$ is only logarithmic, this improvement is inconsequential and thus we stick with the simpler work of~\cite{BernshteynD23}.  
+
+\begin{proposition}[\cite{BernshteynD23}]\label{prop:BD23}
+	There is an algorithm that, given a graph $G$, a partial $(\Delta+1)$-edge coloring $\chi$, and $\lambda$ uncolored edges, extends the coloring to a randomly chosen uncolored
+	edge in expected $\poly(\Delta) \cdot \log{(n/\lambda)}$ time. 
+\end{proposition}
+
+\noindent
+We use this result to obtain the following lemma for our purpose. 
+
+\begin{lemma}\label{lem:Delta-second}
+	Let $c$ \fix{$\geq 10$} be \del{the} \fix{a} $\poly(\Delta)$-exponent in~\Cref{prop:BD23}, and $\lambda_0 := \max\{{m}/{\Delta^{2c}},\allowbreak m\log{n}/n\}$. There is an algorithm that, given a graph $G$ \fix{with no isolated vertices ($n \leq 2m$)}, a partial $(\Delta+1)$-edge coloring $\chi$ and $\lambda = \Theta(\lambda_0)$ uncolored edges, extends the coloring to all uncolored edges in $O(m\log \Delta)$ time with high probability.
+\end{lemma}
+\begin{proof}
+	Suppose first that the max-term of $\lambda_0$ is the second one, i.e., $\lambda_0 = m\log{n}/n$. This implies that $\Delta \geq (n/\log{n})^{1/2c}$ and since $c$ is a constant, we have $\log(\Delta) = \Theta(\log{n})$ in this case. 
+	We can use the standard Vizing's fan and Vizing's chain approach in~\Cref{lem:full vizing proof} to color the remaining edges deterministically in $O(\lambda_0 \cdot n) = O(m\log{n}/n \cdot n) = O(m\log{\Delta})$ time
+	in this case.  
+	
+	Now consider the case when $\lambda_0 = m/\Delta^{2c}$. We run the algorithm of~\Cref{prop:BD23} with the following modification: when coloring a random edge, if the runtime becomes two times more than the expected
+	time guarantee of~\Cref{prop:BD23}, we terminate the coloring and repeat from the beginning. Thus, each step takes $O(\Delta^{c} \cdot \log{(n/i)})$ time deterministically and succeeds in extending the coloring by 
+	one edge with probability at least half. 
+	
+	For $i \in [\lambda]$, define $\alpha_i := 4\log{(n/i)}$ and $X_i$ as the random variable denoting $\ell_i \cdot \delm{\alpha_i}\fix{\log{(n/i)}}$\fixnote{fix:lem-C.4-Xi}{With $X_i := \ell_i \cdot \alpha_i$, the event $X_i \geq (1+\delta)\alpha_i$ is $\ell_i \geq 1+\delta$ rather than $\ell_i \geq 4(1+\delta)$, and for $\delta = 1$ the bound $\Pr[\ell_i \geq 2] \leq e^{-1}$ fails when $\ell_i$ is geometric with parameter $1/2$. Setting $X_i := \ell_i \cdot \log(n/i)$ restores the equivalence $X_i \geq (1+\delta)\alpha_i \Leftrightarrow \ell_i \geq 4(1+\delta)$ while keeping the total runtime $O(\Delta^c \sum_{i=1}^\lambda X_i)$.} where $\ell_i$ is the number of times the algorithm attempts to color the next random edge until it succeeds 
+	when there are only $i$ edges left uncolored. We first prove that 
+	\begin{align}
+		 \sum_{i=1}^{\lambda} \alpha_i \delm{= o(m/\Delta^{c})}\fix{\leq \frac{m}{4\Delta^{c}}}, \label{eq:Delta-expect}
+	\end{align}
+	and then show that 
+	\begin{align}
+	\Pr\!\sparen{\sum_{i=1}^{\lambda}X_i \geq \frac{2m}{\Delta^{c}}} \ll 1/\poly(\delm{m}\fix{n}), \label{eq:Delta-concentration}
+	\end{align}
+	which concludes the proof in this case as well since the runtime of coloring the remaining edges is $O(\Delta^{\delm{c_0}\fix{c}} \cdot \sum_{i=1}^{\lambda}X_i)$ as stated earlier. 
+	
+\medskip
+\noindent \emph{Proof of~\Cref{eq:Delta-expect}.} \fix{Taking $c \geq 10$ (so $\Delta^c \geq 2^{10} > 676$ for all $\Delta \geq 2$),} we have, 
+\begin{align*}
+	\sum_{i=1}^{\lambda}\alpha_i &= \sum_{i=1}^{\lambda} 4\log{ \!\left(\frac{n}{i}\right)} = 4\log\!\paren{\prod_{i=1}^{\lambda} \frac{n}{i}} = 4\log\!\paren{\frac{n^\lambda}{\lambda!}} \leq \fix{4}\log\!\paren{\left(\frac{e \cdot n}{\lambda} \right)^{\lambda}} \tag{using the inequality $x! \geq (x/e)^x$ for all $x \geq 1$} \\
+	&= 4 \cdot \frac{m}{\Delta^{2c}} \cdot \log\paren{\frac{e \cdot n \cdot \Delta^{2c}}{m}} \delm{=o(m/\Delta^{c})}\fix{\leq 4 \cdot \frac{m}{\Delta^{2c}} \cdot \log\paren{2e\Delta^{2c}} \leq \frac{m}{4\Delta^c}}\fixmark{fix:lem-C.4-expect} \tag{as $\lambda = m/\Delta^{2c}$ and $\delm{m \geq n}$ \fix{$n \leq 2m$}}.
+\end{align*} 
+\fixnotetext{The factor $4$ was dropped in the first line, and the bound $o(m/\Delta^c)$ fails when $\Delta$ is a small constant. Taking $c \geq 10$ (so $z := \Delta^{c/4} \geq \sqrt{26}$) gives $\log(2e\Delta^{2c}) = \log(2e) + 8\log z \leq 2 + 8(z - 1) < 8z$ and $128z \leq z^4 = \Delta^c$ (since $z^3 \geq 26^{3/2} > 128$), whence $4\log(2e\Delta^{2c})/\Delta^c \leq 1/4$. In addition, $n \leq 2m$ replaces $m \geq n$; see note~\ref{fix:cor-C.1-isolated}.}
+
+\medskip
+\noindent \emph{Proof of~\Cref{eq:Delta-concentration}.} Note that for any $i \in [\lambda]$ and $\delta > 0$, 
+\[
+	\Pr\sparen{X_i \geq (1+\delta) \cdot \alpha_i} = \Pr\sparen{\ell_i \geq (1+\delta)4} \leq 2^{-(3+4\delta)} \leq \exp\paren{-\delta}, 
+\]
+where the first inequality is because the probability that $\ell_i$ increases by one each time is at most $1/2$ by Markov's inequality. 
+
+While $X_i$'s are technically not independent (the choice of some edge being colored may change the structure of the graph for coloring next uncolored edge), 
+they are stochastically dominated by independent random variables with above tail bounds (given the guarantee of~\Cref{prop:BD23} for \emph{each} uncolored edge). 
+Thus, we can apply~\Cref{prop:conc} with parameters $\set{\alpha_i}_{i=1}^{\lambda}$ as above and $\beta_i = 1$ for all $i \in [\lambda]$ to obtain that for $t := m/\Delta^{c}$, 
+\begin{align*}
+	\Pr\!\sparen{\sum_{i=1}^{\lambda}X_i \geq \frac{2m}{\Delta^{c}}} \leq \Pr\sparen{\sum_{i=1}^{\lambda}X_i \geq \sum_{i=1}^{\lambda}\alpha_i + t} &\leq \exp\paren{-\frac{1}{\delm{4}\fix{8}\log{n}} \cdot \frac{m}{2\Delta^{c}}} \ll 1/\poly(\delm{m}\fix{n}),\fixmark{fix:lem-C.4-conc}
+\end{align*}
+\fixnotetext{In~\Cref{prop:conc}, $\min_i \beta_i/(2\alpha_i) = \min_i 1/(8\log(n/i)) \geq 1/(8\log n)$ rather than $1/(4\log n)$. Since $m \geq n/2$ and $\Delta^c \leq \sqrt{n/\log n}$, the exponent is at least $\sqrt{n}/(32\sqrt{\log n}) = \omega(\log n)$, and taking $t$ to be a larger multiple of $m/\Delta^c$ (proportional to $d$) gives failure probability at most $n^{-d}$ for every $n \geq 2$ and every constant $d > 0$.}where the first two inequalities use~Equation~\eqref{eq:Delta-expect} for $\sum_{i}\alpha_i$ and the third uses $\Delta^{c} \leq (n/\log{n})^{c/2c} < \sqrt{n}$ \fix{and $m \geq n/2$} in this case (when $\lambda_0$ is the first-term of its maximum). 
+This concludes the proof. 
+\end{proof}
+
+The proof of~\Cref{cor:small-Delta} for $(\Delta+1)$ edge coloring is now as follows: run~\Cref{lem:log(n)-Euler} to color all but $m/\Delta$ edges. Then, let $c$ be the constant in the exponent of $\poly(\Delta)$ in~\Cref{prop:BD23} and run~\Cref{lem:Delta-first} to 
+extend the coloring to all but $\lambda_0 := \max\{{m}/{\Delta^{2c}},m\log{n}/n\}$ edges. Finally, run~\Cref{lem:Delta-second} to extend the coloring 
+to all these remaining $\lambda_0$ edges. Since each of these algorithms take $O(m\lo{\Delta})$ time and succeed with high probability, we obtain the final algorithm. 
+
+\subsection{Proof of~\Cref{cor:small-Delta} for Multigraphs} 
+
+To extend the proof to multigraphs, recall that by~\Cref{lem:log(n)-Euler-multi} and~\Cref{lem:log(n)-Euler-shannon}, we can, respectively, $(\Delta+\mu)$ color or $\floor{3\Delta/2}$ color all but $m/\Delta$ edges of a multigraph in $O(m\log{\Delta})$ time. 
+Thus, we can follow the same exact strategy as in $(\Delta+1)$ coloring approach outlined in the previous subsection, and we only need an analogue of the result of~\cite{BernshteynD23} to conclude the proof. 
+Such results are also already established by~\cite{Dhawan24} and we do not need to reinvent the wheel here. 
+
+\begin{proposition}[A subroutine in~{\cite[Theorem 1.6; part 1]{Dhawan24}}]\label{prop:D24-Vizing}
+	There is an algorithm that, given a multigraph $G$, a partial $(\Delta+\mu)$-edge coloring $\chi$, and $\lambda$ uncolored edges, extends the coloring to a randomly chosen uncolored
+	edge in expected $\poly(\Delta) \cdot \log{(n/\lambda)}$ time. 
+\end{proposition}
+
+\begin{proposition}[A subroutine in~{\cite[Theorem 1.5; part 1]{Dhawan24}}]\label{prop:D24-shannon}
+	There is an algorithm that, given a multigraph $G$, a partial $\floor{3\Delta/2}$-edge coloring $\chi$, and $\lambda$ uncolored edges, extends the coloring to a randomly chosen uncolored
+	edge in expected $\poly(\Delta) \cdot \log{(n/\lambda)}$ time. 
+\end{proposition}
+\noindent
+The rest of the proof \fix{for part~2 ($(\Delta+\mu)$-edge coloring of multigraphs without isolated vertices) requires one extra case when $\Delta \geq n$. After running~\Cref{lem:log(n)-Euler-multi} to leave at most $\ceil{m/\Delta}$ uncolored edges in $O(m\log\Delta)$ time with high probability, if $\Delta \geq n$ we bypass the analogue of~\Cref{lem:Delta-first} and color all at most $\ceil{m/\Delta}$ remaining edges directly using multigraph Vizing fans and chains (Appendix~A.1). Because each alternating path is simple and has length at most $n \leq \Delta$, each edge takes $O(\Delta + n) = O(\Delta)$ time, so all remaining edges are colored in $\ceil{m/\Delta}\cdot O(\Delta) = O(m)$ deterministic time. Otherwise ($\Delta < n$), each multigraph Vizing fan and chain takes $O(\Delta + n) = O(n)$ time (so Case~1 of~\Cref{lem:Delta-second} still runs in $O(\lambda_0 \cdot n) = O(m\log\Delta)$ time), and the proof}\fixnote{fix:lem-C.4-multi-case1}{In Case~1 of~\Cref{lem:Delta-second}, extending a partial coloring of a multigraph by one edge via a Vizing fan and chain takes $O(\Delta + n)$ time rather than $O(n)$, so coloring $\lambda_0 = m\log n/n$ edges costs $O(\lambda_0(\Delta + n))$, which exceeds $O(m\log\Delta)$ when $\Delta \gg n$ (for example $n = 4$ and $\Delta = m = \mu$). Branching on $\Delta \geq n$ after~\Cref{lem:log(n)-Euler-multi} and coloring the at most $\ceil{m/\Delta}$ edges directly in $O(m)$ time avoids this regime.} is verbatim as in simple graphs in~\Cref{cor:small-Delta} and we omit it here. 
+

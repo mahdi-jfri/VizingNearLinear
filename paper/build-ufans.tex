@@ -1,0 +1,375 @@
+\section{The Algorithm $\ConUFans$: Proof of \Cref{lem:build u-fans}}\label{sec:algo build u-fans}
+
+As input, the algorithm $\ConUFans$ is given a graph $G$ and a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ with $\lambda$ uncolored edges. It begins by taking the $\lambda$ uncolored edges in $\chi$ and using them to construct a separable collection $\U$ of $\lambda$ u-edges in an obvious way, which we describe in \Cref{lem:create u-edges}.
+It then uses two subroutines, $\PruneVFans$ and $\ReduceUEdges$, to reduce the number of u-edges in $\U$, either by coloring them or modifying $\chi$ to turn them into u-fans. More specifically, for each color $\alpha \in [\Delta + 1]$, the algorithm considers the collection $\E_\alpha(\U)$ of u-edges that are $\alpha$-primed and (1) calls the subroutine $\PruneVFans$ to ensure that the u-edges in $\E_\alpha(\U)$ have vertex-disjoint Vizing fans by either coloring the u-edges with overlapping Vizing fans or using them to create u-fans, and (2) calls the subroutine $\ReduceUEdges$ which either extends the coloring to the u-edges in $\E_\alpha(\U)$ or uses them to create u-fans. \Cref{alg:constructUfans} gives the pseudocode for this algorithm.
+
+\begin{algorithm}[H]
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    Construct a separable collection of $\lambda$ u-edges $\U$\;
+    \For{\textup{\textbf{each}} $\alpha \in [\Delta + 1]$}{
+        $\mathcal F \leftarrow \PruneVFans(\U, \alpha)$\;
+        $\ReduceUEdges(\U, \alpha, \mathcal F)$\;
+    }
+    \Return{$\U$}
+    \caption{$\ConUFans$}
+    \label{alg:constructUfans}
+\end{algorithm}
+
+\medskip
+\noindent \textbf{Organization of \Cref{sec:algo build u-fans}:} We first describe and analyze the subroutines $\PruneVFans$ and $\ReduceUEdges$ used by the algorithm $\ConUFans$ before proving \Cref{lem:build u-fans} in \Cref{sec:proof of L2}.
+
+
+\subsection{The Subroutine $\PruneVFans$}
+\label{sec:prune}
+
+
+As input, the subroutine $\PruneVFans$ is given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$, a color $\alpha$ and a separable collection $\U$ with $\lambda_\alpha$ $\alpha$-primed u-edges.
+We let $\E(\U) \subseteq \U$ denote the set of u-edges in $\U$ and $\E_\alpha(\U) \subseteq \E(\U)$ denote the set of u-edges in $\U$ that are $\alpha$-primed.
+The subroutine then modifies the coloring $\chi$ and collection $\U$ to ensure that the Vizing fans of the u-edges in $\E_\alpha(\U)$ are vertex-disjoint.
+
+
+\medskip
+\noindent \textbf{Algorithm Description:}
+The subroutine $\PruneVFans$ scans through the u-edges in $\E_\alpha(\U)$ and constructs $\U$-avoiding Vizing fans at these u-edges (see \Cref{lem:fast U-avoid fan}), maintaining a vertex-disjoint subset $\mathcal F$ of these Vizing fans throughout the process. After constructing a Vizing fan $\F$ for a u-edge $\e \in \E_\alpha(\U)$, the subroutine checks if $\F$ intersects some other fan in $\mathcal F$. If not, it adds $\F$ to $\mathcal F$. Otherwise, it uses these intersecting Vizing fans to either extend the coloring $\chi$ or construct a u-fan, removing the corresponding Vizing fans and u-edges from $\mathcal F$ and $\U$ respectively. See \Cref{prune-fan} for an illustration.
+
+\begin{figure}
+	\centering
+	\input{figs/prune-fan}
+	\caption{In this picture, we look at the Vizing fan around an uncolored edge $(u_1, v_1)$, and it intersects with the Vizing fan of another edge $(u_2, v_2)$ currently residing in $\mathcal{F}$ at vertex $w$. Then, we can rotate both Vizing fans and pair these two uncolored edges as a u-fan.}\label{prune-fan}
+\end{figure}
+
+More formally, let $\e_1,\dots,\e_\ell$ denote the u-edges in $\E_\alpha(\U)$ at the time when the subroutine is called and let $\e_i = (u_i, v_i, \alpha)$. Initialize an empty set of Vizing fans $\mathcal F \leftarrow \varnothing$.
+Then, for each $i\in [\ell]$, the subroutine constructs a $\U$-avoiding Vizing fan $\F_i$ of $\e_i$ and checks if any of the vertices in $\F_i$ (i.e.~any of the leaves or the center of $\F_i$) are contained in any of the Vizing fans in $\mathcal F$.
+Note that, since $\U$ is separable and $u_1,\dots,u_\ell$ are the centers of $\alpha$-primed u-edges, these vertices are all distinct.
+If $\F_i$ is vertex-disjoint from the Vizing fans in $\mathcal F$, we add $\F_i$ to $\mathcal F$. Otherwise, consider the following 3 cases. 
+\begin{itemize}
+    \item If $u_i$ is a leaf in $\F_j$ for some $\F_j \in \mathcal F$: Then we rotate the fan $\F_j$ so that $(u_i, u_j)$ is uncolored, set $\chi(u_i, u_j) \leftarrow \alpha$, remove $\F_j$ from $\mathcal F$ and remove $\e_i$ and $\e_j$ from $\E_\alpha(\U)$.
+\end{itemize}
+If this is not the case, then some leaf of $\F_i$ appears in a Vizing fan in $\mathcal F$.
+Let $w$ be the first such leaf in $\F_i$.
+\begin{itemize}
+    \item If $w = u_j$ for some $\F_j \in \mathcal F$: Then we rotate the fan $\F_i$ so that $(u_i,w)$ is uncolored, set $\chi(u_i, w) \leftarrow \alpha$, remove $\F_j$ from $\mathcal F$ and remove $\e_i$ and $\e_j$ from $\E_\alpha(\U)$.
+    \item If $w$ is a leaf in $\F_j \in \mathcal F$: Then we rotate the fans $\F_i$ and $\F_j$ so that $(u_i,w)$ and $(u_j,w)$ are uncolored, \fix{remove $\F_j$ from $\mathcal F$, remove $\e_i$ and $\e_j$ from $\U$, and pick an arbitrary $\beta \in \miss_\chi(w) \setminus C_{\U}(w)$. If $\beta = \alpha$, we set $\chi(u_i, w) \leftarrow \alpha$ directly. Otherwise ($\beta \neq \alpha$), we }create a u-fan $\f = (w, u_i, u_j, \beta, \alpha)$ \del{for an arbitrary $\beta \in \miss_\chi(w) \setminus C_{\U}(w)$, remove $\F_j$ from $\mathcal F$, }\fix{and }add $\f$ to $\U$\del{ and remove $\e_i$ and $\e_j$ from $\E_\alpha(\U)$}.\fixnote{fix:prune-case3}{Picking an arbitrary $\beta \in \miss_\chi(w) \setminus C_{\U}(w)$ can return $\beta = \alpha$, violating Definition~5.1 (which requires $\beta \neq \alpha$). For example, consider a path $u_1\text{--}w\text{--}u_2$ with $\e_1 = (u_1, w, \alpha)$, $\e_2 = (u_2, w, \alpha)$, and $\alpha \in \miss_\chi(w)$. When $\beta = \alpha$, setting $\chi(u_i, w) \leftarrow \alpha$ directly extends $\chi$ by one edge while keeping $\U$ separable and preserving Lemmas~7.1--7.4.}\footnote{Note that, since the vertices $u_1, \dots, u_\ell$ are all distinct, these cases are exhaustive.}
+\end{itemize}
+The subroutine then returns the set $\mathcal F$ of vertex-disjoint Vizing fans.
+
+\subsubsection*{Analysis of $\PruneVFans$}
+
+The following lemmas summarize the main properties of the subroutine $\PruneVFans$.
+
+\begin{lemma}\label{lem:good Vfans}
+    $\PruneVFans$ returns a set $\mathcal F$ of vertex-disjoint $\U$-avoiding Vizing fans for all of the u-edges in $\E_\alpha(\U)$.
+\end{lemma}
+
+\begin{proof}
+    We can show by induction that, after the subroutine finishes scanning the u-edge $\e_i$, the set $\mathcal F$ consists of vertex-disjoint $\U$-avoiding Vizing fans for the u-edges in $\{\e_1,\dots,\e_i\} \cap \E_\alpha(\U)$.\footnote{Since we remove edges from $\E_\alpha(\U)$ throughout this process, $\{\e_1,\dots,\e_{i-1}\}$ might not be contained in $\E_\alpha(\U)$.}
+    This is true trivially for $i = 1$. Now, suppose that this is true for $i-1$. If the $\U$-avoiding Vizing fan $\F_i$ of $\e_i$ does not intersect any of the Vizing fans in $\mathcal F$, then we add $\F_i$ to $\mathcal F$ and are done.
+    
+    Thus, we assume this is not the case. Let $x_0$ denote $u_i$ and $x_1,\dots,x_k$ denote the leaves of the Vizing fan $\F_i$ (in order). Let $x_p$ be the first vertex in the sequence $x_0,x_1,\dots,x_k$ which appears in some Vizing fan $\F_j \in \mathcal F$.
+    It follows from our algorithm that we remove $\e_i$ and $\e_j$ from $\E_\alpha(\U)$ while only affecting the palettes of vertices in $\F_j$ and $x_0,\dots,x_p$ by rotating the fans $\F_i$ and $\F_j$. Since all of the Vizing fans in $\mathcal F$ were vertex-disjoint, changing the palettes of vertices in $\F_j$ cannot affect the palettes of vertices in any of the Vizing fans in $\mathcal F \setminus \{\F_j\}$, and hence they are still valid. Similarly, none of the vertices $x_0,\dots,x_p$ are contained in any of the Vizing fans in $\mathcal F \setminus \{\F_j\}$, so changing their palettes does not affect the validity of any other Vizing fans in $\mathcal F$. Thus, after removing $\F_j$ from $\mathcal F$, removing $\e_i$ and $\e_j$ from $\E_\alpha(\U)$ and making the changes to $\chi$, the set $\mathcal F$ consists of vertex-disjoint Vizing fans of the u-edges in $\{\e_1,\dots,\e_i\} \cap \E_\alpha(\U)$. To see why all of these Vizing fans also remain $\U$-avoiding, note that any u-fan $\f$ added to $\U$ is vertex-disjoint from these Vizing fans by an analogous argument.
+\end{proof}
+
+\begin{lemma}
+    The subroutine $\PruneVFans$ maintains the invariant that $\U$ is separable.
+\end{lemma}
+
+\begin{proof}
+    We can show by induction that, after the subroutine finishes scanning the u-edge $\e_i$, the collection $\U$ is separable.
+    This is true trivially for $i = 1$, since the subroutine does not change $\chi$ or $\U$ while scanning this u-edge. Now, suppose that this is true for $i-1$. It follows from the inductive argument in \Cref{lem:good Vfans} that the Vizing fans currently in $\mathcal F$ are all $\U$-avoiding.
+    If we do not change $\chi$ or $\U$ while scanning $\e_i$, then we are done. Thus, we assume that this is not the case. The subroutine can modify $\chi$ and $\U$ in the following ways:
+    \begin{itemize}
+    \item Rotating colors around some $\F_j$ so that $(u_j, u_i)$ is uncolored, setting $\chi(u_j, u_i) \leftarrow \alpha$ and removing $\e_i$ and $\e_j$ from $\U$.
+    \item Rotating colors around $\F_i$ so that $(u_i, u_j)$ is uncolored for some $\F_j \in \mathcal F$, setting $\chi(u_j, u_i) \leftarrow \alpha$ and removing $\e_i$ and $\e_j$ from $\U$.
+    \item Rotating colors around $\F_i$ and some $\F_j \in \mathcal F$ so that \del{$(u_i, u_j)$ is}\fix{$(u_i, w)$ and $(u_j, w)$ are} uncolored, removing $\e_i$ and $\e_j$ from $\U$\fix{, and either setting $\chi(u_i, w) \leftarrow \alpha$ (when $\beta = \alpha$)} \del{and}\fix{or} adding a u-fan $\f$ to $\U$ \fix{(when $\beta \neq \alpha$)}.
+    \end{itemize}
+    In the first case, it follows from \Cref{lem:Vfans are safe} (since the Vizing fans are all $\U$-avoiding) that rotating colors around $\F_j$ does not damage any u-component in $\U \setminus \{\e_j\}$. Furthermore, since $\U$ is separable, setting $\chi(u_j, u_i) \leftarrow \alpha$ does not damage any u-component in $\U \setminus \{\e_i, \e_j\}$. Since we remove $\e_i$ and $\e_j$ from $\U$, we ensure that $\U$ remains separable. The same argument extends to the second case.
+    
+    Finally, for the third case, it follows from \Cref{lem:Vfans are safe} that rotating colors around $\F_i$ and $\F_j$ does not damage an u-component in $\U \setminus \{\e_i, \e_j\}$, so after removing $\e_i$ and $\e_j$ from $\U$ we have that $\U$ is separable. \fix{Since $\alpha \notin C_{\U}(u_i) \cup C_{\U}(u_j)$ after removing $\e_i$ and $\e_j$ from $\U$, if $\beta = \alpha$ then $\alpha \in (\miss_\chi(u_i) \setminus C_{\U}(u_i)) \cap (\miss_\chi(w) \setminus C_{\U}(w))$, so setting $\chi(u_i, w) \leftarrow \alpha$ is valid and damages no u-component in $\U$. Otherwise $\beta \neq \alpha$, so }\del{Since we have that $\alpha \in C_{\U}(u_i) \cap C_{\U}(u_j)$ after removing $\e_i$ and $\e_j$ from $\U$, we can see that }$\f$ is indeed a u-fan and that $\U \cup \{\f\}$ is separable.\footnote{Note that, before removing $\e_i$ and $\e_j$ from $\U$, $c_{\e_i}(u_i) = c_{\e_j}(u_j) = \alpha$.}
+\end{proof}
+
+\begin{lemma}\label{lem:potential prune}
+    Each time $\PruneVFans$ modifies the coloring $\chi$, it removes at most $2$ u-edges from $\E_\alpha(\U)$ and either (1) extends the coloring $\chi$ to one more edge, or (2) adds a u-fan to $\U$.
+\end{lemma}
+
+\begin{proof}
+    This follows immediately from the description of the subroutine.
+\end{proof}
+
+\noindent The following lemma shows that this subroutine can be implemented efficiently.
+
+\begin{lemma} \label{lem:prune}
+    We can implement $\PruneVFans$ to run in $O(\Delta \lambda_\alpha)$ time.
+\end{lemma} 
+\begin{proof}
+    By \Cref{lem:fast U-avoid fan}, we can construct each of the $\U$-avoiding Vizing fans $\F_i$ in $O(\Delta)$ time.
+    As we scan through the u-edges $\e_1,\dots,\e_\ell$, we can maintain the set of vertices $S$ that are contained in the Vizing fans in $\mathcal F$, along with pointers to the corresponding Vizing fan. This allows us to either verify that $\F_i$ is vertex-disjoint from the Vizing fans in $\mathcal F$ or to find the first vertex in $\F_i$ that is contained in one of these fans in $O(\Delta)$ time. We can then appropriately update the coloring $\chi$ and the collection $\U$ in $O(\Delta)$ time using the data structures outlined in \Cref{sec:data struc overview}. It follows that the entire subroutine takes $O(\Delta \lambda_\alpha)$ time.
+\end{proof}
+
+\subsection{The Subroutine $\ReduceUEdges$}\label{sec:reduce}
+
+As input, the subroutine $\ReduceUEdges$ is given a graph $G$, a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$, a color $\alpha$, a separable collection $\U$ with $\lambda_\alpha$ $\alpha$-primed u-edges and a set $\mathcal F$ of vertex-disjoint $\U$-avoiding Vizing fans for all of the u-edges in $\E_\alpha(\U)$. Let $m_{\alpha}$ denote the number of edges with color $\alpha$ in the input coloring $\chi$. For each u-edge $\e \in \E_\alpha(\U)$, let $\F_{\e}$ denote its Vizing fan in $\mathcal F$. Similarly, for each $\F \in \mathcal F$, let $\e_{\F}$ denote its corresponding u-edge in $\E_{\alpha}(\U)$.
+The subroutine then either extends the coloring to the u-edges in $\E_\alpha(\U)$ or uses them to construct u-fans.
+
+\medskip
+\noindent \textbf{Algorithm Description:}
+The subroutine $\ReduceUEdges$ begins by activating all of the trivial Vizing fans in $\mathcal F$ and then removing them from $\mathcal F$. It then constructs Vizing chains at each of the remaining Vizing fans in $\mathcal F$ and explores the alternating paths $\VizingP(\F)$ `in parallel' (meaning, one edge at a time across all these paths). The subroutine continues this process until it either (1) reaches the end of one of these paths, or (2) two of these paths intersect.
+In the first case, it identifies the Vizing fan $\F \in \mathcal F$ whose Vizing chain is fully explored and calls $\Vizing(\F)$ before removing $\F$ from $\mathcal F$. In the second case, it identifies the Vizing fans $\F, \F' \in \mathcal F$ corresponding to the intersecting Vizing chains and either extends the coloring $\chi$ to one more uncolored edge or creates a u-fan by shifting uncolored edges down these Vizing chains, before removing $\F$ and $\F'$ from $\mathcal F$. It repeats this process until at least half of the Vizing fans have been removed from $\mathcal F$.
+
+More formally, the subroutine begins by scanning through all of the trivial Vizing fans $\F \in \mathcal F$ and calling $\Vizing(\F)$, removing the $\F$ from $\mathcal F$ and $\e_{\F}$ from $\U$, and removing any other u-component damaged by calling $\Vizing(\F)$ from $\U$ (see \Cref{lem:Vfans are safe}).
+Let $L \leftarrow 0$, $S \leftarrow \varnothing$ and $P_{\F} \leftarrow \varnothing$ for all $\F \in \mathcal F$.
+The subroutine then proceeds in \emph{rounds} which consist of updating each of the paths $P_{\F}$ while maintaining the following invariant.
+\begin{invariant}\label{invaraint:paths}
+After updating a path $P_{\F}$, the following hold:
+    \begin{enumerate}
+    \item For each $\F \in \mathcal F$, $P_{\F}$ is the length $|P_{\F}|$ prefix of the alternating path $\VizingP(\F)$, which we denote by $\VizingP(\F)_{\leq |P_{\F}|}$.\label{inv:1}
+    \item The prefix paths $\{P_{\F}\}_{\F \in \mathcal F}$ are all edge-disjoint.\label{inv:2}
+    \item The set $S$ is the union of all the edges in the prefix paths $\{P_{\F}\}_{\F \in \mathcal F}$.\label{inv:3}
+    \item The collection $\U$ is separable and $|\mathcal F| = |\mathcal E_\alpha(\U)|$.\label{inv:4}
+    \item The Vizing fans in $\mathcal F$ are $\U$-avoiding and vertex-disjoint.\label{inv:5}
+\end{enumerate}
+\end{invariant}
+\noindent The prefix paths $\{P_{\F}\}_{\F \in \mathcal F}$ maintained by the algorithm also satisfy the following invariant.
+\begin{invariant}\label{invaraint:iterations}
+    At the start of each round, we have that $|P_{\F}| = L$ for all $\F \in \mathcal F$.
+\end{invariant}
+
+\noindent
+Immediately after starting a round, the subroutine increases the value of $L$ by $1$, invalidating \Cref{invaraint:iterations}. To restore this invariant,
+we need to update each of the prefix paths $P_{\F}$, which in turn may require us to update the other objects maintained by the subroutine to ensure that the other conditions of \Cref{invaraint:paths} are satisfied. The subroutine does this by scanning through each $\F \in \mathcal F$ and calling $\UpdatePath(\F)$, which we describe formally in \Cref{alg:update path}\fix{ (checking first whether $P_{\F}$ is already maximal, because an earlier call in the same round can truncate $\VizingP(\F)$ at a vertex outside $\F$)}\fixnote{fix:updatepath-premax}{Lines~1--2 of \Cref{alg:update path} assume that $\VizingP(\F)$ always has length at least $L$. At $L = 4$, suppose $P_{\F} = (u, v_2, w_1, x)$ is followed by an $\alpha$-edge $(x, y)$ with $x \notin \F$, while another fan $\F'' \in \mathcal F$ has prefix $P_{\F''} = (u'', v''_2, b, y)$ with color $c'' \neq c$ missing at $x$ and fourth edge $(y, x)$ of color $\alpha$. If $\UpdatePath(\F'')$ runs first in round $4$, it flips $(y, x)$ to $c''$ via Case~3 and leaves $\F \in \mathcal F$ (since $x \notin \F$), leaving $\VizingP(\F) = P_{\F}$ of length $3 < L$. Testing whether $P_{\F}$ is already maximal at entry and running Case~3 directly resolves this without affecting Invariants~7.5--7.6 or Lemmas~7.7--7.9 and~7.13.}. The subroutine performs these rounds until $|\mathcal F| \leq \lambda_\alpha/2$, at which point it terminates.
+
+
+\begin{algorithm}
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    \fix{\If{$P_{\F}$ is already maximal (that is, $|P_{\F}| = |\VizingP(\F)|$)}{
+        Let $y$ be the endpoint of $P_{\F}$ other than the center of $\F$\;
+        Execute Lines~\ref{lin:22}--\ref{lin:29} (Case~3, removing the at most one u-component damaged at $y$ by \Cref{lem:Vfans are safe})\;
+        \Return\;
+    }}
+    $P_{\F} \leftarrow \VizingP(\F)_{\leq |P_{\F}| + 1}$\;
+    Let $(x,y)$ be the $L^{th}$ edge in $P_{\F}$ and $y$ be an endpoint of $P_{\F}$\;
+    \If{$(x,y) \in S$}{
+        Let $\F' \in \mathcal F$ be the Vizing fan such that $(x,y) \in P_{\F'}$\;
+        \If{$(x,y)$ appears in the same orientation in $P_{\F}$ and $P_{\F'}$\label{line:case 1}}{
+            Let $(z, x)$ and $(z', x)$ be the edges appearing before $(x,y)$ in $P_{\F}$ and $P_{\F'}$ respectively\;
+            $\beta \leftarrow \chi(z, x)$\;
+            $\chi(z, x) \leftarrow \bot$ and $\chi(z', x) \leftarrow \bot$\;
+            $\Vizing(\F)$ \fix{(or $\Vizing(\F_{\leq j})$ if $(z, x)$ is the first edge $(u, v_{j+1})$ of $\VizingP(\F)$)}\;
+            $\Vizing(\F')$ \fix{(or $\Vizing(\F'_{\leq j'})$ if $(z', x)$ is the first edge $(u', v'_{j'+1})$ of $\VizingP(\F')$)}\fixmark{fix:updatepath-case1}\;
+            Remove $\F$ and $\F'$ from $\mathcal F$ and $\e_{\F}$ and $\e_{\F'}$ from $\U$\;
+            Add the u-fan $\f = (x, z, z', \beta, \alpha)$ to $\U$\label{lin:12}\;
+        }
+        \Else{ 
+            \label{line:case 2}
+            $\chi(x,y) \leftarrow \bot$\label{lin:14}\;
+            $\Vizing(\F)$\;
+            $\Vizing(\F')$\label{lin:16}\;
+            Remove $\F$ and $\F'$ from $\mathcal F$ and $\e_{\F}$ and $\e_{\F'}$ from $\U$\;
+        }
+        $S \leftarrow S \setminus (P_{\F} \cup P_{\F'})$\;
+        \Return
+    }
+    $S \leftarrow S \cup \{(x,y)\}$\;
+    \If{$P_{\F}$ is maximal \label{line:case 3}}{
+        $\Vizing(\F)$\label{lin:22}\;
+        Remove $\F$ from $\mathcal F$ and $\e_{\F}$ from $\U$\;
+        $S \leftarrow S \setminus P_{\F}$\;
+        \If{there exists $\g \in \U$ with $c_{\g}(y) = \chi(x,y)$}{
+            Remove $\g$ from $\U$\label{line:g} (see Lemma~\ref{lem:Vfans are safe})\;
+        }
+        \If{there exists $\F' \in \mathcal F$ such that $y \in \F$}{
+            Remove $\F'$ from $\mathcal F$ and $\e_{\F'}$ from $\U$ \textit{\texttt{// $\e_{F'}$ might also get removed in \Cref{line:g}}}\label{line:g to F}\;
+            $S \leftarrow S \setminus P_{\F'}$\label{lin:29}\;
+        }
+    }
+    \caption{$\UpdatePath(\F)$}
+    \label{alg:update path}
+\end{algorithm}
+\fixnotetext{When $(x, y)$ is the second edge of $P_{\F'}$ (possible at $L \geq 4$), the preceding edge $(z', x)$ is the first edge $(u', v'_{j'+1})$ of $\VizingP(\F')$, which is a fan edge of $\F'$ (where $c'_{j'} = c'_{k'}$ is the repeated color in $\F'$). Uncoloring $(z', x)$ breaks condition~3 of Definition~4.1 for $\F'$ and puts $c'_{k'} \in \miss_\chi(u')$, so calling $\Vizing(\F')$ literally takes the trivial-fan branch and recolors $(z', x)$, destroying the u-fan $(x, z, z', \beta, \alpha)$. Calling $\Vizing$ on the trivial prefix fan $\F'_{\leq j'} = (u', \alpha), (v'_1, c'_1), \dots, (v'_{j'}, c'_{j'})$ instead extends $\chi$ to $(u', v'_1)$ while keeping $(z', x)$ uncolored and $\alpha \in \miss_\chi(u')$.}
+
+
+\subsubsection*{Analysis of $\ReduceUEdges$}
+
+The following lemmas summarize the main properties of the subroutine $\ReduceUEdges$.
+
+\begin{lemma}\label{lem:inv 1 proof}
+    The subroutine $\ReduceUEdges$ satisfies \Cref{invaraint:paths}.
+\end{lemma}
+
+\begin{proof}
+    We show that, as long as \Cref{invaraint:paths} is satisfied, calling $\UpdatePath(\F)$ for some $\F \in \mathcal F$ maintains the invariant. We first note that \Cref{invaraint:paths} is trivially satisfied immediately after initializing $L$, $S$ and $\{P_{\F}\}_{\F \in \mathcal F}$.
+    
+    After activating and removing all of the trivial Vizing fans in $\mathcal F$, Conditions~\ref{inv:1}-\ref{inv:3} are clearly still satisfied (since the paths are all empty). For Condition~\ref{inv:4}, note that the subroutine removes any damaged u-components from $\U$, removes $\e$ from $\E_{\alpha}(\U)$ if it removes $\F_{\e}$ from $\mathcal F$, and that activating some trivial $\F_{\e} \in \mathcal F$ cannot damage any $\e' \in \E_{\alpha}(\U) \setminus \{\e\}$ since their Vizing fans are vertex-disjoint. For Condition~\ref{inv:5}, note that the subroutine does not add any u-component to $\U$, so the vertex-disjoint Vizing fans remain $\U$-avoiding. This establishes the base case of the induction.
+
+    Now, assume that \Cref{invaraint:paths} is satisfied and suppose that we call $\UpdatePath(\F)$ for some $\F \in \mathcal F$. We now argue that each condition of \Cref{invaraint:paths} is satisfied after handling this call.
+
+    \medskip
+    \noindent \textit{Conditions~\ref{inv:2} and \ref{inv:3}:} \fix{If $P_{\F}$ is already maximal on entry, then $\F$ (and at most one $\F'$ containing $y$) is removed along with its prefix path from $S$, keeping the remaining paths edge-disjoint and $S$ equal to their union. Otherwise, a}\del{A}fter extending $P_{\F}$ by one more edge, we check if there is some other path $P_{\F'}$ that intersects the updated path $P_{\F}$ at this new edge. If so, we remove both $\F$ and $\F'$ from $\mathcal F$, ensuring that the remaining paths are edge-disjoint. Otherwise, the paths are all edge-disjoint. It's straightforward to verify that $S$ is updated correctly in each case.
+    
+    \medskip
+    \noindent \textit{Condition~\ref{inv:4}:} We first show that the collection $\U$ remains separable. If this call to $\UpdatePath$ does not change $\chi$ or $\U$, then clearly $\U$ remains separable. 
+    Note that the Vizing fans in $\mathcal F$ are all $\U$-avoiding and recall \Cref{lem:Vfans are safe}.
+    We now consider the following three cases.
+	\begin{enumerate}[(1),leftmargin=*]
+		\item If we enter the \textbf{if} statement on \Cref{line:case 1}, then calling $\Vizing(\F)$ and $\Vizing(\F')$ \fix{(or $\Vizing$ on the trivial prefix fan $\F'_{\leq j'}$ when $(z', x) = (u', v'_{j'+1})$ is the first edge of $\VizingP(\F')$, and symmetrically for $\F$)} after uncoloring edges on their Vizing chains does not damage any u-component in $\U$ apart from $\e_{\F}$ and $\e_{\F'}$, which are both removed from $\U$. This is because shifting colors around the Vizing fans $\F$ and $\F'$ \fix{(or their prefix fans)} does not damage any u-components apart from $\e_{\F}$ and $\e_{\F'}$ (see \Cref{lem:Vfans are safe}) and truncating an alternating path before flipping it ensures that we do not remove any colors from the palettes of the vertices on that path \fix{(in the prefix-fan case, rotating $\F'_{\leq j'}$ leaves $(z', x)$ uncolored and keeps $\alpha \in \miss_\chi(z')$ because none of $c'_1, \dots, c'_{j'}$ equals $\alpha$)}. Finally, note that the u-fan $\f$ that we add to $\U$ only uses colors that were previously unavailable. See the example \Cref{pair-same} for an illustration.
+		\begin{figure}
+			\centering
+			\input{figs/pair-same}
+			\caption{In this picture, $\alpha$ is blue, and two uncolored edges $\e_{\F} = (u_1, v_1), \e_{\F'} = (u_2, v_2)$ generate Vizing fans $\F$ and $\F'$, and the two Vizing chains are joining at $(x, y)$ for the first time and in the same direction. Then, we can rotate both Vizing fans and partially flip $P_{\F}$ and $P_{\F'}$ to make a u-fan}\label{pair-same}
+		\end{figure}
+		
+		\item If we enter the \textbf{else} statement on \Cref{line:case 2}, then the argument is completely analogous to the previous case, except that we do not add any u-components to $\U$ (see \Cref{lem:Vfans are safe}). See \Cref{pair-opposite} for an illustration.
+		\begin{figure}
+			\centering
+			\input{figs/pair-opposite}
+			\caption{In this picture, $\alpha$ is blue, and two uncolored edges $\e_{\F} = (u_1, v_1), \e_{\F'} = (u_2, v_2)$ generate Vizing fans $\F$ and $\F'$, and the two Vizing chains are joining at $(x, y)$ for the first time and in the opposite direction. Then, we can uncolor $(x, y)$ and color both $\e_{\F}, \e_{\F'}$.}\label{pair-opposite}
+		\end{figure}
+		
+		\item If we enter the \textbf{if} statement on \Cref{line:case 3} \fix{(or the pre-maximal branch at entry)}, then calling $\Vizing(\F)$ damages at most one u-component in $\U$ apart from $\e_{\F}$ (see Lemma~\ref{lem:Vfans are safe}). In particular, if there is such a u-component $\g$, it will contain the vertex $y$ and have \del{$c_{\g}(x) = \chi(x,y)$}\fix{$c_{\g}(y)$ equal to the color removed from $\miss_\chi(y)$ by flipping $P_{\F}$}. Thus, we check if such a u-component exists and remove it from $\U$. 
+	\end{enumerate}
+    Finally, to see that $|\mathcal F| = |\mathcal E_{\alpha}(\U)|$, we can verify that we remove $\e$ from $\E_{\alpha}(\U)$ if and only if we remove $\F_{\e}$ from $\mathcal F$. It's clear that whenever we remove some $\F'$ from $\mathcal F$, we also remove $\e_{\F'}$ from $\E_{\alpha}(\U)$. Similarly, if we remove a u-edge $\e$ from $\mathcal E_{\alpha}(\U)$ in \Cref{line:g}, then we can see that we then remove $\F_{\e}$ from $\mathcal F$ in \Cref{line:g to F} immediately afterwards.
+
+    \medskip
+    \noindent \textit{Condition~\ref{inv:5}:} Let $\F'$ be some Vizing fan that remains in $\mathcal F$ after handling this call. Then, for any Vizing fan $\F''$ that was activated during the call, we know that its corresponding Vizing chain did \emph{not} end at $\F'$, otherwise $\F'$ would have been removed from $\mathcal F$ (see \Cref{lin:29}). Thus, activating $\F''$ (which is vertex-disjoint from $\F'$) does not change the palettes of any vertices in $\F'$. Note that, since the center of $\F'$ is missing $\alpha$, it is not possible for the Vizing chain of $\F''$ to contain any edges in $\F'$ without ending at $\F'$. Hence, the Vizing fans remaining in $\mathcal F$ are still valid Vizing fans and remain vertex-disjoint. To see that they also remain $\U$-avoiding, note that if we add a u-fan $\f$ to $\U$ (see \Cref{lin:12}), the color that $\f$ assigns to a vertex $x \in \f$ was previously not available at $x$ before the start of the call to $\UpdatePath$. Thus, if $x$ is contained in the Vizing fan $\F'$, its color within $\F'$ is not $c_{\f}(x)$.
+
+    \medskip
+    \noindent \textit{Condition~\ref{inv:1}:} Let $\F'$ be some Vizing fan that remains in $\mathcal F$ after handling this call. We now show that the first $|P_{\F'}|$ edges of $\VizingP(\F')$ do not change throughout this call. It follows from the argument for Condition~\ref{inv:5} that neither the colors of the edges nor the palettes of the vertices in $\F'$ change during this call. It remains to show that none of the edges in $P_{\F'}$ change color during this call. We can see that $P_{\F'}$ and $P_{\F}$ are edge-disjoint since otherwise $\F'$ would have been removed from $\mathcal F$. Consequently, $P_{\F'}$ is edge-disjoint from any Vizing chain that is activated during the call, and hence none of the edges in $P_{\F'}$ change colors.
+\end{proof}
+
+\begin{lemma}
+    The subroutine $\ReduceUEdges$ satisfies \Cref{invaraint:iterations}.
+\end{lemma}
+
+\begin{proof}
+    This follows from the fact that initially $|P_{\F}| = 0$ for all $\F \in \mathcal F$ and that the subroutine calls $\UpdatePath(\F)$ for each $\F \in \mathcal F$ during each round, which \fix{either removes $\F$ from $\mathcal F$ or }increases $|P_{\F}|$ by $1$.
+\end{proof}
+
+\begin{lemma}\label{lem:potential for reduce}
+    Each time $\ReduceUEdges$ modifies the coloring $\chi$, it removes at most $2$ u-edges from $\E_\alpha(\U)$ and either (1) extends the coloring $\chi$ to one more edge and removes at most one other u-component from $\U$, or (2) adds a u-fan to $\U$.
+\end{lemma}
+
+\begin{proof}
+    While activating some trivial Vizing fan $\F_{\e} \in \mathcal F$ at the start, we remove $\e$ from $\U$ (and thus also from $\E_{\alpha}(\U)$) along with at most one other u-component in $\U$ that is damaged by this operation (see \Cref{lem:Vfans are safe}). Now, suppose that the subroutine calls $\UpdatePath(\F)$ for some $\F \in \mathcal F$. By considering each case, we can verify that the subroutine either makes no changes to $\chi$ and $\U$ or it removes at most $2$ u-edges from $\E_\alpha(\U)$ and either (1) extends the coloring $\chi$ to one more edge (see Lines~\ref{lin:12}-\ref{lin:14} and \Cref{lin:22}) and removes at most one other u-component from $\U$ (see \Cref{line:g}), or (2) adds a u-fan to $\U$ (see \Cref{lin:12}).
+\end{proof}
+
+\medskip
+\noindent \textbf{Running Time:} We now show how to implement this subroutine and analyse its running time. We begin with the following claim which shows that $\UpdatePath$ can be implemented efficiently.
+
+\begin{claim}\label{claim:UpdatePathTime}
+    Each call to $\UpdatePath(\F)$ for some $\F \in \mathcal F$ that does not remove $\F$ from $\mathcal F$ takes $O(1)$ time. Otherwise, it takes $O(\Delta + L)$ time.
+\end{claim}
+
+\begin{proof}
+    By Invariants~\ref{invaraint:paths} and \ref{invaraint:iterations}, we know that $P_{\F} = \VizingP(\F)_{\leq L\fix{-1}}$ when the subroutine calls $\UpdatePath(\F)$. Thus, \fix{testing whether $P_{\F}$ is already maximal and, if not, }updating $P_{\F}$ to $\VizingP(\F)_{\leq L\delm{+1}}$ only requires computing the next edge in the path, which can be done in $O(1)$ time using our data structures (see \Cref{sec:data structs}).
+
+    If this call does not remove $\F$ from $\mathcal F$, then we know that $P_{\F}$ is not maximal and is also edge-disjoint from the other prefix paths maintained by the subroutine. In this case, we update $S$ in $O(1)$ time and do not modify $\chi$ or $\U$.
+
+    On the other hand, if this call does remove $\F$ from $\mathcal F$, then we need to activate $O(1)$ many Vizing chains of length $O(L)$, which can be done in $O(\Delta + L)$ time. Removing the edges of the corresponding paths from $S$ can also be done in $O(L)$ time. Finally, using the data structures outlined in \Cref{sec:data struc overview}, we can update $\mathcal F$ and $\U$ in $O(1)$ time.
+\end{proof}
+
+\noindent
+Let $\mathcal F^\star$ denote the subset of Vizing fans that get removed from $\mathcal F$ by the subroutine $\ReduceUEdges$ before it terminates\fix{, let $\mathcal F_{\mathrm{rem}}$ denote the subset of Vizing fans that remain in $\mathcal F$ at termination, and let $L_{\mathrm{end}}$ denote the final value of $L$ at termination}.
+For each $\F \in \mathcal F^\star$, let $L_{\F}$ denote the value of $L$ at the time that $\F$ is removed from $\mathcal F$.
+
+\begin{claim}\label{claim:UPtime bound}
+    The total time spent handling calls to $\UpdatePath$ is at most
+    \begin{equation}\label{eq:updatepath time}
+    O(\Delta \lambda_{\alpha}) + O(1) \cdot \sum_{\F \in \mathcal F^\star} L_{\F} \fix{{} + O(1) \cdot |\mathcal F_{\mathrm{rem}}| \cdot L_{\mathrm{end}}}.\fixmark{fix:claim711}
+    \end{equation}
+\end{claim}
+\fixnotetext{Summing only over removed fans $\mathcal F^\star$ omits the $O(L_{\mathrm{end}})$ time spent on each surviving fan $\F \in \mathcal F_{\mathrm{rem}}$. For a counterexample, take $\Delta = 3$ and $\lambda_\alpha = 2k$, with $k - 1$ fans removed at $L = 1$, one fan removed at $L = M$, and $k$ fans surviving to $L_{\mathrm{end}} = M$ ($M \gg k$): the original bound is $O(k + M)$, while the surviving fans incur $\Omega(k M)$ calls. Including $|\mathcal F_{\mathrm{rem}}| \cdot L_{\mathrm{end}}$ repairs the claim and preserves \Cref{lem:new running time reduce}.}
+
+\begin{proof}
+    Let $\F \in \mathcal F^\star$. We can observe that the subroutine calls $\UpdatePath(\F)$ at most $L_{\F}$ times. It follows from \Cref{claim:UpdatePathTime} that the last call takes $O(\Delta + L_{\F})$ time while the rest take $O(1)$ time. Thus, the total time spent handling calls to $\UpdatePath(\F)$ is at most $O(\Delta + L_{\F})$. \fix{Similarly, for each surviving fan $\F \in \mathcal F_{\mathrm{rem}}$, the subroutine calls $\UpdatePath(\F)$ at most $L_{\mathrm{end}}$ times, and each call does not remove $\F$, so it takes $O(1)$ time by \Cref{claim:UpdatePathTime}, for a total of $O(L_{\mathrm{end}})$ time.} Summing over each $\F \in \mathcal F^\star$ \fix{and each $\F \in \mathcal F_{\mathrm{rem}}$}, we get that the total time spent handling calls to $\UpdatePath$ is at most
+    $$ \sum_{\F \in \mathcal F^\star} O(\Delta + L_{\F}) \fix{{} + \sum_{\F \in \mathcal F_{\mathrm{rem}}} O(L_{\mathrm{end}})} \leq O(\Delta \lambda_{\alpha}) + O(1) \cdot \sum_{\F \in \mathcal F^\star} L_{\F} \fix{{} + O(1) \cdot |\mathcal F_{\mathrm{rem}}| \cdot L_{\mathrm{end}}}.\qedhere$$
+\end{proof}
+
+\noindent
+Recall that $m_\alpha$ denotes the number of edges with color $\alpha$ when we first call the subroutine.
+
+\begin{claim}\label{claim:path packing}
+    \fix{When $\lambda_\alpha > 0$, we have $L_{\mathrm{end}} \leq O(m_{\alpha} / \lambda_{\alpha} + 1)$, and in particular f}\del{F}or each $\F \in \mathcal F^\star$, we have that $L_{\F} \leq O(m_{\alpha}/ \lambda_{\alpha} \fix{{} + 1})$.\fixnote{fix:claim712}{The bound $L_{\F} \leq O(m_\alpha / \lambda_\alpha)$ fails when $m_\alpha = 0$ (or $m_\alpha \ll \lambda_\alpha$) and $L_{\F} \geq 1$. In the proof, $L_{\mathrm{end}} = L_{\max} + 1$, and $\lfloor k/2 \rfloor \geq k/3$ requires $k \geq 2$. Treating $L_{\mathrm{end}} \leq 2$ separately gives $L_{\mathrm{end}} \leq O(m_\alpha/\lambda_\alpha + 1)$, which suffices for \Cref{lem:new running time reduce}.}
+\end{claim}
+
+\begin{proof}
+    \fix{If $L_{\mathrm{end}} \leq 2$, the bound holds immediately. Otherwise $L_{\mathrm{end}} \geq 3$, and at least one round is performed. }Let $L_{\max} \fix{{} = L_{\mathrm{end}} - 1 \geq 2}$ denote the value of $L$ at the start of the final round performed by the subroutine. We now show that $L_{\max} \leq \delm{8(m_{\alpha} + 4) / \lambda_{\alpha}}\fix{6 m_{\alpha} / \lambda_{\alpha} + 12}$, which implies \fix{$L_{\mathrm{end}} = L_{\max} + 1 \leq 6 m_{\alpha}/\lambda_{\alpha} + 13$ and hence }the claim.
+    At the start of the final round, we know that $|\mathcal F| > \lambda_\alpha/2$, otherwise the subroutine would terminate. Furthermore, it follows from Invariants~\ref{invaraint:paths} and \ref{invaraint:iterations} that, at the start of this round, the alternating paths $\{P_{\F}\}_{\F \in \mathcal F}$ form a collection of at least $\lambda_\alpha/2$ edge-disjoint $\{\alpha, \cdot\}$-alternating paths of length $L_{\max}$ in $G$. Let $T$ denote the total length of these paths. We can observe that $T$ is at most $3 m_\alpha'$, where $m_\alpha'$ is the number of edges that currently have color $\alpha$, since at least a third of the edges in each of these paths has color $\alpha$ (note that any $\{\alpha, \cdot\}$-alternating path of length $k \fix{{} \geq 2}$ has at least $\lfloor k / 2 \rfloor \fix{{} \geq k/3}$ edges with color $\alpha$). We can also observe that $m_\alpha' \leq m_{\alpha} + 2\lambda_{\alpha}$ since the number of edges with color $\alpha$ increases by at most $2$ each time we activate a Vizing fan in $\mathcal F$. Thus, it follows that
+    $$ \frac{\lambda_\alpha}{2} \cdot L_{\max} \leq T \leq 3m_\alpha' \leq 3(m_{\alpha} + 2\lambda_{\alpha}), $$
+    and so $L_{\max} \leq 6 m_\alpha/\lambda_\alpha + 12$\fix{ and $L_{\mathrm{end}} \leq 6 m_\alpha/\lambda_\alpha + 13$}.
+\end{proof}
+
+\begin{lemma}\label{lem:new running time reduce}
+    We can implement $\ReduceUEdges$ to run in $O(m_\alpha + \Delta \lambda_{\alpha})$ time.
+\end{lemma}
+
+\begin{proof}
+    \fix{If $\lambda_\alpha = 0$, the subroutine performs no work. Assume $\lambda_\alpha \geq 1$, so $\Delta \geq 1$. }Activating the trivial Vizing fans in $\mathcal F$ when the subroutine is first called can be done in $O(\Delta \lambda_{\alpha})$ time.
+    The running time of the rest of the subroutine is dominated by the time taken to handle the call to $\UpdatePath$.
+    Combining Claims~\ref{claim:UPtime bound} and \ref{claim:path packing} \fix{and using $|\mathcal F^\star| + |\mathcal F_{\mathrm{rem}}| \leq \lambda_\alpha$ and $L_{\F} \leq L_{\mathrm{end}}$}, it follows that the total time spent handling calls to $\UpdatePath$ is at most
+    $$ O(\Delta \lambda_{\alpha}) + O(1) \cdot \sum_{\F \in \mathcal F^\star} L_{\F} \fix{{} + O(1) \cdot |\mathcal F_{\mathrm{rem}}| \cdot L_{\mathrm{end}}} \leq O(\Delta \lambda_{\alpha}) + O(\lambda_\alpha) \cdot O\!\left( \frac{m_{\alpha}}{\lambda_{\alpha}} \fix{{} + 1}\right) \leq O(m_\alpha + \Delta \lambda_{\alpha}).\qedhere$$
+\end{proof}
+
+
+
+\subsection{Analysis of $\ConUFans$: Proof of \Cref{lem:build u-fans}}\label{sec:proof of L2}
+
+The algorithm begins by constructing a separable collection of $\lambda$ u-components $\U$. The following lemma shows that this can be done efficiently.
+
+\begin{lemma}\label{lem:create u-edges}
+    Given a graph $G$ and a partial $(\Delta + 1)$-edge coloring $\chi$ of $G$ with $\lambda$ uncolored edges, we can construct a separable collection of $\lambda$ u-edges $\U$ in $O(m)$ time.
+\end{lemma}
+
+\begin{proof}
+    The algorithm first initializes an empty separable collection $\U = \varnothing$. It then scans through the edges of the graph and retrieves the $\lambda$ edges $e_1, \dots, e_\lambda$ that are uncolored by $\chi$. The algorithm then scans through each of these uncolored edges and, for each $e_i = (u_i, v_i)$, picks a missing color $\alpha_i \in \miss_{\chi}(u_i) \setminus C_{\U}(u_i)$ (see \Cref{claim:missing color}) and adds the u-edge $\e_i := (u_i, v_i, \alpha_i)$ to $\U$.
+    It's easy to verify that the resulting collection $\U$ is separable and contains $\lambda$ u-edges.
+    Using the data structures outlined in \Cref{sec:data struc overview}, finding such a color and adding a u-edge to $\U$ can be done in $O(1)$ time. Thus, this entire process can be implemented in $O(m)$ time.
+\end{proof}
+
+\noindent 
+Let $m_\alpha$ denote the number of edges that have color $\alpha$ w.r.t.~the initial coloring $\chi$ when we first call $\ConUFans$.
+The following claim shows that we cannot create too many more edges with the color $\alpha$ throughout this sequence of calls to the subroutines $\PruneVFans$ and $\ReduceUEdges$ for each color $\alpha \in [\Delta + 1]$.
+
+\begin{claim}\label{cl:bounded colors}
+    For each color $\alpha \in [\Delta + 1]$, we have that at most $m_\alpha + O(\lambda)$ edges have color $\alpha$ throughout the entire run of the algorithm $\ConUFans$.
+\end{claim}
+
+\begin{proof}
+    This follows from the fact that the number of edges with color $\alpha$ can only increase when we extend the coloring $\chi$ to some uncolored edge. Furthermore, it can only increase by at most $2$ every time this happens. Thus, for any $\alpha \in [\Delta + 1]$, the number of edges with color $\alpha$ can increase by at most $\lambda$ throughout the entire run of the algorithm $\ConUFans$.
+\end{proof}
+
+\noindent Let $\lambda_\alpha$ denote the number of $\alpha$-primed u-edges in the initial collection $\U$. Note that the number of such u-edges can only decrease throughout the run of this algorithm.
+It follows from Lemmas~\ref{lem:prune} and \ref{lem:new running time reduce} that the total running time of the algorithm $\ConUFans$ across all of these calls to the subroutines $\PruneVFans$ and
+$\ReduceUEdges$ is at most
+$$\sum_{\alpha \in [\Delta + 1]} \left( O(\lambda_\alpha \Delta) + O(m_\alpha + \lambda + \lambda_\alpha \Delta) \right) \leq O(m + \Delta \lambda).$$
+
+\begin{lemma}
+    The algorithm $\ConUFans$ either extends the coloring $\chi$ to at least $\lambda/18$ more edges or returns a separable collection of at least $\lambda/18$ u-fans $\U$.
+\end{lemma}
+
+\begin{proof}
+    To see why this lemma holds, consider the following three quantities and how they evolve over time throughout the execution of the algorithm $\ConUFans$: The number of edges that the algorithm has extended the coloring to so far, $\Psi_{\texttt{c}}$, the number of u-edges in $\U$, $\Psi_{\texttt{e}} := |\mathcal E|$, and the number of u-fans in $\U$, $\Psi_{\texttt{f}} := |\mathcal U \setminus \mathcal E|$. 
+    Immediately after constructing the separable collection of $\lambda$ u-edges $\U$, it holds that $\Psi_{\texttt{c}} = 0$, $\Psi_{\texttt{e}} = \lambda$ and $\Psi_{\texttt{f}} = 0$.
+    We next argue that by the time the execution of the algorithm has finished,  either $\Psi_{\texttt{c}} \geq \lambda / 18$ or $\Psi_{\texttt{f}} \geq \lambda / 18$ must hold.
+    To this end, we employ the following potential function argument.
+
+    \begin{claim}\label{cl:potential}
+        The quantity $3(\Psi_{\textnormal{\texttt{f}}} + 2 \Psi_{\textnormal{\texttt{c}}}) + \Psi_{\textnormal{\texttt{e}}}$ is non-decreasing throughout the algorithm's execution.
+    \end{claim}
+
+    \begin{proof}
+        Consider first a call made by algorithm $\ConUFans$ to the $\PruneVFans$ subroutine. By \Cref{lem:potential prune}, the subroutine repeatedly removes at most $2$ u-edges from $\U$ and either (1) adds a u-fan to $\U$, or (2) extends the coloring to another edge. This may decrease $\Psi_{\texttt{e}}$ by at most $2$ while increasing one of $\Psi_{\texttt{f}}$ or $\Psi_{\texttt{c}}$ by at least $1$, so $3(\Psi_{\texttt{f}} + 2 \Psi_{\texttt{c}}) + \Psi_{\texttt{e}}$ increases in this case.
+
+        Next, consider a call to the $\ReduceUEdges$ subroutine. By \Cref{lem:potential for reduce},  during any iteration, the subroutine removes at most $3$ u-edges from $\U$ and either (1) adds a u-fan to $\U$, or (2) extends the coloring to another edge while removing at most one u-fan from $\U$. This may decrease $\Psi_{\texttt{e}}$ by at most $3$ while increasing $\Psi_{\texttt{f}} + 2\Psi_{\texttt{c}}$  by at least $1$, so $3(\Psi_{\texttt{f}} + 2 \Psi_{\texttt{c}}) + \Psi_{\texttt{e}}$ cannot decrease in value.
+    \end{proof}
+\noindent
+Immediately after constructing the separable collection of $\lambda$ u-edges in $\U$, we have
+$3(\Psi_{\texttt{f}} + 2 \Psi_{\texttt{c}}) + \Psi_{\texttt{e}} = \lambda$.
+    \Cref{cl:potential} implies that $3(\Psi_{\texttt{f}} + 2 \Psi_{\texttt{c}}) + \Psi_{\texttt{e}} \geq \lambda$
+     holds at all times afterwards. Since we have that $|\mathcal E| \leq \lambda/2$ when the algorithm terminates,
+     we know that $\Psi_{\texttt{e}} \leq \lambda/2$ at this time, so at that moment we have $3(\Psi_{\texttt{f}} + 2 \Psi_{\texttt{c}}) \geq \lambda/2$. Hence, either $\Psi_{\texttt{f}} \geq \lambda/18$ or $\Psi_{\texttt{c}} \geq \lambda/18$ must hold.
+\end{proof}

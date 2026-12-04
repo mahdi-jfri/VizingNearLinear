@@ -1,0 +1,247 @@
+\section{Showcase: Our Algorithm Instantiated on Bipartite Graphs}
+\label{sec:bipartite}
+
+In this section, we instantiate  our algorithm on bipartite graphs to showcase some of our key insights, and outline a proof of \Cref{thm:main:bipartite} below. 
+
+\begin{theorem}\label{thm:main:bipartite}
+    There is a randomized algorithm that, given a bipartite graph $G = (V, E)$ with maximum degree $\Delta$, returns a $\Delta$-edge coloring of $G$ in $\tilde O(m)$ time with high probability.
+\end{theorem}
+
+As explained in \Cref{sec:overview}, focusing on bipartite graphs allows us to ignore the technical issues that arise while dealing with Vizing fans. At the same time, this does {\em not} trivialize the main conceptual ideas underpinning our algorithm. In particular, we prove \Cref{thm:main:bipartite} via \Cref{lem:main:bipartite} below, which gives a specific {\em color-extension} algorithm on bipartite graphs.  Although near-linear time $\Delta$-edge coloring algorithms on bipartite graphs existed since the 1980s~\cite{cole1982edge,combinatorica/ColeOS01}, to the best of our knowledge  there was no known algorithm for \Cref{lem:main:bipartite} prior to our work.
+
+\begin{lemma}\label{lem:main:bipartite}
+    Let $\chi : E \rightarrow [\Delta] \cup \{\bot\}$ be a partial $\Delta$-edge coloring in a bipartite graph $G = (V, E)$, and let $U \subseteq E$ be a \underline{matching} of size $\lambda$ such that every edge $e \in U$ is uncolored  in $\chi$. 
+    Furthermore, suppose that we have access to an ``auxiliary data structure'', which allows us to detect in $\tilde{O}(1)$ time the two least common colors $\alpha, \beta \in [\Delta]$ in $\chi$.\footnote{Specifically,  for every $\gamma \in [\Delta] \setminus \{\alpha, \beta\}$ and $\gamma' \in \{\alpha, \beta\}$, we have $\left|\{ e \in E \mid \chi(e) = \gamma \right\}| \geq \left|\{ e \in E \mid \chi(e) = \gamma' \}\right|$.} 
+    Then there is a randomized algorithm that can extend $\chi$ to $\Omega(\lambda/\Delta)$ many edges of $U$ in $\tilde O(m/\Delta)$ time with high probability.
+\end{lemma}
+
+Let us start by showing that~\Cref{lem:main:bipartite} implies~\Cref{thm:main:bipartite} easily. 
+
+\begin{proof}[Proof of~\Cref{thm:main:bipartite}]
+	We follow the strategy outlined in~\Cref{sec:overview}. Given a bipartite graph $G$, we first find an Eulerian partition of the
+	graph to partition the edges of $G$ into two subgraphs of maximum degree $\ceil{\Delta/2}$ each, and color them recursively using different colors. 
+	This leads to a $2 \cdot \ceil{\Delta/2} \leq (\Delta+2)$ edge coloring of $G$. We then form a partial $\Delta$ edge coloring $\chi$ by uncoloring the two color classes of this $(\Delta+2)$-edge coloring with the fewest edges assigned to them, 
+	which leaves us with two edge-disjoint matchings $U_1$ and $U_2$ to color. This is our previously mentioned color extension problem. To solve this problem, 
+	we apply~\Cref{lem:main:bipartite} to $U_1$ first to extend $\chi$ to $\Omega(1/\Delta)$ fraction of it, and keep applying this lemma to the remaining uncolored edges of $U_1$ until they are all colored. 
+	We then move to $U_2$ in the same exact way and extend $\chi$ to its edges as well, obtaining a $\Delta$-coloring of the entire $G$ as a result. 
+	
+	The correctness of the algorithm follows immediately by induction. The runtime can also be analyzed as follows. When coloring $U_1$ (or $U_2$), each invocation of~\Cref{lem:main:bipartite} reduces the number of uncolored edges in $U_1$ (or $U_2$) 
+	by a $(1-\Omega(1/\Delta))$ factor and thus we apply this lemma a total of $O(\Delta \cdot \log{n})$ time. Moreover, each application of~\Cref{lem:main:bipartite} takes $\tilde O(m/\Delta)$ time with high probability. Thus, 
+	with high probability, it only takes $\tilde O(m)$ time to extend the coloring $\chi$ to $U_1$ and $U_2$ in the color extension problem. 
+	Hence, the runtime of the algorithm, with high probability, follows the recurrence $T(m,\Delta) \leq 2T(m/2,\Delta/2) + \tilde O(m)$, 
+	and thus itself is $\tilde O(m)$ time. 
+	
+	
+	Finally, note that with $O(m)$ preprocessing time, we can maintain access to the ``auxiliary data structure'' throughout the repeated invocations of \Cref{lem:main:bipartite} above: All we  need to do is to maintain a counter for each color $\gamma \in [\Delta]$, which keeps track of how many edges in $G$ are currently assigned the color $\gamma$ in $\chi$. We maintain these counters in a balanced search tree, and update the relevant counter whenever we change the color assignment of an edge in $G$.
+\end{proof}
+
+The rest of this section is dedicated to the proof of~\Cref{lem:main:bipartite}.
+
+\subsection{Our Bipartite Color Extension Algorithm in~\Cref{lem:main:bipartite}}
+
+At a high level, our algorithm for \Cref{lem:main:bipartite} consists of the following three steps.
+
+\begin{enumerate}[leftmargin=*]
+    \item Pick the two least common colors $\alpha, \beta \in [\Delta]$ in $\Delta$. This implies that there are at most $O(m/\Delta)$ edges in $G$ that are colored with $\alpha$ or $\beta$ in $\chi$.\label{step1}
+    \item Modify the coloring $\chi$ so that $\Omega(\lambda/\Delta)$ of the edges $(u,v) \in U$ either receive a color under $\chi$, or have $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$. While implementing this step, we ensure that the total number of edges with colors $\alpha$ or $\beta$ remains at most $O(m/\Delta)$.\label{step2}
+    \item Let $\Phi$ denote the set of edges $(u,v) \in U$ with $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$. We call these edges \emph{popular}. We extend  $\chi$ to a constant fraction of the edges in $\Phi$, by flipping a set of maximal $\{\alpha, \beta\}$-alternating paths.\label{step3}
+\end{enumerate}
+
+We now formalize the algorithm; the pseudocode is provided in \Cref{alg:bipartite}. As input, we are given a bipartite graph $G = (V, E)$, a partial $\Delta$-edge coloring $\chi$ of $G$, and a matching $U \subseteq E$ of uncolored edges of size $\lambda$.
+
+The algorithm starts by fixing the two least common colors $\alpha, \beta \in [\Delta]$ in $\chi$. 
+The main part is the {\bf while} loop in \Cref{line:while loop:bipartite}, which runs  in \emph{iterations}. In  each iteration of the {\bf while} loop, the algorithm samples an edge $e = (u,v)$ from $U$ u.a.r.~and \emph{attempts} to either (1) directly extend the coloring $\chi$ to $e$ (see \Cref{line:colorchange1}), which adds $e$ to a set $C \subseteq U$ of colored edges in $U$ or (2) modify $\chi$ so that $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$---we refer to this as making the edge $(u,v)$ \emph{popular}---, 
+which adds $e$ to a set $\Phi \subseteq U$ of popular edges (see~\Cref{line:modify}). The attempt to modifying $\chi$ is done by essentially finding a maximal $\{c_u, \alpha\}$-alternating path $P_u$ starting at $u$ 
+and a $\{c_v,\beta\}$-alternating path $P_v$ starting at $v$ for $c_u \in \miss_{\chi}(u)$ and $c_v \in \miss_{\chi}(v)$ (see~\Cref{line:swap} and~\Cref{line:path1,line:path2}). The modification itself 
+is done only if $P_u$ and $P_v$ do not intersect any other popular edge already in $\Phi$. 
+
+We say that the concerned iteration of the {\bf while} loop \texttt{FAILS} if it chooses an already colored edge in $C$ (\Cref{fail:line1}), 
+or modifying the color leads to an already popular edge in $\Phi$ to no longer remain popular (\Cref{fail:line2}); otherwise, we say the iteration \emph{succeeds}. 
+As stated earlier, the algorithm maintains a subset $\Phi \subseteq U$ of popular edges, and a subset of edges $C \subseteq U$ that got colored since the start of the {\bf while} loop. Initially, we have $C = \Phi = \varnothing$.  Thus, the quantity $|\Phi| + |C|$ denotes the number of successful iterations of the {\bf while} loop that have been performed so far. The algorithm performs iterations until $|\Phi| + |C| = \Omega(\lambda / \Delta)$, and then it proceeds to extend the coloring $\chi$ to at least a constant fraction of the edges in $\Phi$ by finding $\{\alpha,\beta\}$-alternating paths for edges in $\Phi$ that admits such paths (see the {\bf for} loop in \Cref{line:forloop}).
+
+
+
+
+\subsection{Analysis of the Bipartite Color Extension Algorithm: Proof of \Cref{lem:main:bipartite}}
+
+We start by summarizing a few key properties of \Cref{alg:bipartite}.
+
+\begin{claim}\label{cl:small colors:bipartite}
+    Throughout the {\bf while} loop in \Cref{alg:bipartite}, there are at most $O(m/\Delta)$ edges in $G$ that receive either the color $\alpha$ or the color $\beta$, under $\chi$.
+\end{claim}
+
+\begin{proof}
+    We start with $O(m/\Delta)$ such edges in $G$ and each successful iteration of the {\bf while} loop increases the number of such edges by $O(1)$, and there are  $O(\lambda/\Delta) =  O(m/\Delta)$ such iterations.    
+\end{proof}
+
+\begin{algorithm}
+    \SetAlgoLined
+    \DontPrintSemicolon
+    \SetKwRepeat{Do}{do}{while}
+    \SetKwBlock{Loop}{repeat}{EndLoop}
+    Let $\alpha, \beta \in [\Delta]$ be the two least common colors in $\chi$ \ \ // \texttt{We have $\alpha \neq \beta$} \label{line:1:bipartite}\;
+    Initialize $\Phi \leftarrow \varnothing$, $C \leftarrow \varnothing$, and set $\lambda \leftarrow |U|$ \label{line:init}\;
+    \While{$|\Phi| + |C| < \lambda / (10\Delta)$}{\label{line:while loop:bipartite}
+        Sample an edge $e = (u, v) \sim U$ independently and u.a.r.\;
+        \If{$(u, v) \in \Phi \cup C$}{
+            The iteration \texttt{FAILS} \label{fail:line1} \;
+            \textbf{go to \Cref{line:while loop:bipartite}} \label{line:type1}\;
+        }
+        Identify (arbitrarily) two colors $c_u \in \miss_\chi(u)$ and $c_v \in \miss_\chi(v)$ \label{line:pickcolors}\;
+        \If{$c_u = c_v$}{\label{line:equal}
+            Set $\chi(u,v) \leftarrow c_u$ and $C \leftarrow C \cup  \{ (u, v) \}$ \ \ \label{line:colorchange1}\;
+            \textbf{go to \Cref{line:while loop:bipartite}} \label{line:type2}\;
+        }
+        \If{$c_u = \beta$ or $c_v = \alpha$}{\label{line:swap}
+            Set $(u,v) \leftarrow (v,u)$ \ \ \ \ // \texttt{Now $c_u \neq c_v$, $c_u \neq \beta$, $c_v \neq \alpha$  (see \Cref{line:equal,line:swap})}\;
+        }
+        Let $P_u$ be the maximal $\{c_u, \alpha\}$-alternating path starting at $u$ ($P_u = \varnothing$ if $\alpha \in \miss_{\chi}(u)$) \label{line:path1}\;
+        Let $P_v$ be the maximal $\{c_v, \beta\}$-alternating path starting at $v$ ($P_v = \varnothing$ if $\beta \in \miss_{\chi}(v)$) \label{line:path2}\;
+        \If{either $P_u$ or $P_v$ ends at a node that is incident on some edge in $\Phi \setminus \{e\}$}
+        {\label{line:fail:condition}
+        The iteration \texttt{FAILS} \label{fail:line2} \;
+        }
+        \Else{
+            Modify $\chi$ by flipping the alternating paths $P_u$ and $P_v$ \label{line:colorchange20}\;
+            Set $\Phi \leftarrow \Phi \cup \{(u,v)\}$  \ \ \ // \texttt{Now $\alpha \in \miss_{\chi}(u)$ and $\beta \in \miss_{\chi}(v)$} \label{line:modify}\; 
+        }
+    }
+    $\Phi' \leftarrow \Phi$ \label{line:forloop:start} \;
+    \For{each edge $e = (u, v) \in \Phi'$}{\label{line:forloop}
+    $\Phi' \leftarrow \Phi' \setminus \{e\}$\;
+    W.l.o.g., suppose that $\alpha \in \miss_{\chi}(u)$ and $\beta \in \miss_{\chi}(v)$\;
+    \If{there exists a color $c \in \{ \alpha, \beta \}$ such that $c \in \miss_{\chi}(u) \cap \miss_{\chi}(v)$}
+    {
+    $\chi(u, v) \leftarrow c$ \label{line:forloop:extend:1} \;
+    }
+    \Else{
+    Let $P^{\star}_u$ be the maximal $\{\alpha, \beta\}$-alternating path starting at $u$ \label{line:block:path}\;
+    (Since $G$ is bipartite, $\alpha \in \miss_{\chi}(u)$ and $\beta \in \miss_{\chi}(v)$,  $P^{\star}_u$ does {\em not} end at $v$) \label{line:forloop:good} \;
+    Modify $\chi$ by flipping the alternating path $P^{\star}_u$, and set $\chi(u, v) \leftarrow \beta$ \label{line:forloop:extend:2}\;  
+    \If{the path $P^{\star}_u$ ends at a node that is incident on some  edge in $e' \in \Phi' \setminus \{e \}$}
+    {\label{line:block}
+    $\Phi' \leftarrow \Phi' \setminus \{e'\}$  \label{line:block:1}\;
+    }
+  }  }\caption{\textsf{BipartiteExtension}$(G, \chi, U)$}
+    \label{alg:bipartite}
+\end{algorithm}
+
+\begin{lemma}\label{lem:bipartite:0:main}
+    Throughout the execution of the {\bf while} loop in \Cref{alg:bipartite}, the following conditions hold: (i) the set $C$ consists of all the edges in $U$ that are colored under $\chi$; (ii) for every edge $(u,v) \in \Phi$, we have $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$.
+\end{lemma}
+
+\begin{proof}
+  Part (i) of the lemma follows from \Cref{line:init} and \Cref{line:colorchange1}. For part (ii), consider an edge $e = (u,v)$ that gets added to $\Phi$. This happens only after flipping the paths $P_u$ and $P_v$ in \Cref{line:colorchange20}. Just before we execute \Cref{line:colorchange20}, the following conditions hold:
+    \begin{itemize}
+     \item $\alpha \neq \beta$ (see \Cref{line:1:bipartite}).
+    \item $c_u \in \miss_{\chi}(u)$ and $c_v \in \miss_{\chi}(v)$ (see \Cref{line:pickcolors}).
+    \item $c_u \neq c_v$, $c_u \neq \beta$ and $c_v \neq \alpha$ (see \Cref{line:swap}). 
+    \item If $\alpha \in \miss_{\chi}(u)$ then $P_u = \varnothing$ (see \Cref{line:path1}), and if $\beta \in \miss_{\chi}(v)$ then $P_v = \varnothing$ (see \Cref{line:path2}). 
+    \item The path $P_u$ (resp.~$P_v$) does {\em not} end at that a vertex that is incident on some edge in $\Phi \setminus \{e \}$ (see \Cref{line:fail:condition,fail:line2}), although it might possibly end at $v$ (resp.~$u$).
+    \end{itemize}
+    From these conditions, it follows that the paths $P_u$ and $P_v$ are edge-disjoint, and after we flip them in \Cref{line:colorchange20}, we have 
+   $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$ in \Cref{line:modify}. 
+   
+   In subsequent iterations of the {\bf while} loop, the only places where we change the coloring $\chi$ are \Cref{line:colorchange1,line:colorchange20}. Since the edges in $U$ form a matching, changing the coloring in \Cref{line:colorchange1} cannot affect whether or not the edge $(u,v) \in \Phi$ remains popular (i.e.,~has $\alpha \in \miss_\chi(u)$ and $\beta \in \miss_\chi(v)$). Finally, during a subsequent iteration of the {\bf while} loop where we sample an edge $(u', v') \sim U$, we  flip the paths $P_{u'}, P_{v'}$ in \Cref{line:colorchange20} only if their endpoints are {\em not} incident on any edges in $\Phi \setminus \{ (u',v') \}$ (see \Cref{line:fail:condition}), and in particular, on $u$ or $v$. Thus, this operation cannot change what colors are available at $u$ and $v$, and so cannot change whether or not the edge  $(u, v) \in \Phi$ remains popular.
+\end{proof}
+
+We use the following lemma to bound the number of iterations of the \textup{\textbf{while}} loop in \Cref{alg:bipartite}. 
+
+\begin{lemma}\label{lem:bipartite:1:main}
+    Each iteration of the \textup{\textbf{while}} loop in \Cref{alg:bipartite} increases the value of $|\Phi|+|C|$ by an additive one, with probability at least $1/2$ and otherwise keep it unchanged. 
+\end{lemma}
+
+\begin{proof}
+    Fix any given iteration of the {\bf while} loop. At the start of this iteration, we sample an edge from $U$ u.a.r. We say that an edge $e \in U$ is {\em bad} if the iteration \texttt{FAILS} when we sample $e$ (see \Cref{fail:line1} and \Cref{fail:line2}), and {\em good} otherwise. Note that if we sample a good edge $e \in U$, then the  iteration either adds one edge to the set $\Phi$ (see \Cref{line:modify}), or adds one edge to the set $C$ (see \Cref{line:colorchange1}). In other words, if we sample a good (resp.~bad) edge $e \in U$ at the start of the iteration, then this increases in the value of $|\Phi| + |C|$ by one (resp.~keeps the value of $|\Phi| + |C|$ unchanged). We will show that at most $\lambda/2$ edges in $U$ are bad. Since $|U| = \lambda$, this will imply the lemma. 
+    
+    To see why this claimed upper bound on the number of bad edges holds, first note that there are  $(|\Phi| + |C|)$ many bad edges that cause the iteration to \texttt{FAIL} in \Cref{fail:line1}. It now remains to bound the number of bad edges which cause the iteration to \texttt{FAIL} in \Cref{fail:line2}.
+    
+    
+    
+    Towards this end, note that for each edge  $(u', v') \in \Phi$, there are at most $4\Delta$ many maximal $\{\alpha, \cdot\}$- or $\{\beta, \cdot\}$-alternating paths that end at either $u'$ or $v'$. Furthermore, each such alternating path has its other endpoint incident on at most one edge in $U$ since the edges in $U$ form a matching. Thus, for each edge $(u', v') \in \Phi$, there are at most $4\Delta$ many edges $f_{(u', v')} \in U$  that satisfy the following condition: Some alternating path constructed by the algorithm after sampling $f_{(u', v')}$  ends at either $u'$ or $v'$ (see \Cref{line:path1} and \Cref{line:path2}). Each such edge $f_{(u', v')}$ is a bad edge which causes the iteration to \texttt{FAIL} in \Cref{fail:line2}, and moreover, only such edges are causing the iteration to \texttt{FAIL} in \Cref{fail:line2}. Thus, the number of such bad edges is at most $|\Phi| \cdot 4 \Delta$.
+
+    To summarize, the total number of bad edges is at most $(|\Phi| + |C|) + |\Phi| \cdot 4 \Delta < \lambda/2$, where the last inequality holds since $|\Phi| + |C| < \lambda/(10\Delta)$ (see \Cref{line:while loop:bipartite}). This concludes the proof.
+\end{proof}
+
+Similarly, we can bound the expected runtime of each iteration of the \textup{\textbf{while}} loop in \Cref{alg:bipartite}. 
+
+\begin{lemma}\label{lem:bipartite:2:main}
+    Each iteration of the \textup{\textbf{while}} loop in \Cref{alg:bipartite} takes $\tilde O(m / \lambda)$ time in expectation, regardless of the outcome of previous iterations. 
+\end{lemma}
+
+\begin{proof}
+   Alternating path flips can be done in time proportional to the path lengths using standard data structures, so we only need to analyze the path lengths. Fix any given iteration of the {\bf while} loop. At the start of this iteration, we can classify the edges in $U$ into one of the following three categories: An edge $e \in U$ is of ``Type I'' if the iteration ends at \Cref{line:type1} when we sample $e$, is of ``Type II'' if the iteration ends at \Cref{line:type2} when we sample $e$, and is of ``Type III'' otherwise. Let $\lambda_1, \lambda_2$ and $\lambda_3$ respectively denote the total number of Type I, Type II and Type III edges, with $\lambda_1 + \lambda_2 + \lambda_3 = \lambda$. For every Type III edge $e = (u, v) \in U$, we refer to the alternating paths $P_u$ and $P_v$ (see \Cref{line:path1} and \Cref{line:path2}) as the ``characteristic alternating paths'' for $e$. Let $\mathcal{P}_3$ denote the collection of characteristic alternating paths of all Type III edges. Since the set of Type III edges is a subset of $U$, they form a matching, and hence different paths in $\mathcal{P}_3$ have different starting points. Furthermore, every path in $\mathcal{P}_3$ is either a maximal $\{\alpha, \cdot\}$-alternating path or a maximal $\{\beta, \cdot\}$-alternating path. Accordingly, \Cref{cl:small colors:bipartite} implies that the total length of all the paths in $\mathcal{P}_3$ is at most $O((m/\Delta) \cdot \Delta) = O(m)$. 
+
+
+  Now, if at the start of the iteration, we happen to sample either a Type I or a Type II edge $e \in U$, then  the concerned iteration takes $O(1)$ time. In the paragraph below, we condition on the event that the edge $e = (u, v) \in U$ sampled at the start of the iteration is of Type III. 
+
+  Using appropriate data structures,  the time taken to implement the concerned iteration is proportional (up to $\tilde O(1)$ factors) to the lengths of the  alternating paths $P_u$ and $P_v$ (see \Cref{line:path1} and \Cref{line:path2}).  The key observation is that for each $x \in \{u, v\}$,  the path $P_x$ is sampled almost uniformly (i.e., with probability $\Theta(1/\lambda_3)$) from the collection $\mathcal{P}_3$. Since the total length of all the paths in $\mathcal{P}_3$ is $O(m)$, it follows that the expected length of each of the paths $P_u, P_v$ is $O(m/\lambda_3)$.
+
+  To summarize, with probability $\lambda_3/\lambda$, we sample a Type III edge at the start of the concerned iteration of the {\bf while} loop, and conditioned on this event the expected time spent on that iteration is $\tilde{O}(m/\lambda_3)$. In contrast, if we sample a Type I or a Type II edge at the start of the concerned iteration, then the time spent on that iteration is $O(1)$. This implies that we spend at most $\tilde{O}(m/\lambda_3) \cdot (\lambda_3/\lambda) + O(1) = \tilde{O}(m/\lambda)$ expected time per iteration of the {\bf while} loop.
+\end{proof}
+
+Finally, we show that in the very last step of the algorithm, the {\bf for} loop in \Cref{line:forloop}, the algorithm succeeds in coloring a constant fraction of popular edges.  
+
+\begin{lemma}
+\label{lm:forloop:bipartite}
+The {\bf for} loop in \Cref{line:forloop} extends the coloring $\chi$ to at least half of the edges in $\Phi$.
+\end{lemma}
+
+\begin{proof}
+Consider any given iteration of the {\bf for} loop where we pick an edge $e = (u, v) \in \Phi'$ in \Cref{line:forloop},
+where w.l.o.g.\ $\alpha \in \miss_{\chi}(u)$ and $\beta \in \miss_{\chi}(v)$. It is easy to verify that during this iteration, we successfully extend the coloring $\chi$ to $e$, either in \Cref{line:forloop:extend:1} or in \Cref{line:forloop:extend:2}. In the latter case, we crucially rely on the fact that the graph $G$ is bipartite (see \Cref{line:forloop:good}), and hence the 
+maximal $\{\alpha, \beta\}$-alternating path $P^{\star}_u$ starting at $u$ 
+cannot end at $v$; in fact, this is the only place where we rely on the biparteness of $G$. \Cref{line:block,line:block:1} ensure that the following invariant is satisfied: For every edge $e' = (u', v') \in \Phi'$, we have $\alpha \in \miss_{\chi}(u')$ and $\beta \in \miss_{\chi}(v')$, i.e., the edge $e'$ is popular; indeed, \Cref{lem:bipartite:0:main} implies that this invariant holds just before the {\bf for} loop starts (see  \Cref{line:forloop:start}), and any edge $e'  \in \Phi'$ that may violate this invariant at a later stage, which may only occur due to flipping an alternating path that ends at a node  incident on $e'$ (in \Cref{line:block}), is removed from $\Phi'$ (in \Cref{line:block:1}). 
+
+Now, the lemma follows from the observation that each time we successfully extend the coloring to one edge $e$ in $\Phi'$, we remove at most one other edge $e' \neq e$ from $\Phi'$ (see \Cref{line:block:1}), due to the vertex-disjointness of the edges in $U \supseteq \Phi \supseteq \Phi'$.
+\end{proof}
+
+\noindent We are now ready to conclude the running time analysis of \Cref{alg:bipartite} and establish
+the required lower bound on
+the number of newly colored edges in $U$ under $\chi$ by this algorithm. 
+
+\begin{lemma}\label{lem:bipartite-before-last}
+\Cref{alg:bipartite} takes $\tilde O(m/\Delta)$ time in expectation and extends $\chi$ to $\Omega(\lambda/\Delta)$ new edges.
+\end{lemma}
+\begin{proof}
+We start with the runtime analysis: 
+\begin{itemize}[leftmargin=10pt,itemsep=1pt]
+\item \Cref{line:1:bipartite} can be implemented in $\tilde{O}(1)$ time using the auxiliary data structure, and \Cref{line:init,line:forloop:start} take constant time. 
+
+\item Next, we bound the running time of the {\bf while} loop 
+(\Cref{line:while loop:bipartite}). For any integer $k \geq 0$, let $T(k)$ denote the expected runtime of {\bf while} loop if we start the loop under the condition that $|\Phi| + |C| = k$. 
+We are interested in $T(0)$ and we know that $T(\delm{\lambda/10\Delta}\fix{\ceil{\lambda/(10\Delta)}}) = O(1)$ by the termination condition of the loop. \fix{In addition to \Cref{lem:bipartite:2:main}, each iteration takes $\tilde O(m/\Delta)$ time deterministically. Indeed, in a Type~III iteration, $P_u$ is a maximal $\{c_u, \alpha\}$-alternating path starting at $u$ with $c_u \in \miss_\chi(u)$, so its first edge (if any) has color $\alpha$. Since the colors along $P_u$ alternate, at least half of the edges of $P_u$ have color $\alpha$, and hence $|P_u| \leq 2 |\{e \in E \mid \chi(e) = \alpha\}|$. Similarly, $|P_v| \leq 2 |\{e \in E \mid \chi(e) = \beta\}|$. By \Cref{cl:small colors:bipartite}, we have $|P_u| + |P_v| = O(m/\Delta)$ in every iteration. Combining this with \Cref{lem:bipartite:2:main}, each iteration takes $\tilde O(\min(m/\lambda, m/\Delta))$ expected time.} By~\Cref{lem:bipartite:1:main} and~\Cref{lem:bipartite:2:main}, for any $0 \delm{<}\fix{\leq} k < \delm{\lambda/10\Delta}\fix{\ceil{\lambda/(10\Delta)}}$, we have, 
+\[
+	T(k) \leq \tilde O(\delm{m/\lambda}\fix{\min(m/\lambda, m/\Delta)}) + \frac{1}{2} \cdot T(k) + \frac{1}{2} \cdot T(k+1), 
+\]
+where we additionally used the monotonicity of $T(\cdot)$, as well as the fact that each while-loop of \Cref{alg:bipartite} has expected runtime \del{$\tilde{O}(m/\lambda)$} \fix{$\tilde{O}(\min(m/\lambda, m/\Delta))$} regardless of previous iterations, according to \Cref{lem:bipartite:2:main} \fix{and the deterministic bound above}. Thus, $T(k) \leq T(k+1) + {}$\del{$\tilde O(m/\lambda)$} \fix{$\tilde O(\min(m/\lambda, m/\Delta))$} and hence
+\[
+	T(0) \leq \delm{\lambda/10\Delta}\fix{\ceil{\lambda/(10\Delta)}} \cdot \tilde O(\delm{m/\lambda}\fix{\min(m/\lambda, m/\Delta)}) = \tilde O(m/\Delta)\fix{,}
+\]
+\fix{using the $m/\lambda$ bound when $\lambda \geq 10\Delta$ (so $\ceil{\lambda/(10\Delta)} \leq \lambda/(5\Delta)$) and the $m/\Delta$ bound when $1 \leq \lambda < 10\Delta$ (so $\ceil{\lambda/(10\Delta)} = 1$).}\fixnote{fix:lem38-while}{The {\bf while} loop runs until $|\Phi| + |C| \geq \ceil{\lambda/(10\Delta)}$, not $\lambda/(10\Delta)$. When $1 \leq \lambda < 10\Delta$, the loop needs one successful iteration, and \Cref{lem:bipartite:2:main} alone gives only $\tilde O(m/\lambda)$, which can be $\tilde O(m)$ rather than $\tilde O(m/\Delta)$. Bounding $|P_u| + |P_v|$ deterministically by $O(m/\Delta)$ via \Cref{cl:small colors:bipartite} closes this regime.} 
+
+\item Finally, since the total number of edges with colors $\alpha$ and $\beta$ just before \Cref{line:forloop} is $O(m/\Delta)$ (see \Cref{cl:small colors:bipartite}), the {\bf for} loop can be implemented in $\tilde{O}(m/\Delta)$ time deterministically\del{ in a straightforward manner}. \fix{Walking each path $P^\star_u$ edge by edge does not suffice, because coloring $(u,v)$ with $\beta$ in \Cref{line:forloop:extend:2} merges the $\{\alpha,\beta\}$-paths at $u$ and $v$. Instead, before the loop we collect the $O(m/\Delta)$ edges currently colored $\alpha$ or $\beta$ and their endpoints together with the endpoints of the $O(m/\Delta)$ edges in $\Phi$, and we store the $\{\alpha,\beta\}$-components in a union-by-size union-find over these $O(m/\Delta)$ active vertices. Each root stores the two endpoints of its path and the missing color from $\{\alpha,\beta\}$ at each endpoint, and each vertex $x$ stores a relative flip bit in $\{0,1\}$ so that the cumulative flip parity of $x$ is the sum modulo $2$ of the bits along the path from $x$ to its root. When linking a smaller tree rooted at $r_2$ below $r_1$, replacing the bit of $r_2$ by its exclusive-or with the bit of $r_1$ preserves the parity of every vertex. Because union by size keeps the tree depth $O(\log n)$, testing whether $\alpha$ or $\beta$ is missing at $u$ or $v$, finding the far endpoint of $P^\star_u$, flipping all of $P^\star_u$ (by toggling its root's flip bit and swapping the missing colors at its endpoints), and adding the colored edge $(u,v)$ (merging the components of $u$ and $v$ and recording its initial color relative to the component parity) each take $O(\log n)$ time. After the loop ends, a single pass over the $O(m/\Delta)$ active edges computes each edge's final color from its initial color and its component's cumulative parity, and updates $\chi$ in $O((m/\Delta)\log n)$ time. Thus the entire {\bf for} loop runs in $O((m/\Delta)\log n) = \tilde O(m/\Delta)$ deterministic time.}\fixnote{fix:lem38-for}{Traversing $P^\star_u$ edge by edge can take $\Theta((m/\Delta)^2)$ time. For example, take $k = \Theta(m/\Delta)$ vertex-disjoint edges $e_i = (u_i, v_i) \in \Phi$ on alternating sides of the bipartition, add a $\beta$-edge $(u_1, x_0)$, and connect each $v_i$ to $u_{i+1}$ by a two-edge path $v_i\text{--}\alpha\text{--}w_i\text{--}\beta\text{--}u_{i+1}$. Then iteration $i$ traverses $3i - 2$ edges and removes no edge from $\Phi'$. Maintaining the $\{\alpha,\beta\}$-paths in a union-find with lazy flip bits implements the loop in $O((m/\Delta)\log n)$ time.} 
+\end{itemize}
+Thus, the total runtime is $\tilde O(m/\Delta)$ in expectation. 
+
+We now establish the bound on the number of newly colored edges. When the {\bf while} loop terminates, we have $|\Phi| + |C| \geq \lambda/(10\Delta)$ (see \Cref{line:while loop:bipartite}), and all the edges in $C$ are colored under $\chi$ (see \Cref{lem:bipartite:0:main}). Next, by \Cref{lm:forloop:bipartite}, the {\bf for} loop in \Cref{line:forloop} further extends the coloring $\chi$ to a constant fraction of the edges in $\Phi$, by only flipping $\{\alpha, \beta\}$-alternating paths. 
+Consequently, we get at least $\Omega(\lambda/\Delta)$ newly colored edges in $U$ under $\chi$. This concludes the proof. 
+\end{proof}
+
+We can now conclude the proof of~\Cref{lem:main:bipartite}. To achieve the algorithm in this lemma, we simply run~\Cref{alg:bipartite} in parallel $\Theta(\log{n})$ times and use the coloring of whichever one finishes first (and terminate the rest at that point). 
+This ensures the high probability guarantee of~\Cref{lem:main:bipartite} still in $\tilde O(m/\Delta)$ runtime. \fix{We fill in the implementation of the parallel copies and the probability bound. Let $T_0 = \tilde O(m/\Delta)$ be twice the expected runtime bound of \Cref{lem:bipartite-before-last}. By Markov's inequality, a single run of \Cref{alg:bipartite} finishes within $T_0$ steps with probability at least $1/2$. Because each copy modifies $\chi$, we cannot share $\chi$ in place or copy all $m$ edges for each run. Instead, we freeze the input coloring $\chi$ and give each copy an overlay view that records only the edges and vertex palettes modified by that copy, reading the overlay first and falling back to the frozen $\chi$ in $O(1)$ time. Using pre-zeroed arrays for the overlays, initializing a view takes $O(1)$ time, each color update takes $O(1)$ amortized time, and committing the winning view or discarding a view by undoing its logged changes takes time linear in the number of updates made by that copy. We run a batch of $r = 3(\floor{\log_2 \max(n, 2)} + 1)$ independent copies in lockstep, one step per copy per round, stopping as soon as some copy finishes or after $T_0$ steps per copy. Since the $r$ copies use independent random choices, all $r$ fail to finish within $T_0$ steps with probability at most $2^{-r} \leq \max(n,2)^{-3}$. If a copy finishes, we commit its overlay to $\chi$ and discard all $r$ overlays in $O(r T_0) = \tilde O(m/\Delta)$ total time. If no copy finishes, we discard all $r$ overlays and repeat with a fresh batch. For every constant $d \geq 1$, the probability that the first $d$ batches all fail is at most $\max(n,2)^{-3d} \leq n^{-d}$, so the algorithm succeeds within $O(d r T_0) = \tilde O(m/\Delta)$ time with probability at least $1 - n^{-d}$ using one fixed procedure independent of $d$.}\fixnote{fix:lem32-parallel}{The paper omits both the Markov bound for the parallel copies and how the copies avoid conflicting writes to $\chi$ without spending $\Omega(m \log n)$ time copying $\chi$. Running batches of $r = \Theta(\log n)$ lockstep copies on overlays over the frozen coloring $\chi$ and repeating if a batch exceeds twice the expected runtime gives probability at least $1 - n^{-d}$ for every constant $d$ in $\tilde O(m/\Delta)$ time.} This concludes the entire proof. 
+
+
+
+\subsection{Extension to General Graphs: Roadmap for the Rest of the Paper}
+
+In our~\Cref{lem:main:bipartite}, we crucially need the graph $G$ to be bipartite while executing \Cref{line:block:path,line:forloop:good,line:forloop:extend:2} in \Cref{alg:bipartite}. Otherwise, if $G$ contains odd cycles, then the maximal $\{\alpha, \beta\}$-alternating path $P^{\star}_u$ starting from $u$ can end at $v$. In that case, the color $\beta$ will no longer be missing at $v$ once we flip the path $P^{\star}_v$, and so we will not be able to extend the coloring $\chi$ to the edge $(u, v)$ via $\chi(u, v) \leftarrow \beta$. 
+We shall emphasize that this is not a minor technicality, but rather the key reason general graphs are not necessarily $\Delta$ edge colorable and rather require $(\Delta+1)$ colors. 
+
+The standard machinery to deal with this issue is the Vizing fan (see \Cref{sec:prelim}). However, if we try to use Vizing fans inside the framework of \Cref{alg:bipartite} in a naive manner,  then we lose control over one of the colors in the alternating path being flipped while extending the coloring to an edge, leading to a weaker averaging argument and a running time of $\tilde O(\Delta m)$ instead of $\tilde O(m)$.
+
+To address this bottleneck, one of our key conceptual contributions is to focus on Vizing fans with respect to an object called a {\em separable collection of u-components} (see \Cref{sec:prelim:new}). Using this concept, in \Cref{sec:main:algo} we present our algorithmic framework in general graphs. Our main result (see \Cref{thm:main-tech}) relies upon two fundamental subroutines. The second subroutine (see \Cref{lem:color u-fans})  generalizes \Cref{alg:bipartite} presented in this section. In contrast, the first subroutine (see \Cref{lem:build u-fans}) either efficiently extends the current coloring to a constant fraction of the uncolored edges,  or changes the colors of some edges in the input graph so as to create a situation whereby we can invoke \Cref{lem:color u-fans}. We devote \Cref{sec:algo build u-fans,sec:algo} towards proving \Cref{lem:build u-fans,lem:color u-fans},  respectively. For clarity of presentation, we defer the details on supporting data structures to \Cref{sec:data structs}, such as the use of hash tables or binary search tree data structures for basic operations like picking a missing color at a vertex. Finally,~\Cref{sec:log(n)} shows how to optimize our algorithmic framework further and achieve an $O(m\log{n})$ time with high probability. 
+
+
+
+

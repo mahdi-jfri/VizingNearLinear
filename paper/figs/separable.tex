@@ -1,0 +1,23 @@
+\begin{tikzpicture}[thick,scale=1.2]
+	\draw (0, 0) node(x)[circle, draw, color=cyan, fill=black!50,
+inner sep=0pt, minimum width=10pt, line width=2pt, label = $x$] {};
+    \draw (0, 0) node(xx)[circle, draw, color=magenta, inner sep=0pt, minimum width=11pt] {};
+
+	\draw (-2, 2) node(u1)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = $u_1$] {};
+		
+	\draw (-4, 0) node(x1)[circle, draw, color=magenta, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = $x_1$] {};
+		
+	\draw (2, 2) node(u2)[circle, draw, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label=$u_2$] {};
+	
+	\draw (4, 0) node(x2)[circle, draw,  color=cyan, fill=black!50,
+	inner sep=0pt, minimum width=10pt, label = $x_2$] {};
+	
+	\draw [line width = 0.5mm, dashed] (u1) to (x1);
+	\draw [line width = 0.5mm, dashed] (u2) to (x2);
+        \draw [line width = 0.5mm, dashed] (u1) to (x);
+	\draw [line width = 0.5mm, dashed] (u2) to (x);
+	
+\end{tikzpicture}
