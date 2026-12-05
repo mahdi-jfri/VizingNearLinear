@@ -56,27 +56,30 @@ def dictPreservesTag23 (ds ds' : DictState) : Prop :=
   ∀ k : ℕ × ℕ, 2 ≤ k.1 % 4 → ds' k = ds k
 
 /-- In `PaletteMode.multi`, no parallel-edge dictionary key (`tag = 2`) is live; in both modes,
-no color bound is active (`ds keyDictColors = none`), so `extendTeardown` can restore
-`dictCleanInv`. -/
+neither a color bound (`ds keyDictColors = none`) nor a key bound (`ds keyDictKeys = none`) is
+active, so `extendTeardown` can restore `dictCleanInv`. -/
 def Tag2EmptyIfMulti (mode : PaletteMode) (ds : DictState) : Prop :=
   (mode = .multi → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none) ∧
-  ds keyDictColors = none
+  ds keyDictColors = none ∧
+  ds keyDictKeys = none
 
 theorem tag2EmptyIfMulti_of_clean {mode : PaletteMode} {dictH K : ℕ} {ds : DictState}
     (h : dictCleanInv dictH K ds) : Tag2EmptyIfMulti mode ds :=
-  ⟨fun _ k hk => h.caller_empty k (by omega), h.colors_none⟩
+  ⟨fun _ k hk => h.caller_empty k (by omega), h.colors_none, h.keys_none⟩
 
 theorem tag2EmptyIfMulti_of_preservesNonPhi {mode : PaletteMode} {ds ds' : DictState}
     (h : Tag2EmptyIfMulti mode ds) (hpres : DictPreservesNonPhi ds ds') :
     Tag2EmptyIfMulti mode ds' :=
   ⟨fun hm k hk => (hpres k (by omega)).trans (h.1 hm k hk),
-   hpres.eq_dictColors.trans h.2⟩
+   hpres.eq_dictColors.trans h.2.1,
+   hpres.eq_dictKeys.trans h.2.2⟩
 
 theorem tag2EmptyIfMulti_of_preservesTag23 {mode : PaletteMode} {ds ds' : DictState}
     (h : Tag2EmptyIfMulti mode ds) (hpres : dictPreservesTag23 ds ds') :
     Tag2EmptyIfMulti mode ds' :=
   ⟨fun hm k hk => (hpres k (by omega)).trans (h.1 hm k hk),
-   (hpres keyDictColors (by decide)).trans h.2⟩
+   (hpres keyDictColors (by decide)).trans h.2.1,
+   (hpres keyDictKeys (by decide)).trans h.2.2⟩
 
 /-! ### 2. Simple-graph callees: `Construct-U-Fans` (Lemma 6.2) and `Color-U-Fans` (Lemma 10.1) -/
 
@@ -470,12 +473,13 @@ private theorem omeetsTail_reindex {σ α β : Type} {O : Oracle σ} {w : ℕ} {
 
 theorem ConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : RDictProcs}
     {isPriv : ℕ → Bool} {w : ℕ} {p : Program} {cufP : ℕ}
-    (hcb : dp.colorBound = none)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (h : ConstructUFansProgMeets cfg dp isPriv w p cufP) :
     ModeConstructUFansMeets .simple cfg dp isPriv w p cufP := by
-  have hre := OMeets.rdictOracle_preserves_colors_none hcb (omeets_reindex
-    (fun (x : ColoringCfg × UCompCfg × EdgeGraph ℕ ℕ × (ℕ → Option ℕ) ×
-        (ℕ → Option (UComponent ℕ ℕ)) × ℕ × ℕ) => (x.1, x.2.1, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2.1)) h)
+  have hre := OMeets.rdictOracle_preserves_keys_none hkb
+    (OMeets.rdictOracle_preserves_colors_none hcb (omeets_reindex
+      (fun (x : ColoringCfg × UCompCfg × EdgeGraph ℕ ℕ × (ℕ → Option ℕ) ×
+          (ℕ → Option (UComponent ℕ ℕ)) × ℕ × ℕ) => (x.1, x.2.1, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2.1)) h))
   refine hre.conseq (fun ⟨cCfg, uCfg, G, χ, idMap, Δ, μ⟩ args ds => ?_)
     (fun ⟨cCfg, uCfg, G, χ, idMap, Δ, μ⟩ args ds v ds' => ?_)
   · dsimp only [OSpec.withCost, modeConstructUFansOSpec, constructUFansProgOSpec]
@@ -487,9 +491,11 @@ theorem ConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : RDict
     simp only [mul_assoc]
     refine Assn.pure_mul_le.mpr fun ⟨hargs, hmode, hOk, htag2, hwb⟩ => ?_
     rcases hOk with ⟨hsimp, hκ, _, hΔ3, hΔm, hdeg⟩
-    exact Assn.le_pure_mul htag2.2
-      (Assn.le_pure_mul ⟨hargs, hsimp, hmode, hκ, hΔ3, hΔm, hdeg, hwb⟩ le_rfl)
+    exact Assn.le_pure_mul htag2.2.2
+      (Assn.le_pure_mul htag2.2.1
+        (Assn.le_pure_mul ⟨hargs, hsimp, hmode, hκ, hΔ3, hΔm, hdeg, hwb⟩ le_rfl))
   · dsimp only [OSpec.withCost, modeConstructUFansOSpec, constructUFansProgOSpec]
+    refine Assn.pure_mul_le.mpr fun hkeys' => ?_
     refine Assn.pure_mul_le.mpr fun hcol' => ?_
     refine Assn.iSup_le_iff'.mpr fun cH => Assn.iSup_le_iff'.mpr fun uH =>
       Assn.iSup_le_iff'.mpr fun vScrP => Assn.iSup_le_iff'.mpr fun eScrP =>
@@ -501,14 +507,15 @@ theorem ConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : RDict
     simp only [mul_assoc]
     refine Assn.pure_mul_le.mpr fun ⟨hargs, hpart, hle, hsep, huf, hdisj⟩ => ?_
     exact Assn.le_pure_mul ⟨hargs, hpart, hle, hsep, huf, hdisj,
-      ⟨fun h => absurd h (by decide), hcol'⟩⟩ le_rfl
+      ⟨fun h => absurd h (by decide), hcol', hkeys'⟩⟩ le_rfl
 
 theorem MultiConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : RDictProcs}
     {isPriv : ℕ → Bool} {w : ℕ} {p : Program} {cufP : ℕ}
-    (hcb : dp.colorBound = none)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (h : MultiConstructUFansProgMeets cfg dp isPriv w p cufP) :
     ModeConstructUFansMeets .multi cfg dp isPriv w p cufP := by
-  have h' := OMeets.rdictOracle_preserves_colors_none hcb h
+  have h' := OMeets.rdictOracle_preserves_keys_none hkb
+    (OMeets.rdictOracle_preserves_colors_none hcb h)
   refine h'.conseq (fun ⟨cCfg, uCfg, G, χ, idMap, Δ, μ⟩ args ds => ?_)
     (fun ⟨cCfg, uCfg, G, χ, idMap, Δ, μ⟩ args ds v ds' => ?_)
   · dsimp only [OSpec.withCost, modeConstructUFansOSpec, multiConstructUFansProgOSpec]
@@ -520,9 +527,11 @@ theorem MultiConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : 
     simp only [mul_assoc]
     refine Assn.pure_mul_le.mpr fun ⟨hargs, hmode, hOk, htag2, hwb⟩ => ?_
     rcases hOk with ⟨hκ, hΔ3, hΔm, hμ1, hμΔ, hdeg, hmult⟩
-    exact Assn.le_pure_mul htag2.2
-      (Assn.le_pure_mul ⟨hargs, hmode, hκ, hΔ3, hΔm, hμ1, hμΔ, hdeg, hmult, htag2.1 rfl, hwb⟩ le_rfl)
+    exact Assn.le_pure_mul htag2.2.2
+      (Assn.le_pure_mul htag2.2.1
+        (Assn.le_pure_mul ⟨hargs, hmode, hκ, hΔ3, hΔm, hμ1, hμΔ, hdeg, hmult, htag2.1 rfl, hwb⟩ le_rfl))
   · dsimp only [OSpec.withCost, modeConstructUFansOSpec, multiConstructUFansProgOSpec]
+    refine Assn.pure_mul_le.mpr fun hkeys' => ?_
     refine Assn.pure_mul_le.mpr fun hcol' => ?_
     refine Assn.iSup_le_iff'.mpr fun cH => Assn.iSup_le_iff'.mpr fun uH =>
       Assn.iSup_le_iff'.mpr fun vScrP => Assn.iSup_le_iff'.mpr fun eScrP =>
@@ -533,7 +542,7 @@ theorem MultiConstructUFansProgMeets.toMode {cfg : ConstructUFansProgCfg} {dp : 
       (Assn.le_iSup_of χ₁ (Assn.le_iSup_of U₁ (Assn.le_iSup_of idMap₁ ?_))))))
     simp only [mul_assoc]
     refine Assn.pure_mul_le.mpr fun ⟨hargs, hpart, hle, hsep, huf, hdisj, htag2'⟩ => ?_
-    exact Assn.le_pure_mul ⟨hargs, hpart, hle, hsep, huf, hdisj, ⟨fun _ => htag2', hcol'⟩⟩ le_rfl
+    exact Assn.le_pure_mul ⟨hargs, hpart, hle, hsep, huf, hdisj, ⟨fun _ => htag2', hcol', hkeys'⟩⟩ le_rfl
 
 theorem ColorUFansProgMeetsTail.toMode {cfg : ColorUFansProgCfg} {dp : RDictProcs}
     {isPriv : ℕ → Bool} {w : ℕ} {p : Program} {colP : ℕ}

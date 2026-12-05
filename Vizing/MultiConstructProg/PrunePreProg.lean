@@ -298,6 +298,9 @@ theorem multiPrunePreScanProg_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
       have hfitC : DictColorsFit x.cCfg.mode x.cCfg.κ dsC := by assumption
       have hcrC : ColorInRange dsC (max (x.es[t]'hhi).center (x.es[t]'hhi).leaf) :=
         (hmode ▸ hfitC).colorInRange_of_multi _
+      have hkfitC : DictKeysFit x.cCfg.mode x.cCfg.n dsC := by assumption
+      have hkrC : KeyInRange dsC (4 * min (x.es[t]'hhi).center (x.es[t]'hhi).leaf + 2) :=
+        (hmode ▸ hkfitC).keyInRange_of_multi _
       have hlive : ∃ K, dsC (3, 1) = some K ∧
           LiveTagCardLe (Function.update dsC (keyPar (x.es[t]'hhi).center (x.es[t]'hhi).leaf) (some t)) 2 (K / 8) := by
         refine ⟨x.cCfg.dictK, hcapC,

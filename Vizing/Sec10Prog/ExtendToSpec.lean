@@ -82,12 +82,14 @@ namespace Vizing
 /-- Static shared-dictionary invariant:
 the single dynamic dictionary for the run is open with handle `dictH` (`ds (3, 0) = some dictH`)
 and capacity `K` (`ds (3, 1) = some K`), holds no live caller keys (`k1 % 4 < 3`), and has no
-active color bound (`ds DS9.keyDictColors = none`). Unfolds identically to `DS9.dictCleanState`. -/
+active color bound (`ds DS9.keyDictColors = none`) or key bound (`ds DS9.keyDictKeys = none`).
+Unfolds identically to `DS9.dictCleanState`. -/
 def dictCleanInv (dictH K : ℕ) (ds : DS9.DictState) : Prop :=
   ds (3, 0) = some dictH ∧
   ds (3, 1) = some K ∧
   (∀ k : ℕ × ℕ, k.1 % 4 < 3 → ds k = none) ∧
-  ds DS9.keyDictColors = none
+  ds DS9.keyDictColors = none ∧
+  ds DS9.keyDictKeys = none
 
 theorem dictCleanInv.open_eq {dictH K : ℕ} {ds : DS9.DictState} (h : dictCleanInv dictH K ds) :
     ds (3, 0) = some dictH := h.1
@@ -99,7 +101,10 @@ theorem dictCleanInv.caller_empty {dictH K : ℕ} {ds : DS9.DictState} (h : dict
     ∀ k : ℕ × ℕ, k.1 % 4 < 3 → ds k = none := h.2.2.1
 
 theorem dictCleanInv.colors_none {dictH K : ℕ} {ds : DS9.DictState} (h : dictCleanInv dictH K ds) :
-    ds DS9.keyDictColors = none := h.2.2.2
+    ds DS9.keyDictColors = none := h.2.2.2.1
+
+theorem dictCleanInv.keys_none {dictH K : ℕ} {ds : DS9.DictState} (h : dictCleanInv dictH K ds) :
+    ds DS9.keyDictKeys = none := h.2.2.2.2
 
 /-- Immediately after `rdictInit(D, K, bWord)` (unseeded), the open state satisfies
 `dictCleanInv D K`. -/
@@ -107,7 +112,7 @@ theorem dictCleanInv_of_dictOpenState (D K bWord : ℕ) :
     dictCleanInv D K (DS9.dictOpenState D K bWord) :=
   ⟨DS9.dictOpenState_handle D K bWord, DS9.dictOpenState_cap D K bWord,
     fun _ hk => DS9.dictOpenState_of_tag_lt_three D K bWord hk,
-    DS9.dictOpenState_colors D K bWord⟩
+    DS9.dictOpenState_colors D K bWord, DS9.dictOpenState_keys D K bWord⟩
 
 /-! ### Configuration and input bundle for `Extend-To` -/
 

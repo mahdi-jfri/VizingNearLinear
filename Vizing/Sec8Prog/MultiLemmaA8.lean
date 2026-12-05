@@ -135,13 +135,14 @@ theorem colorUFansProg_lemma_10_1_multi_tail {w : ℕ} {dp : RDictProcs} {p : Pr
 /-- Placed multigraph Lemma 10.1 directly on `idx "colorUFans"` whenever `Sec8Placed p idx`. -/
 theorem sec8_placed_colorUFans_lemma_10_1_multi_tail {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFans")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFans")
       (multiColorUFansDirectOSpec w)
       (fun (d, _) _ _ => ((colorUFansTimeConst 1350 * d.cCfg.m : ℕ) : ℝ))
       (fun (d, _) _ _ => (d.U₀.card : ℝ) / 100) :=
   colorUFansProg_lemma_10_1_multi_tail isPriv
-    (sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin)
+    (sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin colorBound keyBound)
 
 /-! ### 3. Discharge of `MultiColorUFansProgMeetsTail` for `idx "colorUFansExtend"` -/
 
@@ -151,16 +152,17 @@ theorem sec8_placed_colorUFans_lemma_10_1_multi_tail {w : ℕ} {p : Program} {id
 `kMin`. -/
 theorem sec8_placed_multiColorUFansProgMeetsTail {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    MultiColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin) isPriv w p
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    MultiColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv w p
       (idx "colorUFansExtend") := by
   unfold MultiColorUFansProgMeetsTail
   by_cases hw : 16 < 2 ^ w
-  · have hbase := sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin
+  · have hbase := sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin colorBound keyBound
     unfold OMeetsTail at hbase ⊢
     have hmem : ("colorUFansExtend", fun idx => colorUFansExtendAdapter (idx "colorUFans")) ∈
         sec8Mod.procs := by simp [sec8Mod]
-    have hnotH : (rdictProcsOfIdx idx memSize kMin).isHash (idx "colorUFansExtend") = false :=
+    have hnotH : (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx "colorUFansExtend") = false :=
       hP.notHashSec8 "colorUFansExtend" (List.mem_map.mpr ⟨_, hmem, rfl⟩)
     rw [rdictOracle_call_of_not_isHash hnotH] at hbase ⊢
     obtain ⟨body, hproc, hspec⟩ := hbase
@@ -201,7 +203,7 @@ theorem sec8_placed_multiColorUFansProgMeetsTail {w : ℕ} {p : Program} {idx : 
       exact Assn.le_pure_mul ⟨hargs, hExt, hpres⟩ le_rfl
   · have hmem : ("colorUFansExtend", fun idx => colorUFansExtendAdapter (idx "colorUFans")) ∈
         sec8Mod.procs := by simp [sec8Mod]
-    have hnotH : (rdictProcsOfIdx idx memSize kMin).isHash (idx "colorUFansExtend") = false :=
+    have hnotH : (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx "colorUFansExtend") = false :=
       hP.notHashSec8 "colorUFansExtend" (List.mem_map.mpr ⟨_, hmem, rfl⟩)
     have hproc : p.procs[idx "colorUFansExtend"]? =
         some (colorUFansExtendAdapter (idx "colorUFans")) :=
@@ -311,16 +313,17 @@ Lemma A.8 stands unchanged. See `corrections/paper.md`, "Claim 8.2 and Lemma 8.8
 "`Prime-U-Fans`", and "`Activate-U-Fans`, Lemmas 8.9 and 8.10". -/
 theorem sec8_placed_lemma_A_8_prog {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : Sec8Placed p idx) (isPriv : ℕ → Bool) (d : ℕ)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFansExtend")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFansExtend")
       ((multiColorUFansProgOSpec sec8ColorUFansProgCfg w).withCost fun x _ =>
         lemmaA8Budget sec8ColorUFansProgCfg.constUf d x.1.n x.2.2.1.edges.card)
       (fun x _ _ => (((max x.1.n 2 : ℕ) : ℝ≥0∞) ^ d)⁻¹) := by
-  have hTail := sec8_placed_multiColorUFansProgMeetsTail (w := w) hP isPriv memSize kMin
+  have hTail := sec8_placed_multiColorUFansProgMeetsTail (w := w) hP isPriv memSize kMin colorBound keyBound
   unfold MultiColorUFansProgMeetsTail OMeetsTail at hTail
   have hmem : ("colorUFansExtend", fun idx => colorUFansExtendAdapter (idx "colorUFans")) ∈
       sec8Mod.procs := by simp [sec8Mod]
-  have hnotH : (rdictProcsOfIdx idx memSize kMin).isHash (idx "colorUFansExtend") = false :=
+  have hnotH : (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx "colorUFansExtend") = false :=
     hP.notHashSec8 "colorUFansExtend" (List.mem_map.mpr ⟨_, hmem, rfl⟩)
   rw [rdictOracle_call_of_not_isHash hnotH] at hTail
   obtain ⟨body, hproc, hspec⟩ := hTail
@@ -383,17 +386,18 @@ theorem sec8_placed_lemma_A_8_prog {w : ℕ} {p : Program} {idx : String → ℕ
    multigraph `Extend-To`, Lemma A.9).
 3. `lemma_A_8_prog`: full `O(m log n)` w.h.p. Lemma A.8 (`OMeetsP`) for every `d : ℕ`. -/
 structure Sec8MultiSpecs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
   multiColorUFans_direct : 16 < 2 ^ w →
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFans")
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFans")
       (multiColorUFansDirectOSpec w)
       (fun (d, _) _ _ => ((colorUFansTimeConst 1350 * d.cCfg.m : ℕ) : ℝ))
       (fun (d, _) _ _ => (d.U₀.card : ℝ) / 100)
   multiColorUFans_extend :
-    MultiColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin) isPriv w p
+    MultiColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv w p
       (idx "colorUFansExtend")
   lemma_A_8_prog : ∀ d : ℕ,
-    OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFansExtend")
+    OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFansExtend")
       ((multiColorUFansProgOSpec sec8ColorUFansProgCfg w).withCost fun x _ =>
         lemmaA8Budget sec8ColorUFansProgCfg.constUf d x.1.n x.2.2.1.edges.card)
       (fun x _ _ => (((max x.1.n 2 : ℕ) : ℝ≥0∞) ^ d)⁻¹)
@@ -401,18 +405,20 @@ structure Sec8MultiSpecs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv 
 /-- Master placed multigraph Section 8 specification bundle (Lemma A.8 and multigraph Lemma 10.1). -/
 theorem sec8_placed_multi_specs {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8MultiSpecs w p idx isPriv memSize kMin :=
-  ⟨fun hw => sec8_placed_colorUFans_lemma_10_1_multi_tail hw hP isPriv memSize kMin,
-   sec8_placed_multiColorUFansProgMeetsTail hP isPriv memSize kMin,
-   fun d => sec8_placed_lemma_A_8_prog hP isPriv d memSize kMin⟩
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8MultiSpecs w p idx isPriv memSize kMin colorBound keyBound :=
+  ⟨fun hw => sec8_placed_colorUFans_lemma_10_1_multi_tail hw hP isPriv memSize kMin colorBound keyBound,
+   sec8_placed_multiColorUFansProgMeetsTail hP isPriv memSize kMin colorBound keyBound,
+   fun d => sec8_placed_lemma_A_8_prog hP isPriv d memSize kMin colorBound keyBound⟩
 
 /-- Concrete non-vacuous multigraph Section 8 specification bundle (including Lemma A.8 and
 `MultiColorUFansProgMeetsTail`) on the standalone natively non-recursive program `sec8Prog`. -/
 theorem sec8Prog_multi_specs {w : ℕ} (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8MultiSpecs w sec8Prog sec8Idx isPriv memSize kMin :=
-  sec8_placed_multi_specs sec8Prog_placed isPriv memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8MultiSpecs w sec8Prog sec8Idx isPriv memSize kMin colorBound keyBound :=
+  sec8_placed_multi_specs sec8Prog_placed isPriv memSize kMin colorBound keyBound
 
 /-! ### 6. Non-vacuity of the multigraph pure preconditions (`Δ = 3, μ = 2, κ = 5`) -/
 

@@ -59,7 +59,8 @@ theorem UCompInv.empty {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGraph ℕ
     (hcap : ds (3, 1) = some uCfg.dictK)
     (hcap_ge : 16 * cCfg.m ≤ uCfg.dictK)
     (htag2 : cCfg.mode = .simple → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none)
-    (hfit : DictColorsFit cCfg.mode cCfg.κ ds) :
+    (hfit : DictColorsFit cCfg.mode cCfg.κ ds)
+    (hkfit : DictKeysFit cCfg.mode cCfg.n ds) :
     UCompInv cCfg uCfg G ∅ (fun _ => none) ds 0 0
       (List.replicate (8 * cCfg.m) 0) (List.replicate cCfg.m 0) (List.replicate cCfg.m 0) where
   m_eq := hm
@@ -101,6 +102,7 @@ theorem UCompInv.empty {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGraph ℕ
   dictCap_ge := hcap_ge
   tag2_empty := htag2
   dictColorsFit := hfit
+  dictKeysFit := hkfit
 
 /-! ### Opaque `coloringDS` consequence of `colInitVSet` -/
 
@@ -327,6 +329,7 @@ theorem uInit_meetsPriv {w : ℕ} {p : Program} {f fIdxInit fColInitVSet : ℕ}
   have hcap_ge_c : 16 * cCfg.m ≤ cCfg.dictK := by assumption
   have htag2_c : cCfg.mode = .simple → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none := by assumption
   have hfit_c : DictColorsFit cCfg.mode cCfg.κ ds := by assumption
+  have hkfit_c : DictKeysFit cCfg.mode cCfg.n ds := by assumption
   have hopen_u : ds (3, 0) = some uCfg.dictH := hdict.symm ▸ hopen_c
   have hcap_u : ds (3, 1) = some uCfg.dictK := hdictK.symm ▸ hcap_c
   have hcap_ge_u : 16 * cCfg.m ≤ uCfg.dictK := hdictK.symm ▸ hcap_ge_c
@@ -342,7 +345,7 @@ theorem uInit_meetsPriv {w : ℕ} {p : Program} {f fIdxInit fColInitVSet : ℕ}
   sep_apply dllBuckets_of_free uCfg.ueHead uCfg.uePrev uCfg.ueNext (uCfg.κ + 1) uCfg.m
   rw [← ueBucket_none uCfg.m, ← fanIdSet_none uCfg.m, ← cbarVSetState_empty cCfg G χ]
   have hI_empty := UCompInv.empty (cCfg := cCfg) (uCfg := uCfg) (G := G) (ds := ds)
-    hm hκ hdict hdictK hE hends_lt hpsi hopen_u hcap_u hcap_ge_u htag2_c hfit_c
+    hm hκ hdict hdictK hE hends_lt hpsi hopen_u hcap_u hcap_ge_u htag2_c hfit_c hkfit_c
   have hcomp_free : Assn.free uCfg.compRec (8 * uCfg.m) = Assn.list uCfg.compRec (List.replicate (8 * cCfg.m) 0) := by
     rw [Assn.free, hm]
   have hfree_free : Assn.free uCfg.freeId uCfg.m = Assn.list uCfg.freeId (List.replicate cCfg.m 0) := by
@@ -685,7 +688,8 @@ def ds9InitSpec (w : ℕ) :
         UCompWordOk w cCfg uCfg ∧
         16 * cCfg.m ≤ cCfg.dictK ∧
         dictReadyState cCfg.mode cCfg.dictH cCfg.dictK ds ∧
-        DictColorsFit cCfg.mode cCfg.κ ds⌝ *
+        DictColorsFit cCfg.mode cCfg.κ ds ∧
+        DictKeysFit cCfg.mode cCfg.n ds⌝ *
       Assn.list cH (cCfg.header 0) *
       Assn.free cCfg.uArr cCfg.m * Assn.free cCfg.vArr cCfg.m *
       Assn.free cCfg.degArr cCfg.n * Assn.free cCfg.activeArr (2 * cCfg.m) *
@@ -734,7 +738,7 @@ theorem ds9Init_omeets {w : ℕ} {dp : RDictProcs} {p : Program} {f fColInit fUI
       ((ds9InitSpec w).withCost fun x _ => 2750 * x.1.m + 190 * x.1.κ + 900) := by
   have hO : (rdictOracle w dp isPriv).call f = none := rdictOracle_call_of_not_isHash hf
   sep_enter ⟨cCfg, uCfg, G, χ, gU, gV, subL, colInL⟩ with
-    hm1 hκ1 hE hproper hsubL hgUV hcolL hends hcap_le hWcol hm hκ hdict hdictK hWu hKm hready hfit
+    hm1 hκ1 hE hproper hsubL hgUV hcolL hends hcap_le hWcol hm hκ hdict hdictK hWu hKm hready hfit hkfit
   have hcolReady : colReadyState cCfg.mode cCfg.dictH cCfg.dictK ds := hready.to_colReadyState
   have hempty1 : ∀ k, k.1 % 4 = 1 → ds k = none := hready.2.2.2.1
   sep_words
@@ -766,7 +770,8 @@ def ds9ClearSpec (w : ℕ) :
   post := fun (cCfg, uCfg, _, _, _, _) args ds v ds' => ⨆ (cH : ℕ) (uH : ℕ),
     ⌜args = [cH, uH] ∧ v = 0 ∧
       dictReadyState cCfg.mode cCfg.dictH cCfg.dictK ds' ∧
-      (cCfg.mode = .simple → ds keyDictColors = none → dictCleanState cCfg.dictH cCfg.dictK ds') ∧
+      (cCfg.mode = .simple → ds keyDictColors = none → ds keyDictKeys = none →
+        dictCleanState cCfg.dictH cCfg.dictK ds') ∧
       (∀ k, k.1 % 4 ≠ 0 → k.1 % 4 ≠ 1 → ds' k = ds k)⌝ *
     Assn.free cH 16 *
     Assn.free cCfg.uArr cCfg.m * Assn.free cCfg.vArr cCfg.m *
@@ -814,10 +819,12 @@ theorem ds9Clear_omeets {w : ℕ} {dp : RDictProcs} {p : Program} {f fUClear fCo
   have hready_end : dictReadyState cCfg.mode cCfg.dictH cCfg.dictK ds_2 :=
     ⟨hcolReady0.1, hcolReady0.2.1, hcolReady0.2.2.1, hnone1_end, hcolReady0.2.2.2⟩
   have hclean_simple :
-      cCfg.mode = .simple → ds keyDictColors = none → dictCleanState cCfg.dictH cCfg.dictK ds_2 :=
-    fun hsimp hcol => dictCleanState_of_tags hready_end.1 hready_end.2.1 hready_end.2.2.1
+      cCfg.mode = .simple → ds keyDictColors = none → ds keyDictKeys = none →
+        dictCleanState cCfg.dictH cCfg.dictK ds_2 :=
+    fun hsimp hcol hkeys => dictCleanState_of_tags hready_end.1 hready_end.2.1 hready_end.2.2.1
       hready_end.2.2.2.1 (hready_end.2.2.2.2 hsimp)
       ((hpres_both keyDictColors (by decide) (by decide)).trans hcol)
+      ((hpres_both keyDictKeys (by decide) (by decide)).trans hkeys)
   sep_step
 
 /-! ### Contiguous linear-space scratch layout for `UCompDS` -/

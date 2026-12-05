@@ -89,6 +89,7 @@ def CorC1SimpleValid (cfg : ExtendToGenCfg) (vCfg : VizingBatchExtendCfg)
   2 ≤ dp.kMin ∧
   dp.memSize = DictWrap.rdictMemSize ∧
   dp.colorBound = none ∧
+  dp.keyBound = none ∧
   w = linearWordSize cProg (encodeGraph x.n x.es) ∧
   appCTotalSpace cfg.toExtendToCfg vCfg dp.kMin x.n x.es.length + 2 < 2 ^ w ∧
   eulerWordBound cfg.toExtendToCfg x.n x.es.length < 2 ^ w ∧
@@ -172,7 +173,7 @@ theorem simpleSetupOpenStmt_otri {extCfg : ExtendToCfg} {vCfg : VizingBatchExten
     {n m : ℕ} {ds₀ : DS9.DictState}
     (hclosed : ds₀ (3, 0) = none) (hm1 : 1 ≤ m) (hn2 : 2 ≤ n) (hnm : n ≤ 2 * m)
     (hKmin2 : 2 ≤ dp.kMin) (hmem : dp.memSize = DictWrap.rdictMemSize)
-    (hcb : dp.colorBound = none)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hw_eq : w = Nat.log 2 (2 * m + max n m + 4) + 1 + cProg)
     (htot : appCTotalSpace extCfg vCfg dp.kMin n m + 2 < 2 ^ w)
     (h4096 : 4096 < 2 ^ w)
@@ -256,7 +257,7 @@ theorem simpleSetupOpenStmt_otri {extCfg : ExtendToCfg} {vCfg : VizingBatchExten
         (Heap.empty_union h').symm, by ring, ?_, ?_⟩
       · dsimp only [OSpec.withCost, appCOpenDictOSpec]
         refine Assn.mul_credits_apply.mpr ?_
-        refine Assn.pure_apply.mpr ⟨⟨rfl, hclosed, hm1, hn2, hnm, hKmin2, hmem, hcb, hw_eq, htot,
+        refine Assn.pure_apply.mpr ⟨⟨rfl, hclosed, hm1, hn2, hnm, hKmin2, hmem, hcb, hkb, hw_eq, htot,
           h4096, hpriv_dict⟩, rfl, by dsimp only [C_o]; omega⟩
       · have hc_eq : c' - 39 - (C_o : ℤ) = c' - ((C_o : ℤ) + 39) := by ring
         rwa [hc_eq]
@@ -827,7 +828,7 @@ theorem corC1SimpleMainProg_omeetsP {cfg : ExtendToGenCfg}
         (Assn.list 0 (encodeGraph x.n x.es) *
          Assn.cells {a | 2 + 2 * m ≤ a ∧ a < 2 ^ w ∧ O.isPriv a = false} (fun _ => 0)))) ?_ ?_
   · refine OTriP.pure_pre ?_
-    rintro ⟨rfl, hclosed, hKmin2, hmem, hcb, hw_lin, htot, heul_wb, hext_wb, hv_wb, h4096, hpriv, hpriv_dict⟩
+    rintro ⟨rfl, hclosed, hKmin2, hmem, hcb, hkb, hw_lin, htot, heul_wb, hext_wb, hv_wb, h4096, hpriv, hpriv_dict⟩
     have halg : appCAlgSpace cfg.toExtendToCfg vCfg x.n x.es.length + 2 < 2 ^ w := by
       unfold appCTotalSpace at htot; omega
     have hnm : x.n ≤ 2 * m := appCSimple_n_le_two_mul_m x
@@ -1007,7 +1008,7 @@ theorem corC1SimpleMainProg_omeetsP {cfg : ExtendToGenCfg}
           refine (OTriP.of_otri (OTri.frame (R := $ (c_br - 1 - C_setup) * F_setup)
             (simpleSetupOpenStmt_otri (extCfg := cfg.toExtendToCfg) (vCfg := vCfg)
               (cProg := cProg) (dp := dp) (isPriv := isPriv) (ds₀ := ds₀)
-              hinit hno_init hopen hclosed hm_pos hn2 hnm hKmin2 hmem hcb hw_eq htot h4096
+              hinit hno_init hopen hclosed hm_pos hn2 hnm hKmin2 hmem hcb hkb hw_eq htot h4096
               (hpriv_dict hm_pos)))).conseq
             (fun ρ' ds' h' c' hx => ?_) (fun o ρ' ds' h' c' hx => ?_) le_rfl
           · obtain ⟨⟨rfl, rfl⟩, hH⟩ := Assn.pure_credits_apply.mp hx

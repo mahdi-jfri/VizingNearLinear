@@ -361,7 +361,8 @@ theorem uColSet_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
         dictOpen := hpres.eq_dictHandle.trans hI.dictOpen
         dictCap := hpres.eq_dictCap.trans hI.dictCap
         tag2_empty := hpres.preserves_tag2_empty hI.tag2_empty
-        dictColorsFit := hpres.preserves_dictColorsFit hI.dictColorsFit }
+        dictColorsFit := hpres.preserves_dictColorsFit hI.dictColorsFit
+        dictKeysFit := hpres.preserves_dictKeysFit hI.dictKeysFit }
     rw [hχ'_eq]
     sep_apply uCompDS_intro hI' hW
     sep_step
@@ -376,7 +377,8 @@ theorem uColSet_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
         dictOpen := hpres.eq_dictHandle.trans hI.dictOpen
         dictCap := hpres.eq_dictCap.trans hI.dictCap
         tag2_empty := hpres.preserves_tag2_empty hI.tag2_empty
-        dictColorsFit := hpres.preserves_dictColorsFit hI.dictColorsFit }
+        dictColorsFit := hpres.preserves_dictColorsFit hI.dictColorsFit
+        dictKeysFit := hpres.preserves_dictKeysFit hI.dictKeysFit }
     have hopen' : ds_1 (3, 0) = some uCfg.dictH := hI'.dictOpen
     have hu' : u < (uCfg.cbarVSetCfg cCfg.n).n := hu_lt
     have hv' : v < (uCfg.cbarVSetCfg cCfg.n).n := hv_lt

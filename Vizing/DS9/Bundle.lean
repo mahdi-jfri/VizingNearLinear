@@ -42,7 +42,8 @@ namespace Vizing.DS9
 with optional dictionary workspace size `memSize` and minimum capacity `kMin` (defaulting to
 `703 * k + 716` and `2`, matching `Vizing/Dict/RDict.lean`). -/
 def rdictProcsOfIdx (idx : String → ℕ)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : RDictProcs where
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : RDictProcs where
   fInit := idx "rdictInit"
   fLookup := idx "rdictLookup"
   fInsert := idx "rdictInsert"
@@ -50,6 +51,8 @@ def rdictProcsOfIdx (idx : String → ℕ)
   fClear := idx "rdictClear"
   memSize := memSize
   kMin := kMin
+  colorBound := colorBound
+  keyBound := keyBound
 
 /-! ### Module definitions (strict caller-before-callee order) -/
 
@@ -670,9 +673,10 @@ private theorem DS9Placed.noDict_closed_lib {p : Program} {idx : String → ℕ}
 private theorem DS9Placed.noOracle_of_noDict {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : DS9Placed p idx) (isPriv : ℕ → Bool)
     (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none)
     {name : String} (hmem : name ∈ ds9NoDictNames) :
-    p.NoOracle (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) (idx name) := by
-  let dp := rdictProcsOfIdx idx memSize kMin
+    p.NoOracle (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) (idx name) := by
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
   let S : ℕ → Prop := fun f => ∃ nm ∈ ds9NoDictNames, f = idx nm
   have hS_none : ∀ g, S g → (rdictOracle w dp isPriv).call g = none := by
     rintro g ⟨nm, hnm, rfl⟩
@@ -689,17 +693,18 @@ private theorem DS9Placed.noOracle_of_noDict {w : ℕ} {p : Program} {idx : Stri
   exact noOracle_of_closed S hS_none hS_closed ⟨name, hmem, rfl⟩
 
 /-- Complete bundle of all Section 9 data-structure specifications under
-`rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv`, with every `Vizing/DS/` and `dllMod`
+`rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv`, with every `Vizing/DS/` and `dllMod`
 dependency already discharged. -/
 structure DS9Specs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
   -- ColoringDS operations (`O(1)` / `O(j)` / `O(|class|)` / `O(m' + κ)`)
   colGet : MeetsPriv w p (idx "colGet") ((colGetSpec w).withCost fun _ _ => 30)
   colOtherEnd : MeetsPriv w p (idx "colOtherEnd") ((colOtherEndSpec w).withCost fun _ _ => 55)
   colFirstEnd : MeetsPriv w p (idx "colFirstEnd") ((colFirstEndSpec w).withCost fun _ _ => 25)
   colDeg : MeetsPriv w p (idx "colDeg") ((colDegSpec w).withCost fun _ _ => 25)
   colDictH : MeetsPriv w p (idx "colDictH") ((colDictHSpec w).withCost fun _ _ => 20)
-  colEdgeOfColor : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colEdgeOfColor")
+  colEdgeOfColor : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colEdgeOfColor")
     ((colEdgeOfColorSpec w).withCost fun _ _ => 45)
   colMissing : MeetsPriv w p (idx "colMissing") ((colMissingSpec w).withCost fun _ _ => 80)
   colLeast : MeetsPriv w p (idx "colLeast") ((colLeastSpec w).withCost fun x _ => 55 * x.2.2.2.2.length + 75)
@@ -707,27 +712,27 @@ structure DS9Specs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ 
     ((colClassCopySpec w).withCost fun x _ =>
       30 * (if x.2.2.2.2.1 = 0 then (x.2.1.uncolored x.2.2.1).card
             else x.2.1.colorCount x.2.2.1 x.2.2.2.2.1) + 65)
-  colSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colSet")
+  colSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colSet")
     ((colSetSpec w).withCost fun _ _ => 1650)
-  colInit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colInit")
+  colInit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colInit")
     ((colInitSpec w).withCost fun x _ => 1600 * x.1.m + 190 * x.1.κ + 660)
-  colClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colClear")
+  colClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colClear")
     ((colClearSpec w).withCost fun x _ => 865 * x.1.m + 100 * x.1.κ + 870)
   -- Alternating paths (unsynchronized on `coloringDS`, `O(|P| + 1)`)
-  altPathTraverse : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathTraverse")
+  altPathTraverse : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathTraverse")
     ((altPathTraverseSpec w).withCost fun x _ =>
       let (cfg, G, χ, x0, a, b, cap, _, _) := x
       160 * min (G.maxAltPath cfg.κ χ a b x0).length cap + 200)
-  altPathFlipBuf : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipBuf")
+  altPathFlipBuf : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipBuf")
     ((altPathFlipBufSpec w).withCost fun x _ => 3500 * x.2.2.2.2.1.length + 180)
-  altPathFlip : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlip")
+  altPathFlip : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlip")
     ((altPathFlipSpec w).withCost fun x _ =>
       let (cfg, G, χ, x0, a, b, _, _) := x
       3500 * (G.maxAltPath cfg.κ χ a b x0).length + 1900)
   -- UCompDS operations (`O(1)` / `O(|bucket|)` / `O(|P|)` / `O(μ)` / `O(m' + κ)`)
-  uColSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uColSet")
+  uColSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uColSet")
     ((uColSetSpec w).withCost fun _ _ => 2500)
-  uFindComponent : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uFindComponent")
+  uFindComponent : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uFindComponent")
     ((uFindComponentSpec w).withCost fun _ _ => 55)
   uMissingColor : MeetsPriv w p (idx "uMissingColor") ((uMissingColorSpec w).withCost fun _ _ => 75)
   uReadComp : MeetsPriv w p (idx "uReadComp") ((uReadCompSpec w).withCost fun _ _ => 95)
@@ -735,65 +740,67 @@ structure DS9Specs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ 
   uEdgesOfColorCopy : MeetsPriv w p (idx "uEdgesOfColorCopy")
     ((uEdgesOfColorCopySpec w).withCost fun x _ =>
       30 * (bucketSet x.2.1.m (ueBucket x.2.1.m x.2.2.2.2.2.1) x.2.2.2.2.2.2.2.1).card + 55)
-  altPathFlipBufU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipBufU")
+  altPathFlipBufU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipBufU")
     ((altPathFlipBufUSpec w).withCost fun x _ => 5200 * x.2.2.2.2.2.2.2.1.length + 180)
-  altPathFlipU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipU")
+  altPathFlipU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipU")
     ((altPathFlipUSpec w).withCost fun x _ =>
       let (cCfg, _, G, χ, _, _, x0, a, b, _, _) := x
       5200 * (G.maxAltPath cCfg.κ χ a b x0).length + 2750)
-  uInsertEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uInsertEdge")
+  uInsertEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uInsertEdge")
     ((uInsertEdgeSpec w).withCost fun _ _ => 860)
-  uInsertFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uInsertFan")
+  uInsertFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uInsertFan")
     ((uInsertFanSpec w).withCost fun _ _ => 1650)
-  uDeleteById : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteById")
+  uDeleteById : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteById")
     ((uDeleteByIdSpec w).withCost fun _ _ => 1350)
-  uDeleteEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteEdge")
+  uDeleteEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteEdge")
     ((uDeleteEdgeSpec w).withCost fun _ _ => 1520)
-  uDeleteFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteFan")
+  uDeleteFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteFan")
     ((uDeleteFanSpec w).withCost fun _ _ => 1570)
   uInit : MeetsPriv w p (idx "uInit") ((uInitSpec w).withCost fun x _ => 1150 * x.1.m + 200)
-  uClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uClear")
+  uClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uClear")
     ((uClearSpec w).withCost fun x _ => 990 * x.2.1.m + 30 * x.2.1.κ + 710)
-  ds9Init : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "ds9Init")
+  ds9Init : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "ds9Init")
     ((ds9InitSpec w).withCost fun x _ => 2750 * x.1.m + 190 * x.1.κ + 900)
-  ds9Clear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "ds9Clear")
+  ds9Clear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "ds9Clear")
     ((ds9ClearSpec w).withCost fun x _ => 1860 * x.1.m + 130 * x.1.κ + 1630)
   -- Multigraph `O(μ)` avoiding missing colors & `tag = 2` parallel-edge dictionary wrappers
-  uMultiMissingColors : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uMultiMissingColors")
+  uMultiMissingColors : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uMultiMissingColors")
     ((uMultiMissingColorsSpec w).withCost fun x _ => 210 * x.2.2.2.2.2.2.2.1 + 180)
-  parLookup : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "parLookup")
+  parLookup : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "parLookup")
     ((parLookupSpec w).withCost fun _ _ => 35)
-  parInsert : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "parInsert")
+  parInsert : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "parInsert")
     ((parInsertSpec w).withCost fun _ _ => 35)
-  parDelete : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "parDelete")
+  parDelete : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "parDelete")
     ((parDeleteSpec w).withCost fun _ _ => 35)
   -- Uniform random u-fan sampling (`OMeetsE`, `OMeetsP`, `OMeetsTail`)
-  uSampleFanE : OMeetsE (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uSampleFan")
+  uSampleFanE : OMeetsE (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uSampleFan")
     ((uSampleFanSpec w).toOSpec DictState)
     (fun x _ _ => (39 : ENNReal) + 10 * ((2 ^ x.2.2.2.2.2.2.2 : ENNReal) /
       ((fanIdSet x.2.1.m x.2.2.2.2.2.1).card : ENNReal)))
-  uSampleFanP : ∀ R : ℕ, OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uSampleFan")
+  uSampleFanP : ∀ R : ℕ, OMeetsP (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uSampleFan")
     (((uSampleFanSpec w).withCost fun _ _ => 39 + R * 10).toOSpec DictState)
     (fun x _ _ => (((2 ^ x.2.2.2.2.2.2.2 - (fanIdSet x.2.1.m x.2.2.2.2.2.1).card : ℕ) : ENNReal) /
       (2 ^ x.2.2.2.2.2.2.2 : ENNReal)) ^ R)
-  uSampleFanTail : OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uSampleFan")
+  uSampleFanTail : OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uSampleFan")
     ((uSampleFanSpec w).toOSpec DictState)
     (fun x _ _ => 49 * ((2 ^ x.2.2.2.2.2.2.2 : ℝ) / ((fanIdSet x.2.1.m x.2.2.2.2.2.1).card : ℝ)))
     (fun _ _ _ => 1)
 
 private theorem DS9Placed.notHash_det {p : Program} {idx : String → ℕ} (hP : DS9Placed p idx)
     (nm : String) {b : Body String} (hmem : (nm, b) ∈ ds9DetMod.procs)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    (rdictProcsOfIdx idx memSize kMin).isHash (idx nm) = false :=
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx nm) = false :=
   hP.notHash nm (by
     rw [ds9CoreMods, linkNames, linkProcs_cons, List.map_append, List.mem_append]
     exact Or.inl (List.mem_map.mpr ⟨(nm, b), hmem, rfl⟩))
 
 private theorem DS9Placed.det_both {p : Program} {idx : String → ℕ} (hP : DS9Placed p idx)
     (nm : String) (b : Body String) (hmem : (nm, b) ∈ ds9DetMod.procs)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    (rdictProcsOfIdx idx memSize kMin).isHash (idx nm) = false ∧ p.procs[idx nm]? = some (b idx) :=
-  ⟨hP.notHash_det nm hmem memSize kMin, hP.det nm b hmem⟩
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx nm) = false ∧ p.procs[idx nm]? = some (b idx) :=
+  ⟨hP.notHash_det nm hmem memSize kMin colorBound keyBound, hP.det nm b hmem⟩
 
 private structure DS9BaseSpecs (w : ℕ) (p : Program) (idx : String → ℕ) : Prop where
   idxInit : MeetsPriv w p (idx "idxSetInit") (idxSetInitSpec.withCost fun _ _ => 12)
@@ -918,22 +925,23 @@ private theorem ds9_placed_base {w : ℕ} {p : Program} {idx : String → ℕ}
   }
 
 private structure DS9ColoringSpecs (w : ℕ) (p : Program) (idx : String → ℕ)
-    (isPriv : ℕ → Bool) (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
-  colEdgeOfColor : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colEdgeOfColor")
+    (isPriv : ℕ → Bool) (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
+  colEdgeOfColor : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colEdgeOfColor")
     ((colEdgeOfColorSpec w).withCost fun _ _ => 45)
-  colSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colSet")
+  colSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colSet")
     ((colSetSpec w).withCost fun _ _ => 1650)
-  colInit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colInit")
+  colInit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colInit")
     ((colInitSpec w).withCost fun x _ => 1600 * x.1.m + 190 * x.1.κ + 660)
-  colClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colClear")
+  colClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colClear")
     ((colClearSpec w).withCost fun x _ => 865 * x.1.m + 100 * x.1.κ + 870)
-  altPathTraverse : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathTraverse")
+  altPathTraverse : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathTraverse")
     ((altPathTraverseSpec w).withCost fun x _ =>
       let (cfg, G, χ, x0, a, b, cap, _, _) := x
       160 * min (G.maxAltPath cfg.κ χ a b x0).length cap + 200)
-  altPathFlipBuf : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipBuf")
+  altPathFlipBuf : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipBuf")
     ((altPathFlipBufSpec w).withCost fun x _ => 3500 * x.2.2.2.2.1.length + 180)
-  altPathFlip : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlip")
+  altPathFlip : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlip")
     ((altPathFlipSpec w).withCost fun x _ =>
       let (cfg, G, χ, x0, a, b, _, _) := x
       3500 * (G.maxAltPath cfg.κ χ a b x0).length + 1900)
@@ -941,50 +949,51 @@ private structure DS9ColoringSpecs (w : ℕ) (p : Program) (idx : String → ℕ
 private theorem ds9_placed_coloring {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : DS9Placed p idx) (isPriv : ℕ → Bool)
     (B : DS9BaseSpecs w p idx)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    DS9ColoringSpecs w p idx isPriv memSize kMin := by
-  let dp := rdictProcsOfIdx idx memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    DS9ColoringSpecs w p idx isPriv memSize kMin colorBound keyBound := by
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
   have hdp : dp.Distinct := hP.rdictDistinct
   have hnoO : ∀ nm ∈ ds9NoDictNames, p.NoOracle (rdictOracle w dp isPriv) (idx nm) :=
-    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin hnm
-  have hEdge := hP.det_both "colEdgeOfColor" _ (by simp [ds9DetMod]; rfl) memSize kMin
+    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin colorBound keyBound hnm
+  have hEdge := hP.det_both "colEdgeOfColor" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColEdgeOfColor := colEdgeOfColor_omeets (w := w) hdp (by omega) hEdge.1 hEdge.2 isPriv
-  have hUnc := hP.det_both "colUncolorEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hUnc := hP.det_both "colUncolorEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColUncolor := colUncolorEdge_omeets (w := w) hdp (by omega) hUnc.1 hUnc.2 isPriv
     (B.unlink.toOracle (hnoO "ds9DllUnlink" (by decide)))
     (B.prep.toOracle (hnoO "ds9DllPrepend" (by decide)))
     (B.ccDec.toOracle (hnoO "colorCountDec" (by decide)))
     (B.vIns.toOracle (hnoO "vsetsInsert" (by decide)))
-  have hCol := hP.det_both "colColorEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hCol := hP.det_both "colColorEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColColor := colColorEdge_omeets (w := w) hdp (by omega) hCol.1 hCol.2 isPriv
     (B.unlink.toOracle (hnoO "ds9DllUnlink" (by decide)))
     (B.prep.toOracle (hnoO "ds9DllPrepend" (by decide)))
     (B.ccInc.toOracle (hnoO "colorCountInc" (by decide)))
     (B.vDel.toOracle (hnoO "vsetsDelete" (by decide)))
-  have hSet := hP.det_both "colSet" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hSet := hP.det_both "colSet" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColSet := colSet_omeets (w := w) (dp := dp) (by omega) hSet.1 hSet.2 isPriv
     (B.colGet.toOracle (hnoO "colGet" (by decide))) hColUncolor hColColor
-  have hInitD := hP.det_both "colInitDict" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hInitD := hP.det_both "colInitDict" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColInitDict := colInitDict_omeets (w := w) hdp (by omega) hInitD.1 hInitD.2 isPriv
-  have hInit := hP.det_both "colInit" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hInit := hP.det_both "colInit" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColInit := colInit_omeets (w := w) (dp := dp) (by omega) hInit.1 hInit.2 isPriv
     (B.colInitEdges.toOracle (hnoO "colInitEdges" (by decide)))
     (B.colInitColors.toOracle (hnoO "colInitColors" (by decide)))
     hColInitDict
     (B.colInitVSet.toOracle (hnoO "colInitVSet" (by decide)))
-  have hClear := hP.det_both "colClear" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hClear := hP.det_both "colClear" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hColClear := colClear_omeets (w := w) hdp (by omega) hClear.1 hClear.2 isPriv
     (B.vClear.toOracle (hnoO "vsetsClear" (by decide)))
     (B.ccClear.toOracle (hnoO "colorCountClear" (by decide)))
     (B.zero.toOracle (hnoO "ds9ArrZero" (by decide)))
     (B.colClearDeg.toOracle (hnoO "colClearDeg" (by decide)))
-  have hTrav := hP.det_both "altPathTraverse" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hTrav := hP.det_both "altPathTraverse" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltTrav := altPathTraverse_omeets (w := w) (dp := dp) (by omega) hTrav.1 hTrav.2 isPriv
     hColEdgeOfColor (B.colOtherEnd.toOracle (hnoO "colOtherEnd" (by decide)))
-  have hBuf := hP.det_both "altPathFlipBuf" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hBuf := hP.det_both "altPathFlipBuf" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltFlipBuf := altPathFlipBuf_omeets (w := w) (dp := dp) (by omega) hBuf.1 hBuf.2 isPriv
     (B.colGet.toOracle (hnoO "colGet" (by decide))) hColSet
-  have hFlip := hP.det_both "altPathFlip" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hFlip := hP.det_both "altPathFlip" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltFlip := altPathFlip_omeets (w := w) (dp := dp) (by omega) hFlip.1 hFlip.2 isPriv
     hColEdgeOfColor (B.colOtherEnd.toOracle (hnoO "colOtherEnd" (by decide))) hColSet
   exact {
@@ -998,74 +1007,76 @@ private theorem ds9_placed_coloring {w : ℕ} {p : Program} {idx : String → �
   }
 
 private structure DS9UCompSpecs (w : ℕ) (p : Program) (idx : String → ℕ)
-    (isPriv : ℕ → Bool) (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
-  uColSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uColSet")
+    (isPriv : ℕ → Bool) (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
+  uColSet : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uColSet")
     ((uColSetSpec w).withCost fun _ _ => 2500)
-  uFindComponent : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uFindComponent")
+  uFindComponent : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uFindComponent")
     ((uFindComponentSpec w).withCost fun _ _ => 55)
-  altPathFlipBufU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipBufU")
+  altPathFlipBufU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipBufU")
     ((altPathFlipBufUSpec w).withCost fun x _ => 5200 * x.2.2.2.2.2.2.2.1.length + 180)
-  altPathFlipU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathFlipU")
+  altPathFlipU : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathFlipU")
     ((altPathFlipUSpec w).withCost fun x _ =>
       let (cCfg, _, G, χ, _, _, x0, a, b, _, _) := x
       5200 * (G.maxAltPath cCfg.κ χ a b x0).length + 2750)
-  uInsertEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uInsertEdge")
+  uInsertEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uInsertEdge")
     ((uInsertEdgeSpec w).withCost fun _ _ => 860)
-  uInsertFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uInsertFan")
+  uInsertFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uInsertFan")
     ((uInsertFanSpec w).withCost fun _ _ => 1650)
-  uDeleteById : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteById")
+  uDeleteById : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteById")
     ((uDeleteByIdSpec w).withCost fun _ _ => 1350)
-  uDeleteEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteEdge")
+  uDeleteEdge : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteEdge")
     ((uDeleteEdgeSpec w).withCost fun _ _ => 1520)
-  uDeleteFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uDeleteFan")
+  uDeleteFan : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uDeleteFan")
     ((uDeleteFanSpec w).withCost fun _ _ => 1570)
-  uClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uClear")
+  uClear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uClear")
     ((uClearSpec w).withCost fun x _ => 990 * x.2.1.m + 30 * x.2.1.κ + 710)
-  ds9Init : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "ds9Init")
+  ds9Init : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "ds9Init")
     ((ds9InitSpec w).withCost fun x _ => 2750 * x.1.m + 190 * x.1.κ + 900)
-  ds9Clear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "ds9Clear")
+  ds9Clear : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "ds9Clear")
     ((ds9ClearSpec w).withCost fun x _ => 1860 * x.1.m + 130 * x.1.κ + 1630)
 
 private theorem ds9_placed_ucomp {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : DS9Placed p idx) (isPriv : ℕ → Bool)
     (B : DS9BaseSpecs w p idx)
     (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
-    (C : DS9ColoringSpecs w p idx isPriv memSize kMin) :
-    DS9UCompSpecs w p idx isPriv memSize kMin := by
-  let dp := rdictProcsOfIdx idx memSize kMin
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none)
+    (C : DS9ColoringSpecs w p idx isPriv memSize kMin colorBound keyBound) :
+    DS9UCompSpecs w p idx isPriv memSize kMin colorBound keyBound := by
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
   have hdp : dp.Distinct := hP.rdictDistinct
   have hnoO : ∀ nm ∈ ds9NoDictNames, p.NoOracle (rdictOracle w dp isPriv) (idx nm) :=
-    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin hnm
+    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin colorBound keyBound hnm
   have hLookup10 := rdictLookup_omeets_cost10 (w := w) hdp (p := p) isPriv
-  have hSyncOne := hP.det_both "uSyncCbarOne" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hSyncOne := hP.det_both "uSyncCbarOne" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUSyncOne := uSyncCbarOne_omeets (w := w) (dp := dp) hSyncOne.1 hSyncOne.2 isPriv
     hLookup10 (B.vIns.toOracle (hnoO "vsetsInsert" (by decide)))
-  have hSync := hP.det_both "uSyncCbar" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hSync := hP.det_both "uSyncCbar" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUSync := uSyncCbar_omeets (w := w) (dp := dp) hSync.1 hSync.2 isPriv
     hUSyncOne (B.vDel.toOracle (hnoO "vsetsDelete" (by decide)))
-  have hUCS := hP.det_both "uColSet" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hUCS := hP.det_both "uColSet" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUColSet := uColSet_omeets (w := w) (dp := dp) hUCS.1 hUCS.2 isPriv
     (B.colFirstEnd.toOracle (hnoO "colFirstEnd" (by decide)))
     (B.colOtherEnd.toOracle (hnoO "colOtherEnd" (by decide)))
     C.colSet hUSync
-  have hUF := hP.det_both "uFindComponent" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hUF := hP.det_both "uFindComponent" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUFind := uFindComponent_omeets (w := w) (dp := dp) hUF.1 hUF.2 isPriv hLookup10
-  have hLoops := hP.det_both "altPathFlipBufULoops" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hLoops := hP.det_both "altPathFlipBufULoops" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltFlipBufULoops := altPathFlipBufULoops_omeets (w := w) (dp := dp) (by omega)
     hLoops.1 hLoops.2 isPriv hUColSet
-  have hBufU := hP.det_both "altPathFlipBufU" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hBufU := hP.det_both "altPathFlipBufU" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltFlipBufU := altPathFlipBufU_omeets (w := w) (dp := dp) hBufU.1 hBufU.2 isPriv
     (B.colGet.toOracle (hnoO "colGet" (by decide))) hAltFlipBufULoops
-  have hFlipU := hP.det_both "altPathFlipU" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hFlipU := hP.det_both "altPathFlipU" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hAltFlipU := altPathFlipU_omeets (w := w) (dp := dp) (by omega) hFlipU.1 hFlipU.2 isPriv
     C.colEdgeOfColor (B.colOtherEnd.toOracle (hnoO "colOtherEnd" (by decide))) hUColSet
-  have hIEC := hP.det_both "uInsertEdgeCommit" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hIEC := hP.det_both "uInsertEdgeCommit" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUInsEdgeCommit := uInsertEdgeCommit_omeets (w := w) hdp (by omega) hIEC.1 hIEC.2 isPriv
     (B.uAllocId.toOracle (hnoO "uAllocIdRaw" (by decide)))
     (B.uWriteRec.toOracle (hnoO "uWriteCompRec" (by decide)))
     (B.prep.toOracle (hnoO "ds9DllPrepend" (by decide)))
     (B.vDel.toOracle (hnoO "vsetsDelete" (by decide)))
-  have hIE := hP.det_both "uInsertEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hIE := hP.det_both "uInsertEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUInsEdge := uInsertEdge_omeets (w := w) hdp hIE.1 hIE.2 isPriv
     (B.colCheckEnds.toOracle (hnoO "colCheckEnds" (by decide)))
     (B.colGet.toOracle (hnoO "colGet" (by decide)))
@@ -1073,13 +1084,13 @@ private theorem ds9_placed_ucomp {w : ℕ} {p : Program} {idx : String → ℕ}
     (B.uReadOwner.toOracle (hnoO "uReadOwner" (by decide)))
     (B.uSlotEdge.toOracle (hnoO "uSlotMatchEdge" (by decide)))
     hUInsEdgeCommit
-  have hIFC := hP.det_both "uInsertFanCommit" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hIFC := hP.det_both "uInsertFanCommit" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUInsFanCommit := uInsertFanCommit_omeets (w := w) hdp (by omega) hIFC.1 hIFC.2 isPriv
     (B.uAllocId.toOracle (hnoO "uAllocIdRaw" (by decide)))
     (B.uWriteRec.toOracle (hnoO "uWriteCompRec" (by decide)))
     (B.idxIns.toOracle (hnoO "idxSetInsert" (by decide)))
     (B.vDel.toOracle (hnoO "vsetsDelete" (by decide)))
-  have hIF := hP.det_both "uInsertFan" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hIF := hP.det_both "uInsertFan" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUInsFan := uInsertFan_omeets (w := w) hdp hIF.1 hIF.2 isPriv
     (B.colCheckEnds.toOracle (hnoO "colCheckEnds" (by decide)))
     (B.colGet.toOracle (hnoO "colGet" (by decide)))
@@ -1087,32 +1098,32 @@ private theorem ds9_placed_ucomp {w : ℕ} {p : Program} {idx : String → ℕ}
     (B.uReadOwner.toOracle (hnoO "uReadOwner" (by decide)))
     (B.uSlotFan.toOracle (hnoO "uSlotMatchFan" (by decide)))
     hUInsFanCommit
-  have hDelId := hP.det_both "uDeleteById" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hDelId := hP.det_both "uDeleteById" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUDelById := uDeleteById_omeets (w := w) hdp (by omega) hDelId.1 hDelId.2 isPriv
     (B.uWriteRec.toOracle (hnoO "uWriteCompRec" (by decide)))
     (B.uPushFree.toOracle (hnoO "uPushFreeId" (by decide)))
     (B.unlink.toOracle (hnoO "ds9DllUnlink" (by decide)))
     (B.idxDel.toOracle (hnoO "idxSetDelete" (by decide)))
     (B.uRestoreOne.toOracle (hnoO "uRestoreCbarOne" (by decide)))
-  have hDelE := hP.det_both "uDeleteEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hDelE := hP.det_both "uDeleteEdge" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUDelEdge := uDeleteEdge_omeets (w := w) (dp := dp) hDelE.1 hDelE.2 isPriv
     (B.uReadOwner.toOracle (hnoO "uReadOwner" (by decide)))
     (B.uSlotEdge.toOracle (hnoO "uSlotMatchEdge" (by decide)))
     hUDelById
-  have hDelF := hP.det_both "uDeleteFan" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hDelF := hP.det_both "uDeleteFan" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUDelFan := uDeleteFan_omeets (w := w) (dp := dp) hDelF.1 hDelF.2 isPriv
     (B.uReadOwner.toOracle (hnoO "uReadOwner" (by decide)))
     (B.uSlotFan.toOracle (hnoO "uSlotMatchFan" (by decide)))
     hUDelById
-  have hUClr := hP.det_both "uClear" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hUClr := hP.det_both "uClear" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hUClear := uClear_omeets (w := w) hdp (by omega) hUClr.1 hUClr.2 isPriv
     (B.vClear.toOracle (hnoO "vsetsClear" (by decide)))
     (B.idxClear.toOracle (hnoO "idxSetClear" (by decide)))
     (B.zero.toOracle (hnoO "ds9ArrZero" (by decide)))
-  have hDInit := hP.det_both "ds9Init" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hDInit := hP.det_both "ds9Init" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hDS9Init := ds9Init_omeets (w := w) (dp := dp) hDInit.1 hDInit.2 isPriv
     C.colInit (B.uInit.toOracle (hnoO "uInit" (by decide)))
-  have hDClear := hP.det_both "ds9Clear" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hDClear := hP.det_both "ds9Clear" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hDS9Clear := ds9Clear_omeets (w := w) (dp := dp) hDClear.1 hDClear.2 isPriv
     hUClear C.colClear
   exact {
@@ -1132,32 +1143,33 @@ private theorem ds9_placed_ucomp {w : ℕ} {p : Program} {idx : String → ℕ}
 
 /-- Master specification theorem: whenever `ds9CoreMods` is placed into `p` with distinct
 dictionary entry points disjoint from `ds9CoreMods`, every Section 9 procedure satisfies its
-exact specification under `rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv` for every
+exact specification under `rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv` for every
 `isPriv`, `memSize`, and `kMin`. -/
 theorem ds9_placed_specs {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : DS9Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    DS9Specs w p idx isPriv memSize kMin := by
-  let dp := rdictProcsOfIdx idx memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    DS9Specs w p idx isPriv memSize kMin colorBound keyBound := by
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
   have hdp : dp.Distinct := hP.rdictDistinct
   have hnoO : ∀ nm ∈ ds9NoDictNames, p.NoOracle (rdictOracle w dp isPriv) (idx nm) :=
-    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin hnm
+    fun nm hnm => hP.noOracle_of_noDict isPriv memSize kMin colorBound keyBound hnm
   have B := ds9_placed_base hw hP
-  have C := ds9_placed_coloring hw hP isPriv B memSize kMin
-  have U := ds9_placed_ucomp hw hP isPriv B memSize kMin C
-  have hScan := hP.det_both "uMultiScanLow" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have C := ds9_placed_coloring hw hP isPriv B memSize kMin colorBound keyBound
+  have U := ds9_placed_ucomp hw hP isPriv B memSize kMin colorBound keyBound C
+  have hScan := hP.det_both "uMultiScanLow" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hScanLow := uMultiScanLow_omeets (w := w) hdp (by omega) hScan.1 hScan.2 isPriv
-  have hMulti := hP.det_both "uMultiMissingColors" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hMulti := hP.det_both "uMultiMissingColors" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hMultiMiss := uMultiMissingColors_omeets (w := w) (dp := dp) hMulti.1 hMulti.2 isPriv
     (B.colDeg.toOracle (hnoO "colDeg" (by decide)))
     (B.colDictH.toOracle (hnoO "colDictH" (by decide)))
     (B.uCopyCbar.toOracle (hnoO "uCopyFirstCbar" (by decide)))
     hScanLow
-  have hParL := hP.det_both "parLookup" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hParL := hP.det_both "parLookup" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hParLookup := parLookup_omeets (w := w) hdp (by omega) hParL.1 hParL.2 isPriv
-  have hParI := hP.det_both "parInsert" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hParI := hP.det_both "parInsert" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hParInsert := parInsert_omeets (w := w) hdp (by omega) hParI.1 hParI.2 isPriv
-  have hParD := hP.det_both "parDelete" _ (by simp [ds9DetMod]; rfl) memSize kMin
+  have hParD := hP.det_both "parDelete" _ (by simp [ds9DetMod]; rfl) memSize kMin colorBound keyBound
   have hParDelete := parDelete_omeets (w := w) hdp (by omega) hParD.1 hParD.2 isPriv
   have hOfSample : (rdictOracle w dp isPriv).call (idx "uSampleFan") = none :=
     rdictOracle_call_of_not_isHash (hP.notHash "uSampleFan" (by
@@ -1214,11 +1226,12 @@ theorem ds9_placed_specs {w : ℕ} {p : Program} {idx : String → ℕ}
   }
 
 /-- Non-vacuous concrete instantiation: the standalone linked program `ds9Prog` satisfies
-`DS9Specs w ds9Prog ds9Idx isPriv memSize kMin` for every word size `w` with `16 < 2 ^ w`,
+`DS9Specs w ds9Prog ds9Idx isPriv memSize kMin colorBound keyBound` for every word size `w` with `16 < 2 ^ w`,
 every private region `isPriv : ℕ → Bool`, and any dictionary parameters `memSize`, `kMin`. -/
 theorem ds9Prog_specs {w : ℕ} (hw : 16 < 2 ^ w) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    DS9Specs w ds9Prog ds9Idx isPriv memSize kMin :=
-  ds9_placed_specs hw ds9Prog_placed isPriv memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    DS9Specs w ds9Prog ds9Idx isPriv memSize kMin colorBound keyBound :=
+  ds9_placed_specs hw ds9Prog_placed isPriv memSize kMin colorBound keyBound
 
 end Vizing.DS9

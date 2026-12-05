@@ -486,14 +486,16 @@ theorem sec8Prog_placed : Sec8Placed sec8Prog sec8Idx := by
 
 private theorem Sec8Placed.sec8_both {p : Program} {idx : String → ℕ} (hP : Sec8Placed p idx)
     (nm : String) (b : Body String) (hmem : (nm, b) ∈ sec8Mod.procs)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    (rdictProcsOfIdx idx memSize kMin).isHash (idx nm) = false ∧ p.procs[idx nm]? = some (b idx) :=
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx nm) = false ∧ p.procs[idx nm]? = some (b idx) :=
   ⟨hP.notHashSec8 nm (List.mem_map.mpr ⟨(nm, b), hmem, rfl⟩), hP.sec8 nm b hmem⟩
 
 private theorem Sec8Placed.notHash_ds9Core {p : Program} {idx : String → ℕ} (hP : Sec8Placed p idx)
     (nm : String) (hmem : nm ∈ linkNames ds9CoreMods)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    (rdictProcsOfIdx idx memSize kMin).isHash (idx nm) = false :=
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx nm) = false :=
   hP.ds9.notHash nm hmem
 
 /-- Helper: `NoOracle` for a leaf procedure (`∀ g, ¬ body.DirectCalls g`). -/
@@ -505,59 +507,61 @@ private theorem noOracle_leaf {σ : Type} {O : Oracle σ} {p : Program} {f : ℕ
 /-- Bundle of placed Section 8 leaf/helper specifications (scratch, `Φ` operations, `uFanGet`,
 `altPathEnd`, `nextPow2Mask`, `uInsertFanCommit`, and DS9 `NoOracle` lifts). -/
 private structure Sec8HelperSpecs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
     Prop where
-  ds9 : DS9Specs w p idx isPriv memSize kMin
-  uInsertFanCommit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uInsertFanCommit")
+  ds9 : DS9Specs w p idx isPriv memSize kMin colorBound keyBound
+  uInsertFanCommit : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uInsertFanCommit")
     ((uInsertFanCommitSpec w).withCost fun _ _ => 880)
-  colOtherEndO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colOtherEnd")
+  colOtherEndO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colOtherEnd")
     (((colOtherEndSpec w).withCost fun _ _ => 55).toOSpec DictState)
-  colLeastO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colLeast")
+  colLeastO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colLeast")
     (((colLeastSpec w).withCost fun x _ => 55 * x.2.2.2.2.length + 75).toOSpec DictState)
-  uReadCompO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uReadComp")
+  uReadCompO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uReadComp")
     (((uReadCompSpec w).withCost fun _ _ => 95).toOSpec DictState)
-  uFanCountO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uFanCount")
+  uFanCountO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uFanCount")
     (((uFanCountSpec w).withCost fun _ _ => 30).toOSpec DictState)
-  nextPow2MaskO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "nextPow2Mask")
+  nextPow2MaskO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "nextPow2Mask")
     (((nextPow2MaskSpec w).withCost fun k _ => 13 * Nat.clog 2 k + 16).toOSpec DictState)
-  uFanGetListO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "uFanGet")
+  uFanGetListO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "uFanGet")
     (((uFanGetListSpec w).withCost fun _ _ => 35).toOSpec DictState)
-  phiSizeO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiSize")
+  phiSizeO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiSize")
     (((phiSizeSpec w).withCost fun _ _ => 25).toOSpec DictState)
-  phiGetFirstO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiGetFirst")
+  phiGetFirstO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiGetFirst")
     (((phiGetFirstSpec w).withCost fun _ _ => 30).toOSpec DictState)
-  phiInsertO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiInsert")
+  phiInsertO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiInsert")
     (((phiInsertSpec w).withCost fun _ _ => 110).toOSpec DictState)
-  phiRemoveO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiRemove")
+  phiRemoveO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiRemove")
     (((phiRemoveSpec w).withCost fun _ _ => 150).toOSpec DictState)
-  phiCheckTouchedO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiCheckTouched")
+  phiCheckTouchedO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiCheckTouched")
     (((phiCheckTouchedSpec w).withCost fun _ _ => 80).toOSpec DictState)
-  phiLookupVertO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "phiLookupVert")
+  phiLookupVertO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "phiLookupVert")
     (((phiLookupVertSpec w).withCost fun _ _ => 20).toOSpec DictState)
   phiRemovePriv : MeetsPriv w p (idx "phiRemove")
     ((phiRemoveSpec w).withCost fun _ _ => 150)
   phiLookupVertPriv : MeetsPriv w p (idx "phiLookupVert")
     ((phiLookupVertSpec w).withCost fun _ _ => 20)
-  sec8ScratchInitO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "sec8ScratchInit")
+  sec8ScratchInitO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "sec8ScratchInit")
     (((sec8ScratchInitSpec w).withCost fun _ _ => 160).toOSpec DictState)
-  sec8ScratchClearO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "sec8ScratchClear")
+  sec8ScratchClearO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "sec8ScratchClear")
     (((sec8ScratchClearSpec w).withCost fun x _ => 60 * x.2.1 + 650).toOSpec DictState)
-  altPathEndO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "altPathEnd")
+  altPathEndO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "altPathEnd")
     ((altPathEndSpec w).withCost fun x _ =>
       let (cfg, G, χ, x0, a, b) := x
       135 * (G.maxAltPath cfg.κ χ a b x0).length + 140)
-  activateRemoveZO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "activateRemoveZ")
+  activateRemoveZO : OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "activateRemoveZ")
     (((activateRemoveZSpec w).withCost fun _ _ => 360).toOSpec DictState)
 
 private theorem sec8_placed_helpers {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8HelperSpecs w p idx isPriv memSize kMin := by
-  let dp := rdictProcsOfIdx idx memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8HelperSpecs w p idx isPriv memSize kMin colorBound keyBound := by
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
   let O := rdictOracle w dp isPriv
-  have hD := ds9_placed_specs hw hP.ds9 isPriv memSize kMin
+  have hD := ds9_placed_specs hw hP.ds9 isPriv memSize kMin colorBound keyBound
   have hcall_ds9 : ∀ nm, nm ∈ linkNames ds9CoreMods → O.call (idx nm) = none :=
-    fun nm hnm => rdictOracle_call_of_not_isHash (hP.notHash_ds9Core nm hnm memSize kMin)
+    fun nm hnm => rdictOracle_call_of_not_isHash (hP.notHash_ds9Core nm hnm memSize kMin colorBound keyBound)
   have hcall_s8 : ∀ nm, nm ∈ sec8Mod.names → O.call (idx nm) = none :=
     fun nm hnm => rdictOracle_call_of_not_isHash (hP.notHashSec8 nm hnm)
   -- Leaf `NoOracle` facts for `idxSet*`, `colOtherEnd`, `uReadComp`, `uAllocIdRaw`, `uWriteCompRec`,
@@ -634,7 +638,7 @@ private theorem sec8_placed_helpers {w : ℕ} {p : Program} {idx : String → �
   have hUAlloc := uAllocIdRaw_meetsPriv (w := w) (by omega) (hP.ds9.det "uAllocIdRaw" _ (by simp [ds9DetMod]; rfl))
   have hUWrite := uWriteCompRec_meetsPriv (w := w) (by omega) (hP.ds9.det "uWriteCompRec" _ (by simp [ds9DetMod]; rfl))
   have hUInsCommit := uInsertFanCommit_omeets (w := w) (dp := dp) hP.ds9.rdictDistinct (by omega)
-    (hP.notHash_ds9Core "uInsertFanCommit" (by decide) memSize kMin)
+    (hP.notHash_ds9Core "uInsertFanCommit" (by decide) memSize kMin colorBound keyBound)
     (hP.ds9.det "uInsertFanCommit" _ (by simp [ds9DetMod]; rfl)) isPriv
     (hUAlloc.toOracle hno_uAlloc) (hUWrite.toOracle hno_uWrite)
     (hIdxIns.toOracle hno_idxIns) (hVDel.toOracle hno_vDel)
@@ -696,7 +700,7 @@ private theorem sec8_placed_helpers {w : ℕ} {p : Program} {idx : String → �
         · exact hno_idxClear
         · exact hno_zero
         · exact hno_zero)
-  have hAltEndB := hP.sec8_both "altPathEnd" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hAltEndB := hP.sec8_both "altPathEnd" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hAltEnd := altPathEnd_omeets (w := w) (dp := dp) hAltEndB.1 hAltEndB.2 isPriv
     hD.colEdgeOfColor (hD.colOtherEnd.toOracle hno_colOther)
   have hRemZ := activateRemoveZ_meetsPriv
@@ -740,41 +744,42 @@ private theorem sec8_placed_helpers {w : ℕ} {p : Program} {idx : String → �
 `memSize`, `kMin`. -/
 theorem sec8_placed_primeUFans_omeetsBinom {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool) (capMax : ℕ)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeetsBinom (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "primeUFans")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeetsBinom (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "primeUFans")
       (5360 * capMax + 7 * 1350 + 4760) primePEff
       (primeUFansPre w capMax) (primeUFansPost w)
       (fun d _ _ => primeTarget d.Δ d.U₀.card) (fun _ _ _ => 160) := by
-  let dp := rdictProcsOfIdx idx memSize kMin
-  have H := sec8_placed_helpers hw hP isPriv memSize kMin
-  have hTO := hP.sec8_both "primeTraverseOne" _ (by simp [sec8Mod]; rfl) memSize kMin
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
+  have H := sec8_placed_helpers hw hP isPriv memSize kMin colorBound keyBound
+  have hTO := hP.sec8_both "primeTraverseOne" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hTravOne := primeTraverseOne_omeets (dp := dp) hTO.1 hTO.2 isPriv H.ds9.altPathTraverse
-  have hTP := hP.sec8_both "primeTraversePaths" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hTP := hP.sec8_both "primeTraversePaths" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hTravPaths := primeTraversePaths_omeets (dp := dp) hTP.1 hTP.2 isPriv hTravOne
-  have hFO := hP.sec8_both "primeFlipOne" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hFO := hP.sec8_both "primeFlipOne" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hFlipOne := primeFlipOne_omeets (dp := dp) hFO.1 hFO.2 isPriv H.ds9.altPathFlipBufU
-  have hFP := hP.sec8_both "primeFlipPaths" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hFP := hP.sec8_both "primeFlipPaths" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hFlipPaths := primeFlipPaths_omeets (dp := dp) hFP.1 hFP.2 isPriv hFlipOne
-  have hDQ := hP.sec8_both "primeDeleteQuery" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hDQ := hP.sec8_both "primeDeleteQuery" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hDelQ := primeDeleteQuery_omeets (dp := dp) (cDel := 1350) hDQ.1 hDQ.2 isPriv
     H.ds9.uFindComponent H.ds9.uDeleteById
-  have hDE := hP.sec8_both "primeDeleteEnd" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hDE := hP.sec8_both "primeDeleteEnd" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hDelEnd := primeDeleteEnd_omeets (dp := dp) (cDel := 1350) hDE.1 hDE.2 isPriv hDelQ
-  have hCI := hP.sec8_both "primeCleanAndInsert" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hCI := hP.sec8_both "primeCleanAndInsert" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hCleanIns := primeCleanAndInsert_omeets (dp := dp) (cDel := 1350) hCI.1 hCI.2 isPriv
     H.ds9.uDeleteById hDelQ hDelEnd H.uInsertFanCommit H.phiInsertO
-  have hSC := hP.sec8_both "primeStepCore" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hSC := hP.sec8_both "primeStepCore" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hCore := primeStepCore_omeets (dp := dp) (cDel := 1350) hSC.1 hSC.2 isPriv
     hTravPaths H.phiCheckTouchedO hFlipPaths hCleanIns
-  have hSP := hP.sec8_both "primeStep" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hSP := hP.sec8_both "primeStep" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hStep := primeStepProg_omeets (dp := dp) (cDel := 1350) hSP.1 hSP.2 isPriv
     H.uReadCompO hCore
-  have hIS := hP.sec8_both "primeIterStep" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hIS := hP.sec8_both "primeIterStep" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hIter := primeIterStep_omeets (dp := dp) (cDel := 1350) hIS.1 hIS.2 isPriv
     H.uFanGetListO hStep
-  have hPF := hP.sec8_both "primeUFans" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hPF := hP.sec8_both "primeUFans" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   exact primeUFansProg_omeetsBinom (dp := dp) (cDel := 1350) (capMax := capMax)
-    hPF.1 (hP.notHash_ds9Core "randBelowMask" (by decide) memSize kMin)
+    hPF.1 (hP.notHash_ds9Core "randBelowMask" (by decide) memSize kMin colorBound keyBound)
     hPF.2 (hP.ds9.randLeaf "randBelowMask" _ (by simp [ds9RandLeafMod]; rfl))
     isPriv H.uFanCountO hIter
 
@@ -782,29 +787,30 @@ theorem sec8_placed_primeUFans_omeetsBinom {w : ℕ} {p : Program} {idx : String
 `cDel = 1350`, for every `isPriv : ℕ → Bool` and any dictionary parameters `memSize`, `kMin`. -/
 theorem sec8_placed_activateUFans_omeets {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "activateUFans")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "activateUFans")
       ((activateUFansSpec w).withCost fun x _ =>
         let (_, _, _, G, st₀, _, α, β) := x
         (2600 + 1350) *
           (2 * (G.colorCount st₀.coloring α + G.colorCount st₀.coloring β) +
             15 * st₀.primed.card) + 120) := by
-  let dp := rdictProcsOfIdx idx memSize kMin
-  have H := sec8_placed_helpers hw hP isPriv memSize kMin
-  have hDD := hP.sec8_both "activateDeleteDamaged" _ (by simp [sec8Mod]; rfl) memSize kMin
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
+  have H := sec8_placed_helpers hw hP isPriv memSize kMin colorBound keyBound
+  have hDD := hP.sec8_both "activateDeleteDamaged" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hDelDmg := activateDeleteDamaged_omeets (dp := dp) (cDel := 1350) hDD.1 hDD.2 isPriv
     H.ds9.uFindComponent H.phiLookupVertO H.uReadCompO H.phiRemoveO H.ds9.uDeleteById
-  have hAS := hP.sec8_both "activateStep" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hAS := hP.sec8_both "activateStep" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   have hActStep := activateStepProg_omeets (dp := dp) (cDel := 1350) hAS.1 hAS.2 isPriv
     H.uReadCompO H.phiRemoveO H.ds9.uDeleteById H.altPathEndO H.ds9.altPathFlipU
     H.ds9.uColSet hDelDmg H.activateRemoveZO
-  have hAU := hP.sec8_both "activateUFans" _ (by simp [sec8Mod]; rfl) memSize kMin
+  have hAU := hP.sec8_both "activateUFans" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   exact activateUFansProg_omeets (dp := dp) (cDel := 1350) hAU.1 hAU.2 isPriv
     H.phiSizeO H.phiGetFirstO hActStep
 
 /-- **Master placed theorem — Lemma 10.1 (`logn.tex:29-55`) for `colorUFans` (Algorithm 6,
 Section 8)**: whenever `Sec8Placed p idx` holds and `16 < 2 ^ w`, `idx "colorUFans"` satisfies
-`OMeetsTail` under `rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv` for every
+`OMeetsTail` under `rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv` for every
 `isPriv : ℕ → Bool` and any dictionary parameters `memSize`, `kMin`, with linear time bound
 `T₀ = colorUFansTimeConst 1350 * m = O(m)`, exponential tail
 `Pr[T ≥ (1 + δ) · T₀] ≤ exp(-δ · |U₀| / 100)`, `|U₀| ≤ 864 · |C|` newly colored edges, and both
@@ -817,18 +823,19 @@ tail of Lemma 10.1 stand unchanged. See `corrections/paper.md`, "Claim 8.2 and L
 "`Prime-U-Fans`", and "`Activate-U-Fans`, Lemmas 8.9 and 8.10". -/
 theorem sec8_placed_colorUFans_lemma_10_1_tail {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFans")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFans")
       (colorUFansSpec w)
       (fun d _ _ => ((colorUFansTimeConst 1350 * d.cCfg.m : ℕ) : ℝ))
       (fun d _ _ => (d.U₀.card : ℝ) / 100) := by
-  let dp := rdictProcsOfIdx idx memSize kMin
-  have H := sec8_placed_helpers hw hP isPriv memSize kMin
-  have hCU := hP.sec8_both "colorUFans" _ (by simp [sec8Mod]; rfl) memSize kMin
+  let dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound
+  have H := sec8_placed_helpers hw hP isPriv memSize kMin colorBound keyBound
+  have hCU := hP.sec8_both "colorUFans" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
   exact colorUFansProg_lemma_10_1_tail (dp := dp) (cDel := 1350) isPriv hCU.1 hCU.2
     H.sec8ScratchInitO H.sec8ScratchClearO H.uFanCountO H.nextPow2MaskO H.colLeastO
-    (fun capMax => sec8_placed_primeUFans_omeetsBinom hw hP isPriv capMax memSize kMin)
-    (sec8_placed_activateUFans_omeets hw hP isPriv memSize kMin)
+    (fun capMax => sec8_placed_primeUFans_omeetsBinom hw hP isPriv capMax memSize kMin colorBound keyBound)
+    (sec8_placed_activateUFans_omeets hw hP isPriv memSize kMin colorBound keyBound)
 
 /-- Placed unified `OMeetsTail` for `idx "colorUFansExtend"` (the `Extend-To` calling-convention
 adapter of `colorUFans`), covering both simple (`PaletteMode.simple`, `κ = Δ + 1`) and multigraph
@@ -836,40 +843,42 @@ adapter of `colorUFans`), covering both simple (`PaletteMode.simple`, `κ = Δ +
 parameters `memSize`, `kMin`. -/
 theorem sec8_placed_colorUFansExtend_tail {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFansExtend")
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFansExtend")
       (colorUFansExtendOSpec w)
       (fun (_, _, G, _, _, _, _) _ _ =>
         2 * ((colorUFansExtendConstUf 1350 : ℝ) * (G.edges.card : ℝ)))
       (fun (_, _, _, _, U, _, _) _ _ => (U.card : ℝ) / 100) := by
-  have hCE := hP.sec8_both "colorUFansExtend" _ (by simp [sec8Mod]; rfl) memSize kMin
-  exact colorUFansExtendAdapter_omeetsTail (dp := rdictProcsOfIdx idx memSize kMin) (cDel := 1350)
-    isPriv hCE.1 hCE.2 (sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin)
+  have hCE := hP.sec8_both "colorUFansExtend" _ (by simp [sec8Mod]; rfl) memSize kMin colorBound keyBound
+  exact colorUFansExtendAdapter_omeetsTail (dp := rdictProcsOfIdx idx memSize kMin colorBound keyBound) (cDel := 1350)
+    isPriv hCE.1 hCE.2 (sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin colorBound keyBound)
 
 /-- Complete bundle of placed Section 8 specifications (`Prime-U-Fans`, `Activate-U-Fans`,
 Lemma 10.1 for `Color-U-Fans`, and the unified `Extend-To` adapter `colorUFansExtend`) under
-`rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv` with concrete deletion cost `cDel = 1350`. -/
+`rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv` with concrete deletion cost `cDel = 1350`. -/
 structure Sec8Specs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
   primeUFans : ∀ capMax : ℕ,
-    OMeetsBinom (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "primeUFans")
+    OMeetsBinom (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "primeUFans")
       (5360 * capMax + 7 * 1350 + 4760) primePEff
       (primeUFansPre w capMax) (primeUFansPost w)
       (fun d _ _ => primeTarget d.Δ d.U₀.card) (fun _ _ _ => 160)
   activateUFans :
-    OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "activateUFans")
+    OMeets (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "activateUFans")
       ((activateUFansSpec w).withCost fun x _ =>
         let (_, _, _, G, st₀, _, α, β) := x
         (2600 + 1350) *
           (2 * (G.colorCount st₀.coloring α + G.colorCount st₀.coloring β) +
             15 * st₀.primed.card) + 120)
   colorUFans_lemma_10_1 :
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFans")
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFans")
       (colorUFansSpec w)
       (fun d _ _ => ((colorUFansTimeConst 1350 * d.cCfg.m : ℕ) : ℝ))
       (fun d _ _ => (d.U₀.card : ℝ) / 100)
   colorUFansExtend :
-    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin) isPriv) w p (idx "colorUFansExtend")
+    OMeetsTail (rdictOracle w (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv) w p (idx "colorUFansExtend")
       (colorUFansExtendOSpec w)
       (fun (_, _, G, _, _, _, _) _ _ =>
         2 * ((colorUFansExtendConstUf 1350 : ℝ) * (G.edges.card : ℝ)))
@@ -878,18 +887,20 @@ structure Sec8Specs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ
 /-- Master placed specification bundle for Section 8. -/
 theorem sec8_placed_specs {w : ℕ} {p : Program} {idx : String → ℕ}
     (hw : 16 < 2 ^ w) (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8Specs w p idx isPriv memSize kMin :=
-  ⟨fun capMax => sec8_placed_primeUFans_omeetsBinom hw hP isPriv capMax memSize kMin,
-   sec8_placed_activateUFans_omeets hw hP isPriv memSize kMin,
-   sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin,
-   sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin⟩
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8Specs w p idx isPriv memSize kMin colorBound keyBound :=
+  ⟨fun capMax => sec8_placed_primeUFans_omeetsBinom hw hP isPriv capMax memSize kMin colorBound keyBound,
+   sec8_placed_activateUFans_omeets hw hP isPriv memSize kMin colorBound keyBound,
+   sec8_placed_colorUFans_lemma_10_1_tail hw hP isPriv memSize kMin colorBound keyBound,
+   sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin colorBound keyBound⟩
 
 /-- Non-vacuous concrete instantiation of Section 8 (including Lemma 10.1) on the standalone
 natively non-recursive linked program `sec8Prog`. -/
 theorem sec8Prog_specs {w : ℕ} (hw : 16 < 2 ^ w) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8Specs w sec8Prog sec8Idx isPriv memSize kMin :=
-  sec8_placed_specs hw sec8Prog_placed isPriv memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8Specs w sec8Prog sec8Idx isPriv memSize kMin colorBound keyBound :=
+  sec8_placed_specs hw sec8Prog_placed isPriv memSize kMin colorBound keyBound
 
 end Vizing.Sec8Prog

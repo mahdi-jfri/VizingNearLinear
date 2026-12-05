@@ -669,6 +669,15 @@ theorem DictPreservesNonPar.preserves_dictColorsFit {mode : PaletteMode} {κ : �
     DictColorsFit mode κ ds' :=
   hfit.of_eq_colors h.eq_dictColors
 
+theorem DictPreservesNonPar.eq_dictKeys {ds ds' : DictState}
+    (h : DictPreservesNonPar ds ds') : ds' keyDictKeys = ds keyDictKeys :=
+  h keyDictKeys (by decide)
+
+theorem DictPreservesNonPar.preserves_dictKeysFit {mode : PaletteMode} {n : ℕ}
+    {ds ds' : DictState} (h : DictPreservesNonPar ds ds') (hfit : DictKeysFit mode n ds) :
+    DictKeysFit mode n ds' :=
+  hfit.of_eq_keys h.eq_dictKeys
+
 theorem coloringDS_of_preservesNonPar {w cH : ℕ} {cfg : ColoringCfg} {G : EdgeGraph ℕ ℕ}
     {χ : ℕ → Option ℕ} {ds ds' : DictState} (h : DictPreservesNonPar ds ds')
     (htag2 : cfg.mode = .simple → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds' k = none) :
@@ -685,7 +694,8 @@ theorem coloringDS_of_preservesNonPar {w cH : ℕ} {cfg : ColoringCfg} {G : Edge
       dictOpen := h.eq_dictHandle.trans hS.dictOpen
       dictCap := h.eq_dictCap.trans hS.dictCap
       tag2_empty := htag2
-      dictColorsFit := h.preserves_dictColorsFit hS.dictColorsFit }
+      dictColorsFit := h.preserves_dictColorsFit hS.dictColorsFit
+      dictKeysFit := h.preserves_dictKeysFit hS.dictKeysFit }
   have hintro := coloringDS_intro (w := w) (cH := cH) hG hS' hW
   simpa only [mul_assoc] using hintro
 
@@ -712,7 +722,8 @@ theorem uCompDS_of_preservesNonPar {w uH : ℕ} {cCfg : ColoringCfg} {uCfg : UCo
       dictOpen := h.eq_dictHandle.trans hI.dictOpen
       dictCap := h.eq_dictCap.trans hI.dictCap
       tag2_empty := htag2
-      dictColorsFit := h.preserves_dictColorsFit hI.dictColorsFit }
+      dictColorsFit := h.preserves_dictColorsFit hI.dictColorsFit
+      dictKeysFit := h.preserves_dictKeysFit hI.dictKeysFit }
   have hintro := uCompDS_intro (w := w) (uH := uH) (χ := χ) hI' hW
   simpa only [mul_assoc] using hintro
 
@@ -790,7 +801,7 @@ after insertion within the `K / 8` per-tag budget. -/
 def parInsertSpec (w : ℕ) : OSpec DictState (ℕ × ℕ × ℕ) where
   pre := fun (u, v, val) args ds => ⨆ (D : ℕ),
     ⌜args = [D, u, v, val] ∧ ds (3, 0) = some D ∧ 4 * min u v + 2 < 2 ^ w ∧
-      ColorInRange ds (max u v) ∧
+      ColorInRange ds (max u v) ∧ KeyInRange ds (4 * min u v + 2) ∧
       (∃ K, ds (3, 1) = some K ∧
         LiveTagCardLe (Function.update ds (keyPar u v) (some val)) 2 (K / 8))⌝
   post := fun (u, v, val) args ds r ds' => ⨆ (D : ℕ),
@@ -805,13 +816,14 @@ theorem parInsert_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
     OMeets (rdictOracle w dp isPriv) w p f ((parInsertSpec w).withCost fun _ _ => 35) := by
   have hO : (rdictOracle w dp isPriv).call f = none := rdictOracle_call_of_not_isHash hf
   have hInsert := rdictInsert_omeets (w := w) hdp (p := p) isPriv
-  sep_enter ⟨u, v, val⟩ with hopen hkey hcr hcap
+  sep_enter ⟨u, v, val⟩ with hopen hkey hcr hkr hcap
   sep_words
   sep_step
   · have hkp : keyPar u v = (4 * u + 2, v) := by
       simp [keyPar, Nat.min_eq_left (le_of_lt hcond), Nat.max_eq_right (le_of_lt hcond)]
     have h4u : 4 * u + 2 < 2 ^ w := by rw [Nat.min_eq_left (le_of_lt hcond)] at hkey; exact hkey
     have hcr' : ColorInRange ds v := by rwa [Nat.max_eq_right (le_of_lt hcond)] at hcr
+    have hkr' : KeyInRange ds (4 * u + 2) := by rwa [Nat.min_eq_left (le_of_lt hcond)] at hkr
     have hcap' : ∃ K, ds (3, 1) = some K ∧
         LiveTagCardLe (Function.update ds (4 * u + 2, v) (some val)) ((4 * u + 2) % 4) (K / 8) := by
       rw [show (4 * u + 2) % 4 = 2 by omega, ← hkp]; exact hcap
@@ -824,6 +836,7 @@ theorem parInsert_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
       simp [keyPar, Nat.min_eq_right hle, Nat.max_eq_left hle]
     have h4v : 4 * v + 2 < 2 ^ w := by rw [Nat.min_eq_right hle] at hkey; exact hkey
     have hcr' : ColorInRange ds u := by rwa [Nat.max_eq_left hle] at hcr
+    have hkr' : KeyInRange ds (4 * v + 2) := by rwa [Nat.min_eq_right hle] at hkr
     have hcap' : ∃ K, ds (3, 1) = some K ∧
         LiveTagCardLe (Function.update ds (4 * v + 2, u) (some val)) ((4 * v + 2) % 4) (K / 8) := by
       rw [show (4 * v + 2) % 4 = 2 by omega, ← hkp]; exact hcap

@@ -664,6 +664,7 @@ def appCOpenDictOSpec (extCfg : ExtendToCfg) (vCfg : VizingBatchExtendCfg)
       2 ≤ dp.kMin ∧
       dp.memSize = DictWrap.rdictMemSize ∧
       dp.colorBound = none ∧
+      dp.keyBound = none ∧
       w = Nat.log 2 (2 * m + max n m + 4) + 1 + cProg ∧
       appCTotalSpace extCfg vCfg dp.kMin n m + 2 < 2 ^ w ∧
       4096 < 2 ^ w ∧
@@ -702,7 +703,9 @@ theorem appCOpenDictProg_omeets {extCfg : ExtendToCfg} {vCfg : VizingBatchExtend
   have hlogO := hlog.toOracle (O := O) hno_log
   have hinitO : OMeets O w p dp.fInit (DS9.rdictInitSpec w dp isPriv) :=
     DS9.rdictInit_omeets isPriv
-  sep_enter ⟨n, m⟩ with hclosed hm1 hn2 hnm hKmin2 hmem hcb hw_eq htot h4096 hpriv
+  sep_enter ⟨n, m⟩ with hclosed hm1 hn2 hnm hKmin2 hmem hcb hkb hw_eq htot h4096 hpriv
+  have hFits : dp.KeyBoundFits (appCDictCap extCfg vCfg dp.kMin m) :=
+    DS9.keyBoundFits_of_none hkb
   have halg_lt : appCAlgSpace extCfg vCfg n m + 2 < 2 ^ w := by
     unfold appCTotalSpace at htot; omega
   have hdictMem_lt : appCDictMemSize extCfg vCfg dp.kMin m < 2 ^ w := by
@@ -782,7 +785,7 @@ theorem appCOpenDictProg_omeets {extCfg : ExtendToCfg} {vCfg : VizingBatchExtend
         unfold appCDictCap; omega
       sep_step from (appCAlgSpace extCfg vCfg n m, appCDictCap extCfg vCfg dp.kMin m, w / 2)
       sep_run
-      rw [hcb]
+      rw [hkb, hcb]
       exact dictCleanInv_of_dictOpenState _ _ _
     · sep_step
       have hcap_eq : 16 * m + appCDictCapConst extCfg vCfg =
@@ -790,7 +793,7 @@ theorem appCOpenDictProg_omeets {extCfg : ExtendToCfg} {vCfg : VizingBatchExtend
         unfold appCDictCap; omega
       sep_step from (appCAlgSpace extCfg vCfg n m, appCDictCap extCfg vCfg dp.kMin m, w / 2)
       sep_run
-      rw [hcb]
+      rw [hkb, hcb]
       exact dictCleanInv_of_dictOpenState _ _ _
   sep_step
   sep_step

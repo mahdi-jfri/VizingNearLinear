@@ -51,12 +51,13 @@ every private-address predicate `isPriv : ℕ → Bool`, and any dictionary para
 `kMin`. -/
 theorem sec8_placed_colorUFansProgMeetsTail {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    ColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin) isPriv w p
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    ColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin colorBound keyBound) isPriv w p
       (idx "colorUFansExtend") := by
   unfold ColorUFansProgMeetsTail
   by_cases hw : 16 < 2 ^ w
-  · have hbase := sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin
+  · have hbase := sec8_placed_colorUFansExtend_tail hw hP isPriv memSize kMin colorBound keyBound
     refine hbase.conseq (fun x args ds => ?_) (fun x args ds v ds' => ?_)
       (fun _ _ _ => le_rfl) (fun _ _ _ => le_rfl)
     · rcases x with ⟨cCfg, uCfg, G, χ, U, idMap, Δ⟩
@@ -93,7 +94,7 @@ theorem sec8_placed_colorUFansProgMeetsTail {w : ℕ} {p : Program} {idx : Strin
   · -- When `¬ (16 < 2 ^ w)`, `sec8ColorUFansProgCfg.wordBound cCfg.n cCfg.m < 2 ^ w` is vacuous
     have hmem : ("colorUFansExtend", fun idx => colorUFansExtendAdapter (idx "colorUFans")) ∈
         sec8Mod.procs := by simp [sec8Mod]
-    have hnotH : (rdictProcsOfIdx idx memSize kMin).isHash (idx "colorUFansExtend") = false :=
+    have hnotH : (rdictProcsOfIdx idx memSize kMin colorBound keyBound).isHash (idx "colorUFansExtend") = false :=
       hP.notHashSec8 "colorUFansExtend" (List.mem_map.mpr ⟨_, hmem, rfl⟩)
     have hproc : p.procs[idx "colorUFansExtend"]? =
         some (colorUFansExtendAdapter (idx "colorUFans")) :=
@@ -116,22 +117,25 @@ theorem sec8_placed_colorUFansProgMeetsTail {w : ℕ} {p : Program} {idx : Strin
 /-- Wrapper structure holding `Extend-To`'s `ColorUFansProgMeetsTail` hypothesis for a placed
 Section 8 module (keeps `whnf` `O(1)` when instantiated at concrete `sec8Prog` / `sec8Idx`). -/
 structure Sec8ExtendSpecs (w : ℕ) (p : Program) (idx : String → ℕ) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) : Prop where
-  colorUFans : ColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin)
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) : Prop where
+  colorUFans : ColorUFansProgMeetsTail sec8ColorUFansProgCfg (rdictProcsOfIdx idx memSize kMin colorBound keyBound)
     isPriv w p (idx "colorUFansExtend")
 
 /-- Placed wrapper bundle discharging `Extend-To`'s `ColorUFansProgMeetsTail`. -/
 theorem sec8_placed_extend_specs {w : ℕ} {p : Program} {idx : String → ℕ}
     (hP : Sec8Placed p idx) (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8ExtendSpecs w p idx isPriv memSize kMin :=
-  ⟨sec8_placed_colorUFansProgMeetsTail hP isPriv memSize kMin⟩
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8ExtendSpecs w p idx isPriv memSize kMin colorBound keyBound :=
+  ⟨sec8_placed_colorUFansProgMeetsTail hP isPriv memSize kMin colorBound keyBound⟩
 
 /-- Concrete non-vacuous discharge of `Extend-To`'s `ColorUFansProgMeetsTail` hypothesis on the
 standalone natively non-recursive program `sec8Prog`. -/
 theorem sec8Prog_extend_specs {w : ℕ} (isPriv : ℕ → Bool)
-    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2) :
-    Sec8ExtendSpecs w sec8Prog sec8Idx isPriv memSize kMin :=
-  sec8_placed_extend_specs sec8Prog_placed isPriv memSize kMin
+    (memSize : ℕ → ℕ := fun k => 703 * k + 716) (kMin : ℕ := 2)
+    (colorBound : Option ℕ := none) (keyBound : Option ℕ := none) :
+    Sec8ExtendSpecs w sec8Prog sec8Idx isPriv memSize kMin colorBound keyBound :=
+  sec8_placed_extend_specs sec8Prog_placed isPriv memSize kMin colorBound keyBound
 
 end Vizing.Sec8Prog

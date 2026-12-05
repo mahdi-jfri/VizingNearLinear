@@ -15,29 +15,38 @@ of Proposition 5.6 (`ds.tex`, Section 5.2):
 * `DictState := (ℕ × ℕ) → Option ℕ` — the abstract finite map matching `Vizing/Dict/Model.lean`.
 * Tag-`3` bookkeeping keys (`k1 % 4 = 3`) stored inside `DictState` while the dictionary is open:
   `(3, 0) ↦ some D` (handle), `(3, 1) ↦ some K` (capacity), `(3, 2) ↦ some bWord` (limb width),
-  and optionally `(3, 4) ↦ some κ` (`keyDictColors`, upper bound on the second key part `k2` of
-  inserted caller keys). Closed states have `ds (3, 0) = none`. Caller keys use tags `0` (`φ'`),
-  `1` (`ψ`), and `2` (multigraph parallel-edge lookup); tag `3` is never passed by a caller.
+  optionally `(3, 4) ↦ some κ` (`keyDictColors`, upper bound on the second key part `k2` of
+  inserted caller keys), and optionally `(3, 5) ↦ some B` (`keyDictKeys`, strict upper bound on
+  the first key part `k1` of inserted caller keys). Closed states have `ds (3, 0) = none`. Caller
+  keys use tags `0` (`φ'`), `1` (`ψ`), and `2` (multigraph parallel-edge lookup); tag `3` is never
+  passed by a caller.
 * `dictSeed b ds` — seeds `keyDictColors` with `b : Option ℕ` (`none` leaves `ds` unchanged by
   `rfl`, `some κ` sets `(3, 4) ↦ some κ`).
+* `dictSeedKeys b ds` — seeds `keyDictKeys` with `b : Option ℕ` (`none` leaves `ds` unchanged by
+  `rfl`, `some B` sets `(3, 5) ↦ some B`).
 * `ColorInRange ds k2` — `∀ κ, ds keyDictColors = some κ → k2 ≤ κ`.
+* `KeyInRange ds k1` — `∀ B, ds keyDictKeys = some B → k1 < B`.
 * `dictCleanState D K ds` — static shared-dictionary invariant (open at `(D, K)`, no live keys
-  of tags `0`–`2`, and `ds keyDictColors = none`, unfolding identically to `Vizing.dictCleanInv`).
+  of tags `0`–`2`, `ds keyDictColors = none`, and `ds keyDictKeys = none`, unfolding identically
+  to `Vizing.dictCleanInv`).
 * `LiveTagCardLe ds tag M` — at most `M` live keys of tag `tag`; bounding each of tags `0`, `1`,
   `2` by `K / 8` gives at most `3 * (K / 8) ≤ K / 2` live caller keys (`liveCallerCardLe_of_tags`).
 * `RDictProcs` — the five dictionary procedure indices (`rdictInit`, `rdictLookup`, `rdictInsert`,
   `rdictDelete`, `rdictClear`) together with `memSize : ℕ → ℕ` (`rdictMemSize`), `kMin : ℕ`
-  (`k_min` with `8 * C_dictFail ≤ k_min ^ 7`), and `colorBound : Option ℕ := none` (defaulting to
-  no bound, as in the hash-table implementation of `DictWrap`).
+  (`k_min` with `8 * C_dictFail ≤ k_min ^ 7`), `colorBound : Option ℕ := none`, and
+  `keyBound : Option ℕ := none` (both defaulting to no bound, as in the hash-table implementation
+  of `DictWrap`), plus `RDictProcs.KeyBoundFits dp K` (`∀ B, dp.keyBound = some B → B ≤ K`).
 * `RDictInitOk` and `rdictModel w dp isPriv` (`DictModel DictState`):
-  - `rdictInit(D, K, bWord)` is accepted only when closed (`ds (3, 0) = none`) and `RDictInitOk`
+  - `rdictInit(D, K, bWord)` is accepted only when closed (`ds (3, 0) = none`), `RDictInitOk`
     holds (`2 ≤ K`, `dp.kMin ≤ K`, `4096 < 2 ^ w`, `1 ≤ bWord`, `2 * bWord ≤ w ≤ 3 * bWord`,
-    `Nat.log 2 K / 2 ≤ bWord`, `[D, D + dp.memSize K)` inside `isPriv` and below `2 ^ w`),
-    opening the dictionary to `dictSeed dp.colorBound (dictOpenState D K bWord)`.
+    `Nat.log 2 K / 2 ≤ bWord`, `[D, D + dp.memSize K)` inside `isPriv` and below `2 ^ w`), and
+    `dp.KeyBoundFits K`, opening the dictionary to
+    `dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord))`.
   - `rdictLookup(D, k1, k2)` and `rdictDelete(D, k1, k2)` are accepted only with the open handle
     `ds (3, 0) = some D` and caller tags `k1 % 4 < 3` (with `v + 1 < 2 ^ w` for lookups).
   - `rdictInsert(D, k1, k2, v)` is accepted only with the open handle `ds (3, 0) = some D`,
-    capacity `ds (3, 1) = some K`, caller tag `k1 % 4 < 3`, `ColorInRange ds k2`, and
+    capacity `ds (3, 1) = some K`, caller tag `k1 % 4 < 3`, `ColorInRange ds k2`,
+    `KeyInRange ds k1`, and
     `LiveTagCardLe (Function.update ds (k1, k2) (some v)) (k1 % 4) (K / 8)`.
   - `rdictClear(D)` is accepted only with the open handle `ds (3, 0) = some D`, closing the
     dictionary back to `DictState.empty`.
@@ -66,6 +75,7 @@ def keyDictHandle : ℕ × ℕ := (3, 0)
 def keyDictCap    : ℕ × ℕ := (3, 1)
 def keyDictBWord  : ℕ × ℕ := (3, 2)
 def keyDictColors : ℕ × ℕ := (3, 4)
+def keyDictKeys   : ℕ × ℕ := (3, 5)
 
 /-- Seed a dictionary state with an optional upper bound on the second part of inserted keys.
 With `none` (the default hash-table mode), the state is unchanged by `rfl`. -/
@@ -73,10 +83,23 @@ def dictSeed : Option ℕ → DictState → DictState
   | none, ds => ds
   | some κ, ds => Function.update ds keyDictColors (some κ)
 
+/-- Seed a dictionary state with an optional strict upper bound on the first part of inserted keys.
+With `none` (the default hash-table mode), the state is unchanged by `rfl`. -/
+def dictSeedKeys : Option ℕ → DictState → DictState
+  | none, ds => ds
+  | some B, ds => Function.update ds keyDictKeys (some B)
+
+@[simp] theorem dictSeedKeys_none (ds : DictState) : dictSeedKeys none ds = ds := rfl
+
 /-- Upper-bound check on the second key part `k2` of an inserted caller key: whenever a bound `κ`
 is recorded at `keyDictColors`, `k2 ≤ κ`. -/
 def ColorInRange (ds : DictState) (k2 : ℕ) : Prop :=
   ∀ κ, ds keyDictColors = some κ → k2 ≤ κ
+
+/-- Strict upper-bound check on the first key part `k1` of an inserted caller key: whenever a bound
+`B` is recorded at `keyDictKeys`, `k1 < B`. -/
+def KeyInRange (ds : DictState) (k1 : ℕ) : Prop :=
+  ∀ B, ds keyDictKeys = some B → k1 < B
 
 /-- Open dictionary state immediately after `rdictInit(D, K, bWord)`: all caller keys (`tag < 3`)
 are `none`, and the tag-`3` bookkeeping keys hold `D`, `K`, and `bWord`. -/
@@ -103,6 +126,10 @@ def dictOpenState (D K bWord : ℕ) : DictState :=
     dictOpenState D K bWord keyDictColors = none := by
   simp [dictOpenState, keyDictHandle, keyDictCap, keyDictBWord, keyDictColors, DictState.empty]
 
+@[simp] theorem dictOpenState_keys (D K bWord : ℕ) :
+    dictOpenState D K bWord keyDictKeys = none := by
+  simp [dictOpenState, keyDictHandle, keyDictCap, keyDictBWord, keyDictKeys, DictState.empty]
+
 theorem dictOpenState_of_tag_lt_three (D K bWord : ℕ) {k : ℕ × ℕ} (hk : k.1 % 4 < 3) :
     dictOpenState D K bWord k = none := by
   have h0 : k ≠ (3, 0) := fun h => by subst h; omega
@@ -111,19 +138,20 @@ theorem dictOpenState_of_tag_lt_three (D K bWord : ℕ) {k : ℕ × ℕ} (hk : k
   simp [dictOpenState, keyDictHandle, keyDictCap, keyDictBWord, DictState.empty, h0, h1, h2]
 
 /-- Static shared-dictionary invariant: the single dictionary for the run is open at handle `D`
-with capacity `K`, no caller key of tag `0`, `1`, or `2` is live, and no color bound is active
-(`ds keyDictColors = none`). Unfolds identically to `Vizing.dictCleanInv` of
-`Vizing/Sec10Prog/ExtendToSpec.lean`. -/
+with capacity `K`, no caller key of tag `0`, `1`, or `2` is live, and neither a color bound nor a
+key bound is active (`ds keyDictColors = none` and `ds keyDictKeys = none`). Unfolds identically
+to `Vizing.dictCleanInv` of `Vizing/Sec10Prog/ExtendToSpec.lean`. -/
 def dictCleanState (D K : ℕ) (ds : DictState) : Prop :=
   ds (3, 0) = some D ∧ ds (3, 1) = some K ∧
   (∀ k : ℕ × ℕ, k.1 % 4 < 3 → ds k = none) ∧
-  ds keyDictColors = none
+  ds keyDictColors = none ∧
+  ds keyDictKeys = none
 
 theorem dictCleanState_of_dictOpenState (D K bWord : ℕ) :
     dictCleanState D K (dictOpenState D K bWord) :=
   ⟨dictOpenState_handle D K bWord, dictOpenState_cap D K bWord,
    fun _ hk => dictOpenState_of_tag_lt_three D K bWord hk,
-   dictOpenState_colors D K bWord⟩
+   dictOpenState_colors D K bWord, dictOpenState_keys D K bWord⟩
 
 theorem dictCleanState.open_eq {D K : ℕ} {ds : DictState} (h : dictCleanState D K ds) :
     ds (3, 0) = some D := h.1
@@ -135,7 +163,10 @@ theorem dictCleanState.caller_empty {D K : ℕ} {ds : DictState} (h : dictCleanS
     ∀ k : ℕ × ℕ, k.1 % 4 < 3 → ds k = none := h.2.2.1
 
 theorem dictCleanState.colors_none {D K : ℕ} {ds : DictState} (h : dictCleanState D K ds) :
-    ds keyDictColors = none := h.2.2.2
+    ds keyDictColors = none := h.2.2.2.1
+
+theorem dictCleanState.keys_none {D K : ℕ} {ds : DictState} (h : dictCleanState D K ds) :
+    ds keyDictKeys = none := h.2.2.2.2
 
 theorem dictCleanState.tag0_empty {D K : ℕ} {ds : DictState} (h : dictCleanState D K ds) :
     ∀ k : ℕ × ℕ, k.1 % 4 = 0 → ds k = none :=
@@ -154,9 +185,10 @@ theorem dictCleanState_of_tags {D K : ℕ} {ds : DictState}
     (h0 : ∀ k : ℕ × ℕ, k.1 % 4 = 0 → ds k = none)
     (h1 : ∀ k : ℕ × ℕ, k.1 % 4 = 1 → ds k = none)
     (h2 : ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none)
-    (hcol : ds keyDictColors = none) :
+    (hcol : ds keyDictColors = none)
+    (hkeys : ds keyDictKeys = none) :
     dictCleanState D K ds := by
-  refine ⟨hopen, hcap, fun k hk => ?_, hcol⟩
+  refine ⟨hopen, hcap, fun k hk => ?_, hcol, hkeys⟩
   interval_cases hm : k.1 % 4
   · exact h0 k hm
   · exact h1 k hm
@@ -291,8 +323,14 @@ structure RDictProcs where
   memSize : ℕ → ℕ := fun k => 703 * k + 716
   kMin : ℕ := 2
   colorBound : Option ℕ := none
+  keyBound : Option ℕ := none
 
 namespace RDictProcs
+
+/-- Compatibility of the optional key bound `dp.keyBound` with the capacity `K` passed to
+`rdictInit`: whenever `dp.keyBound = some B`, `B ≤ K`. -/
+def KeyBoundFits (dp : RDictProcs) (K : ℕ) : Prop :=
+  ∀ B, dp.keyBound = some B → B ≤ K
 
 /-- All five `rdict*` procedure indices are pairwise distinct. -/
 def Distinct (dp : RDictProcs) : Prop :=
@@ -333,6 +371,10 @@ theorem isHash_eq_false_iff (dp : RDictProcs) (f : ℕ) :
   simp [isHash]
 
 end RDictProcs
+
+theorem keyBoundFits_of_none {dp : RDictProcs} {K : ℕ} (h : dp.keyBound = none) :
+    dp.KeyBoundFits K := fun _ hsome => by
+  rw [h] at hsome; cases hsome
 
 /-! ### Call-checking model and oracle -/
 
@@ -389,13 +431,14 @@ theorem rdictInitOk_halfWord {w : ℕ} {dp : RDictProcs} {isPriv : ℕ → Bool}
     hD, hK, by omega, hmem, hbound, hpriv⟩
 
 /-- Call-checking deterministic model of the five `rdict*` entry points:
-* `rdictInit(D, K, bWord)` is accepted only when closed (`ds (3, 0) = none`) and `RDictInitOk`
-  holds; it opens the dictionary at `dictSeed dp.colorBound (dictOpenState D K bWord)` and
-  returns `0`.
+* `rdictInit(D, K, bWord)` is accepted only when closed (`ds (3, 0) = none`), `RDictInitOk`
+  holds, and `dp.KeyBoundFits K`; it opens the dictionary at
+  `dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord))` and returns `0`.
 * `rdictLookup(D, k1, k2)` is accepted only when `ds (3, 0) = some D`, `k1 % 4 < 3`,
   `k1 < 2 ^ w`, `k2 < 2 ^ w`, and (if present) `v + 1 < 2 ^ w`.
 * `rdictInsert(D, k1, k2, v)` is accepted only when `ds (3, 0) = some D`, `ds (3, 1) = some K`,
-  `k1 % 4 < 3`, `k1 < 2 ^ w`, `k2 < 2 ^ w`, `v < 2 ^ w`, `ColorInRange ds k2`, and afterwards
+  `k1 % 4 < 3`, `k1 < 2 ^ w`, `k2 < 2 ^ w`, `v < 2 ^ w`, `ColorInRange ds k2`,
+  `KeyInRange ds k1`, and afterwards
   `LiveTagCardLe (Function.update ds (k1, k2) (some v)) (k1 % 4) (K / 8)`.
 * `rdictDelete(D, k1, k2)` is accepted only when `ds (3, 0) = some D`, `k1 % 4 < 3`,
   `k1 < 2 ^ w`, `k2 < 2 ^ w`.
@@ -408,8 +451,8 @@ noncomputable def rdictModel (w : ℕ) (dp : RDictProcs) (isPriv : ℕ → Bool)
     if f = dp.fInit then
       match args with
       | [D, K, bWord] =>
-        if ds (3, 0) = none ∧ RDictInitOk w dp isPriv D K bWord then
-          some (0, dictSeed dp.colorBound (dictOpenState D K bWord))
+        if ds (3, 0) = none ∧ RDictInitOk w dp isPriv D K bWord ∧ dp.KeyBoundFits K then
+          some (0, dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord)))
         else none
       | _ => none
     else if f = dp.fLookup then
@@ -427,7 +470,7 @@ noncomputable def rdictModel (w : ℕ) (dp : RDictProcs) (isPriv : ℕ → Bool)
         match ds (3, 0), ds (3, 1) with
         | some D', some K =>
           if D = D' ∧ k1 % 4 < 3 ∧ k1 < 2 ^ w ∧ k2 < 2 ^ w ∧ v < 2 ^ w ∧
-              ColorInRange ds k2 ∧
+              ColorInRange ds k2 ∧ KeyInRange ds k1 ∧
               LiveTagCardLe (Function.update ds (k1, k2) (some v)) (k1 % 4) (K / 8) then
             some (0, Function.update ds (k1, k2) (some v))
           else none
@@ -469,8 +512,8 @@ theorem rdictModel_fInit_some_iff {w : ℕ} {dp : RDictProcs} {isPriv : ℕ → 
     {ds : DictState} {args : List ℕ} {u : ℕ} {ds' : DictState} :
     rdictModel w dp isPriv ds dp.fInit args = some (u, ds') ↔
       ∃ D K bWord, args = [D, K, bWord] ∧ ds (3, 0) = none ∧
-        RDictInitOk w dp isPriv D K bWord ∧ u = 0 ∧
-        ds' = dictSeed dp.colorBound (dictOpenState D K bWord) := by
+        RDictInitOk w dp isPriv D K bWord ∧ dp.KeyBoundFits K ∧ u = 0 ∧
+        ds' = dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord)) := by
   unfold rdictModel
   simp only [↓reduceIte]
   cases args with
@@ -489,19 +532,19 @@ theorem rdictModel_fInit_some_iff {w : ℕ} {dp : RDictProcs} {isPriv : ℕ → 
           · constructor
             · intro heq
               rcases Option.some.inj heq with ⟨rfl, rfl⟩
-              exact ⟨D, K, bWord, rfl, h.1, h.2, rfl, rfl⟩
-            · rintro ⟨D', K', bWord', hargs, _, _, rfl, rfl⟩
+              exact ⟨D, K, bWord, rfl, h.1, h.2.1, h.2.2, rfl, rfl⟩
+            · rintro ⟨D', K', bWord', hargs, _, _, _, rfl, rfl⟩
               rcases List.cons.inj hargs with ⟨rfl, h1⟩
               rcases List.cons.inj h1 with ⟨rfl, h2⟩
               rcases List.cons.inj h2 with ⟨rfl, _⟩
               rfl
           · constructor
             · intro h'; cases h'
-            · rintro ⟨D', K', bWord', hargs, hclosed, hok, _, _⟩
+            · rintro ⟨D', K', bWord', hargs, hclosed, hok, hfits, _, _⟩
               rcases List.cons.inj hargs with ⟨rfl, h1⟩
               rcases List.cons.inj h1 with ⟨rfl, h2⟩
               rcases List.cons.inj h2 with ⟨rfl, _⟩
-              exact absurd ⟨hclosed, hok⟩ h
+              exact absurd ⟨hclosed, hok, hfits⟩ h
         | cons _ _ => simp
 
 theorem rdictModel_fLookup_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
@@ -572,7 +615,8 @@ theorem rdictModel_fInsert_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distin
     {isPriv : ℕ → Bool} {ds : DictState} {args : List ℕ} {u : ℕ} {ds' : DictState} :
     rdictModel w dp isPriv ds dp.fInsert args = some (u, ds') ↔
       ∃ D K k1 k2 v, args = [D, k1, k2, v] ∧ ds (3, 0) = some D ∧ ds (3, 1) = some K ∧
-        k1 % 4 < 3 ∧ k1 < 2 ^ w ∧ k2 < 2 ^ w ∧ v < 2 ^ w ∧ ColorInRange ds k2 ∧
+        k1 % 4 < 3 ∧ k1 < 2 ^ w ∧ k2 < 2 ^ w ∧ v < 2 ^ w ∧
+        ColorInRange ds k2 ∧ KeyInRange ds k1 ∧
         LiveTagCardLe (Function.update ds (k1, k2) (some v)) (k1 % 4) (K / 8) ∧
         u = 0 ∧ ds' = Function.update ds (k1, k2) (some v) := by
   unfold rdictModel
@@ -613,9 +657,9 @@ theorem rdictModel_fInsert_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distin
                 · constructor
                   · intro heq
                     rcases Option.some.inj heq with ⟨rfl, rfl⟩
-                    rcases h with ⟨rfl, htag, hk1, hk2, hv, hcr, hlive⟩
-                    exact ⟨D, K, k1, k2, v, rfl, rfl, rfl, htag, hk1, hk2, hv, hcr, hlive, rfl, rfl⟩
-                  · rintro ⟨D1, K1, k1', k2', v', hargs, _, _, _, _, _, _, _, _, rfl, rfl⟩
+                    rcases h with ⟨rfl, htag, hk1, hk2, hv, hcr, hkr, hlive⟩
+                    exact ⟨D, K, k1, k2, v, rfl, rfl, rfl, htag, hk1, hk2, hv, hcr, hkr, hlive, rfl, rfl⟩
+                  · rintro ⟨D1, K1, k1', k2', v', hargs, _, _, _, _, _, _, _, _, _, rfl, rfl⟩
                     rcases List.cons.inj hargs with ⟨rfl, h1⟩
                     rcases List.cons.inj h1 with ⟨rfl, h2⟩
                     rcases List.cons.inj h2 with ⟨rfl, h3⟩
@@ -623,14 +667,14 @@ theorem rdictModel_fInsert_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distin
                     rfl
                 · constructor
                   · intro h'; cases h'
-                  · rintro ⟨D1, K1, k1', k2', v', hargs, hopen, hcap, htag, hk1, hk2, hv, hcr, hlive, _, _⟩
+                  · rintro ⟨D1, K1, k1', k2', v', hargs, hopen, hcap, htag, hk1, hk2, hv, hcr, hkr, hlive, _, _⟩
                     rcases List.cons.inj hargs with ⟨rfl, h1⟩
                     rcases List.cons.inj h1 with ⟨rfl, h2⟩
                     rcases List.cons.inj h2 with ⟨rfl, h3⟩
                     rcases List.cons.inj h3 with ⟨rfl, _⟩
                     rcases Option.some.inj hopen with rfl
                     rcases Option.some.inj hcap with rfl
-                    exact absurd ⟨rfl, htag, hk1, hk2, hv, hcr, hlive⟩ h
+                    exact absurd ⟨rfl, htag, hk1, hk2, hv, hcr, hkr, hlive⟩ h
           | cons _ _ => simp
 
 theorem rdictModel_fDelete_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
@@ -708,15 +752,17 @@ theorem rdictModel_fClear_some_iff {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinc
 
 /-! ### Pure oracle specifications for `rdict*` -/
 
-/-- Specification of `rdictInit(D, K, bWord)`: opens the closed dictionary under `RDictInitOk`,
-returning `0` and transitioning to `dictSeed dp.colorBound (dictOpenState D K bWord)`. -/
+/-- Specification of `rdictInit(D, K, bWord)`: opens the closed dictionary under `RDictInitOk` and
+`dp.KeyBoundFits K`, returning `0` and transitioning to
+`dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord))`. -/
 def rdictInitSpec (w : ℕ) (dp : RDictProcs) (isPriv : ℕ → Bool) :
     OSpec DictState (ℕ × ℕ × ℕ) :=
   OSpec.ofOraclePure
     (fun (D, K, bWord) args ds =>
-      args = [D, K, bWord] ∧ ds (3, 0) = none ∧ RDictInitOk w dp isPriv D K bWord)
+      args = [D, K, bWord] ∧ ds (3, 0) = none ∧ RDictInitOk w dp isPriv D K bWord ∧
+      dp.KeyBoundFits K)
     (fun (D, K, bWord) _ _ r ds' =>
-      r = 0 ∧ ds' = dictSeed dp.colorBound (dictOpenState D K bWord))
+      r = 0 ∧ ds' = dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord)))
 
 /-- Specification of `rdictLookup(D, k1, k2)`: requires open handle `D` and caller tag `k1 % 4 < 3`;
 returns `0` if absent or `v + 1` if `ds (k1, k2) = some v` (requiring `v + 1 < 2 ^ w`), leaving
@@ -732,12 +778,13 @@ def rdictLookupSpec (w : ℕ) : OSpec DictState (ℕ × ℕ × ℕ) :=
       (∀ v, r = v + 1 ↔ ds (k1, k2) = some v))
 
 /-- Specification of `rdictInsert(D, k1, k2, v)`: requires open handle `D`, capacity `K`, caller
-tag `k1 % 4 < 3`, `ColorInRange ds k2`, and at most `K / 8` live keys of tag `k1 % 4` after the
-update; maps `(k1, k2) ↦ some v` and returns `0`. -/
+tag `k1 % 4 < 3`, `ColorInRange ds k2`, `KeyInRange ds k1`, and at most `K / 8` live keys of tag
+`k1 % 4` after the update; maps `(k1, k2) ↦ some v` and returns `0`. -/
 def rdictInsertSpec : OSpec DictState (ℕ × ℕ × ℕ × ℕ) :=
   OSpec.ofOraclePure
     (fun (D, k1, k2, v) args ds =>
-      args = [D, k1, k2, v] ∧ ds (3, 0) = some D ∧ k1 % 4 < 3 ∧ ColorInRange ds k2 ∧
+      args = [D, k1, k2, v] ∧ ds (3, 0) = some D ∧ k1 % 4 < 3 ∧
+      ColorInRange ds k2 ∧ KeyInRange ds k1 ∧
       ∃ K, ds (3, 1) = some K ∧
         LiveTagCardLe (Function.update ds (k1, k2) (some v)) (k1 % 4) (K / 8))
     (fun (_, k1, k2, v) _ ds r ds' => r = 0 ∧ ds' = Function.update ds (k1, k2) (some v))
@@ -762,10 +809,10 @@ theorem rdictInit_omeets {w : ℕ} {dp : RDictProcs} {p : Program} (isPriv : ℕ
   have hO : (rdictOracle w dp isPriv).call dp.fInit =
       some (fun ds args => rdictModel w dp isPriv ds dp.fInit args) := by
     simp [rdictOracle, Oracle.ofModel]
-  refine OMeets.of_oracle_pure hO fun ⟨D, K, bWord⟩ args ds _ ⟨hargs, hclosed, hok⟩ => ?_
+  refine OMeets.of_oracle_pure hO fun ⟨D, K, bWord⟩ args ds _ ⟨hargs, hclosed, hok, hfits⟩ => ?_
   subst hargs
-  exact ⟨0, dictSeed dp.colorBound (dictOpenState D K bWord),
-    rdictModel_fInit_some_iff.mpr ⟨D, K, bWord, rfl, hclosed, hok, rfl, rfl⟩,
+  exact ⟨0, dictSeedKeys dp.keyBound (dictSeed dp.colorBound (dictOpenState D K bWord)),
+    rdictModel_fInit_some_iff.mpr ⟨D, K, bWord, rfl, hclosed, hok, hfits, rfl, rfl⟩,
     Nat.two_pow_pos w, rfl, rfl⟩
 
 theorem rdictLookup_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct) {p : Program}
@@ -795,13 +842,13 @@ theorem rdictInsert_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct) {p : 
   have hO : (rdictOracle w dp isPriv).call dp.fInsert =
       some (fun ds args => rdictModel w dp isPriv ds dp.fInsert args) := by
     simp [rdictOracle, Oracle.ofModel]
-  refine OMeets.of_oracle_pure hO fun ⟨D, k1, k2, v⟩ args ds hwords ⟨hargs, hopen, htag, hcr, K, hK, hlive⟩ => ?_
+  refine OMeets.of_oracle_pure hO fun ⟨D, k1, k2, v⟩ args ds hwords ⟨hargs, hopen, htag, hcr, hkr, K, hK, hlive⟩ => ?_
   subst hargs
   have hk1 : k1 < 2 ^ w := hwords k1 (by simp)
   have hk2 : k2 < 2 ^ w := hwords k2 (by simp)
   have hv : v < 2 ^ w := hwords v (by simp)
   exact ⟨0, Function.update ds (k1, k2) (some v),
-    (rdictModel_fInsert_some_iff hdp).mpr ⟨D, K, k1, k2, v, rfl, hopen, hK, htag, hk1, hk2, hv, hcr, hlive, rfl, rfl⟩,
+    (rdictModel_fInsert_some_iff hdp).mpr ⟨D, K, k1, k2, v, rfl, hopen, hK, htag, hk1, hk2, hv, hcr, hkr, hlive, rfl, rfl⟩,
     Nat.two_pow_pos w, rfl, rfl⟩
 
 theorem rdictDelete_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct) {p : Program}

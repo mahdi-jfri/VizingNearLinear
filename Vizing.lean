@@ -91,6 +91,7 @@ public import Vizing.DS9.ColoringInitParts
 public import Vizing.DS9.ColoringOps
 public import Vizing.DS9.ColoringSet
 public import Vizing.DS9.DictColors
+public import Vizing.DS9.DictKeys
 public import Vizing.DS9.DictOracle
 public import Vizing.DS9.IntrusiveDLL
 public import Vizing.DS9.IntrusiveDLLDef

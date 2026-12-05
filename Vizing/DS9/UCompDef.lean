@@ -276,6 +276,15 @@ theorem DictPreservesNonPsi.preserves_dictColorsFit {mode : PaletteMode} {κ : �
     (hfit : DictColorsFit mode κ ds) : DictColorsFit mode κ ds' :=
   hfit.of_eq_colors hpres.eq_dictColors
 
+theorem DictPreservesNonPsi.eq_dictKeys {ds ds' : DictState}
+    (hpres : DictPreservesNonPsi ds ds') : ds' keyDictKeys = ds keyDictKeys :=
+  (hpres keyDictKeys (by decide)).symm
+
+theorem DictPreservesNonPsi.preserves_dictKeysFit {mode : PaletteMode} {n : ℕ}
+    {ds ds' : DictState} (hpres : DictPreservesNonPsi ds ds')
+    (hfit : DictKeysFit mode n ds) : DictKeysFit mode n ds' :=
+  hfit.of_eq_keys hpres.eq_dictKeys
+
 theorem DictPreservesNonPsi.preserves_tag2_empty {ds ds' : DictState} {P : Prop}
     (hpres : DictPreservesNonPsi ds ds') (htag2 : P → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none) :
     P → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds' k = none :=
@@ -398,6 +407,7 @@ structure UCompInv (cCfg : ColoringCfg) (uCfg : UCompCfg) (G : EdgeGraph ℕ ℕ
   dictCap_ge : 16 * cCfg.m ≤ uCfg.dictK
   tag2_empty : cCfg.mode = .simple → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none
   dictColorsFit : DictColorsFit cCfg.mode cCfg.κ ds
+  dictKeysFit : DictKeysFit cCfg.mode cCfg.n ds
 
 /-- Word-size bounds needed by `UCompDS` operations. -/
 structure UCompWordOk (w : ℕ) (cCfg : ColoringCfg) (uCfg : UCompCfg) : Prop where
@@ -484,7 +494,8 @@ theorem WordFact.uCompDS {w uH : ℕ} {cCfg : ColoringCfg} {uCfg : UCompCfg} {G 
        (∀ id₁ id₂ g, idMap id₁ = some g → idMap id₂ = some g → id₁ = id₂) ∧
        uH + 13 ≤ 2 ^ w ∧
        ds (3, 0) = some uCfg.dictH ∧ ds (3, 1) = some uCfg.dictK ∧ 16 * cCfg.m ≤ uCfg.dictK ∧
-       SimpleTag2Empty cCfg.mode ds ∧ DictColorsFit cCfg.mode cCfg.κ ds) := by
+       SimpleTag2Empty cCfg.mode ds ∧ DictColorsFit cCfg.mode cCfg.κ ds ∧
+       DictKeysFit cCfg.mode cCfg.n ds) := by
   refine WordFact.iSup fun freshId => WordFact.iSup fun freeTop =>
     WordFact.iSup fun compRecL => WordFact.iSup fun freeL => WordFact.iSup fun ownerL => ?_
   have hwf :=
@@ -502,7 +513,8 @@ theorem WordFact.uCompDS {w uH : ℕ} {cCfg : ColoringCfg} {uCfg : UCompCfg} {G 
   refine hwf.mono ?_
   rintro ⟨⟨⟨⟨⟨⟨⟨⟨hI, hW⟩, hhdr, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩
   refine ⟨hI.struct_sep, hI.psiDict, hW, hI.m_eq, hI.κ_eq, hI.dict_eq, hI.dictK_eq, hI.id_mem_U,
-    ?_, hI.id_inj, ?_, hI.dictOpen, hI.dictCap, hI.dictCap_ge, hI.tag2_empty, hI.dictColorsFit⟩
+    ?_, hI.id_inj, ?_, hI.dictOpen, hI.dictCap, hI.dictCap_ge, hI.tag2_empty, hI.dictColorsFit,
+    hI.dictKeysFit⟩
   · intro g hgU; obtain ⟨id, hid, hm⟩ := hI.U_mem_id g hgU
     exact ⟨id, lt_of_lt_of_le hid hI.fresh_le, hm⟩
   · have := hhdr (by simp [UCompCfg.header]); simpa [UCompCfg.header] using this
@@ -518,7 +530,8 @@ instance AtomWords.uCompDS {w uH : ℕ} {cCfg : ColoringCfg} {uCfg : UCompCfg}
        (∀ id₁ id₂ g, idMap id₁ = some g → idMap id₂ = some g → id₁ = id₂) ∧
        uH + 13 ≤ 2 ^ w ∧
        ds (3, 0) = some uCfg.dictH ∧ ds (3, 1) = some uCfg.dictK ∧ 16 * cCfg.m ≤ uCfg.dictK ∧
-       SimpleTag2Empty cCfg.mode ds ∧ DictColorsFit cCfg.mode cCfg.κ ds) :=
+       SimpleTag2Empty cCfg.mode ds ∧ DictColorsFit cCfg.mode cCfg.κ ds ∧
+       DictKeysFit cCfg.mode cCfg.n ds) :=
   ⟨WordFact.uCompDS⟩
 
 /-! ### Pure helper lemmas for `UCompDS` queries and updates -/

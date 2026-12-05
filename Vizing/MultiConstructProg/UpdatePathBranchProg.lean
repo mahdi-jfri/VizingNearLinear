@@ -481,6 +481,9 @@ theorem multiUpdatePathExtendProg_omeets {w : ℕ} {dp : RDictProcs} {p : Progra
   have hfit_c : DictColorsFit x.cCfg.mode x.cCfg.κ ds := by assumption
   have he_cr : ColorInRange ds (max eCtx.xV eCtx.yV) :=
     (hPre.mode_multi ▸ hfit_c).colorInRange_of_multi _
+  have hkfit_c : DictKeysFit x.cCfg.mode x.cCfg.n ds := by assumption
+  have he_kr : KeyInRange ds (4 * min eCtx.xV eCtx.yV + 2) :=
+    (hPre.mode_multi ▸ hkfit_c).keyInRange_of_multi _
   have he_S_sub : eCtx.S ⊆ Finset.range eCtx.fpCfg.m := fun e he => by
     dsimp only [eCtx] at he ⊢
     rw [hPre.fp_m, ← hE_eq]

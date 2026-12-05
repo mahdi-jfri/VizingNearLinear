@@ -325,6 +325,8 @@ theorem extendSetup_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
     dictReadyState_of_clean hclean
   have hfit_ds : DictColorsFit cCfg.mode cCfg.κ ds :=
     dictColorsFit_of_clean hclean
+  have hkfit_ds : DictKeysFit cCfg.mode cCfg.n ds :=
+    dictKeysFit_of_clean hclean
   have hcapK_c : 16 * cCfg.m ≤ cCfg.dictK := hcapK
   sep_step from (cCfg, uCfg, G, χ, locUList x, locVList x, List.range m', locColList x) with _ hpresPhi
   -- Merge the 4 temporary local arrays and zero them in one `arrZero` call
@@ -424,11 +426,12 @@ theorem extendTeardown_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
   sep_step from (cCfg, uCfg, G, χ', U, idMap) with hreadyClear hcleanSimple hpresClear
   have hclean' : dictCleanInv dictH K ds_1 := by
     cases mode with
-    | simple => exact hcleanSimple rfl htag2.2
+    | simple => exact hcleanSimple rfl htag2.2.1 htag2.2.2
     | multi =>
       exact dictCleanState_of_dictReadyState_multi hreadyClear
         (fun k hk => (hpresClear k (by omega) (by omega)).trans (htag2.1 rfl k hk))
-        ((hpresClear keyDictColors (by decide) (by decide)).trans htag2.2)
+        ((hpresClear keyDictColors (by decide) (by decide)).trans htag2.2.1)
+        ((hpresClear keyDictKeys (by decide) (by decide)).trans htag2.2.2)
   have hmerge_col :
       Assn.free eScrP 16 *
       Assn.free cCfg.uArr cCfg.m * Assn.free cCfg.vArr cCfg.m *

@@ -556,7 +556,8 @@ def colInitSpec (w : ℕ) :
         ColoringWordOk w cfg ∧
         16 * cfg.m ≤ cfg.dictK ∧
         colReadyState cfg.mode cfg.dictH cfg.dictK ds ∧
-        DictColorsFit cfg.mode cfg.κ ds⌝ *
+        DictColorsFit cfg.mode cfg.κ ds ∧
+        DictKeysFit cfg.mode cfg.n ds⌝ *
       Assn.list cH (cfg.header 0) *
       Assn.free cfg.uArr cfg.m * Assn.free cfg.vArr cfg.m *
       Assn.free cfg.degArr cfg.n * Assn.free cfg.activeArr (2 * cfg.m) *
@@ -598,7 +599,7 @@ theorem colInit_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
       ((colInitSpec w).withCost fun x _ => 1600 * x.1.m + 190 * x.1.κ + 660) := by
   have hO : (rdictOracle w dp isPriv).call f = none := rdictOracle_call_of_not_isHash hf
   sep_enter ⟨cfg, G, χ, gU, gV, subL, colInL⟩ with
-    hm1 hκ1 hE hproper hsubL hgUV hcolL hends hcap_le hW hKm hready hfit
+    hm1 hκ1 hE hproper hsubL hgUV hcolL hends hcap_le hW hKm hready hfit hkfit
   obtain ⟨hopen, hK0, hempty0, htag2_0⟩ := hready
   sep_words
   have h2m_lt : 2 * cfg.m + 1 < 2 ^ w := by
@@ -631,10 +632,12 @@ theorem colInit_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
     hpres_dict.preserves_tag2_empty htag2_0
   have hfit_1 : DictColorsFit cfg.mode cfg.κ ds_1 :=
     hpres_dict.preserves_dictColorsFit hfit
+  have hkfit_1 : DictKeysFit cfg.mode cfg.n ds_1 :=
+    hpres_dict.preserves_dictKeysFit hkfit
   sep_step; dsimp [ColoringCfg.header] at hmissH; subst hmissH
   sep_step from (cfg, cfg.missVSetCfg, G, χ, uL, vL, degL, activeL, phiL, actLen)
   sep_apply coloringDS_intro (w := w) (cH := cH) (ds := ds_1) hG_inv
-    ⟨hproper, hphi_len, hphi_eq, hphi_inv, hopen_1, hcap_1, hKm, htag2_1, hfit_1⟩ hW
+    ⟨hproper, hphi_len, hphi_eq, hphi_inv, hopen_1, hcap_1, hKm, htag2_1, hfit_1, hkfit_1⟩ hW
   sep_run
 
 /-! ### `colClear`: full `O(m' + κ)` zeroed teardown -/

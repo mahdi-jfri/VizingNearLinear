@@ -933,6 +933,7 @@ private theorem vizingMain_prefix_otri {mCfg : MainCfg}
     (hdpKMin : dp.kMin = mCfg.dpKMin)
     (hdpMem : dp.memSize (mCfg.dictCap x.es.length) = mCfg.dictMemSize x.es.length)
     (hdpCb : dp.colorBound = none)
+    (hdpKb : dp.keyBound = none)
     (hpriv_dict : ∀ a, mCfg.algSpace x.n x.es.length ≤ a →
       a < mCfg.algSpace x.n x.es.length + mCfg.dictMemSize x.es.length → isPriv a = true) :
     let m := x.es.length
@@ -976,6 +977,7 @@ private theorem vizingMain_prefix_otri {mCfg : MainCfg}
     DS9.rdictInitOk_halfWord (le_trans mCfg.hdpKMin (le_max_right _ _))
       (by rw [hdpKMin]; exact le_max_right _ _) h4096 (by omega) hcap_lt hmem_lt hbound
       (by rw [hdpMem']; exact hpriv_dict)
+  have hFits : dp.KeyBoundFits cap := DS9.keyBoundFits_of_none hdpKb
   have hw_formula : lg + 1 + cProg = w := by
     rw [hw_eq, SimpleGraphInput.enc, linearWordSize_encodeGraph_eq]
   have hw_lt : w < 2 ^ w := Nat.lt_two_pow_self
@@ -1009,7 +1011,7 @@ private theorem vizingMain_prefix_otri {mCfg : MainCfg}
     sep_step from (List.replicate m 0)
     · simp only [List.cons_append, List.nil_append, List.prod_cons, List.prod_nil, mul_one,
         List.length_replicate, List.set_cons_succ, List.set_cons_zero]
-      rw [hdpCb]
+      rw [hdpKb, hdpCb]
       refine le_trans (le_of_eq (by ac_rfl :
         _ = ⌜ds = DS9.dictOpenState dictH cap (w / 2)⌝ *
           ((⨆ dst, ⌜[2 * m + 2, m] = [dst, m] ∧ x_2 = 0⌝ * Assn.list dst (List.range m)) *
@@ -1191,6 +1193,7 @@ theorem vizingMainProg_omeetsP_entry {mCfg : MainCfg}
             dp.kMin = mCfg.dpKMin ∧
             dp.memSize (mCfg.dictCap x.es.length) = mCfg.dictMemSize x.es.length ∧
             dp.colorBound = none ∧
+            dp.keyBound = none ∧
             ∀ a, mCfg.algSpace x.n x.es.length ≤ a →
               a < mCfg.algSpace x.n x.es.length + mCfg.dictMemSize x.es.length → isPriv a = true))
         (fun x => mainAlgConst mCfg d * (x.es.length * Nat.log 2 x.n + 1))
@@ -1207,6 +1210,7 @@ theorem vizingMainProg_omeetsP_entry {mCfg : MainCfg}
       (1 ≤ m → dp.kMin = mCfg.dpKMin ∧
         dp.memSize (mCfg.dictCap m) = mCfg.dictMemSize m ∧
         dp.colorBound = none ∧
+        dp.keyBound = none ∧
         ∀ a, mCfg.algSpace x.n m ≤ a →
           a < mCfg.algSpace x.n m + mCfg.dictMemSize m → isPriv a = true))
     (P := fun ρ ds => ⌜ρ = argRegs [x.enc.length] ∧ ds = ds₀⌝ * $ (T_tot : ℤ) *
@@ -1234,7 +1238,7 @@ theorem vizingMainProg_omeetsP_entry {mCfg : MainCfg}
           Assn.mul_le_mul_of_le (Assn.mul_le_mul_of_le le_rfl hcred) le_rfl
       _ = _ := by ac_rfl
   · have hm1 : 1 ≤ m := by omega
-    obtain ⟨hdpKMin, hdpMem, hdpCb, hpriv_dict⟩ := hdict_cond hm1
+    obtain ⟨hdpKMin, hdpMem, hdpCb, hdpKb, hpriv_dict⟩ := hdict_cond hm1
     have hn2 : 2 ≤ x.n := two_le_n_of_edges_pos x hm1
     have hmax_n : max x.n 2 = x.n := Nat.max_eq_left hn2
     have hlog1 : 1 ≤ Nat.log 2 x.n := Nat.le_log_of_pow_le (by norm_num) (by omega)
@@ -1307,7 +1311,7 @@ theorem vizingMainProg_omeetsP_entry {mCfg : MainCfg}
         2 * (((max x.n 2 : ℕ) : ℝ≥0∞) ^ (d + 2))⁻¹ by ring] at hS345
     -- Prefix + Stage 345, then reassociate to `vizingMainProg`.
     have hPre := vizingMain_prefix_otri (mCfg := mCfg) hlog2 hlog2_no hinit hinit_no
-      x ds₀ B_afterInit hm1 hclosed hw_eq hwb hdpKMin hdpMem hdpCb hpriv_dict
+      x ds₀ B_afterInit hm1 hclosed hw_eq hwb hdpKMin hdpMem hdpCb hdpKb hpriv_dict
     have hSeq := otriP_seq_mid (OTriP.of_otri hPre)
       (hS345.mono_pre fun ρ ds => iSup_le fun r0 => Assn.le_iSup_of r0 (by
         rw [mul_assoc, mul_assoc]; exact Assn.pure_mul_le.mpr fun h => Assn.le_pure_mul h.2 le_rfl))

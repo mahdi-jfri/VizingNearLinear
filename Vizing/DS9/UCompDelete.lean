@@ -259,7 +259,8 @@ theorem UCompInv.erase_edge {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGrap
     hpres_e.eq_dictCap.trans hI.dictCap,
     hI.dictCap_ge,
     hpres_e.preserves_tag2_empty hI.tag2_empty,
-    hpres_e.preserves_dictColorsFit hI.dictColorsFit⟩
+    hpres_e.preserves_dictColorsFit hI.dictColorsFit,
+    hpres_e.preserves_dictKeysFit hI.dictKeysFit⟩
   · intro j hj
     by_cases hji : j = id
     · subst hji; simp
@@ -403,7 +404,8 @@ theorem UCompInv.erase_fan {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGraph
     hpres_f.eq_dictCap.trans hI.dictCap,
     hI.dictCap_ge,
     hpres_f.preserves_tag2_empty hI.tag2_empty,
-    hpres_f.preserves_dictColorsFit hI.dictColorsFit⟩
+    hpres_f.preserves_dictColorsFit hI.dictColorsFit,
+    hpres_f.preserves_dictKeysFit hI.dictKeysFit⟩
   · intro j hj
     by_cases hji : j = id
     · subst hji; simp

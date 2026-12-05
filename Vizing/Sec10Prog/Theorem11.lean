@@ -104,6 +104,8 @@ structure Theorem11Layout where
   hdp_mem : dp.memSize = DictWrap.rdictMemSize
   /-- Hash-table mode: no color bound is set on dictionary inserts. -/
   hdp_cb : dp.colorBound = none
+  /-- Hash-table mode: no key bound is set on dictionary inserts. -/
+  hdp_kb : dp.keyBound = none
   /-- Dictionary minimum capacity matches `mCfg.dpKMin`. -/
   hdp_kMin : dp.kMin = mCfg.dpKMin
   /-- None of `theorem11NonDictNames` is intercepted by `dp.isHash`. -/
@@ -237,6 +239,7 @@ private theorem callees_main_omeetsP (C : Theorem11Callees) (x : SimpleGraphInpu
             L.dp.kMin = L.mCfg.dpKMin ∧
             L.dp.memSize (L.mCfg.dictCap y.es.length) = L.mCfg.dictMemSize y.es.length ∧
             L.dp.colorBound = none ∧
+            L.dp.keyBound = none ∧
             ∀ a, L.mCfg.algSpace y.n y.es.length ≤ a →
               a < L.mCfg.algSpace y.n y.es.length + L.mCfg.dictMemSize y.es.length → isPriv a = true))
         (fun y => mainAlgConst L.mCfg d * (y.es.length * Nat.log 2 y.n + 1))
@@ -371,12 +374,13 @@ theorem theorem_1_1_of_callees (C : Theorem11Callees) : EdgeColoringStatement :=
         L.dp.kMin = L.mCfg.dpKMin ∧
         L.dp.memSize (L.mCfg.dictCap x.es.length) = L.mCfg.dictMemSize x.es.length ∧
         L.dp.colorBound = none ∧
+        L.dp.keyBound = none ∧
         ∀ a, L.mCfg.algSpace x.n x.es.length ≤ a →
           a < L.mCfg.algSpace x.n x.es.length + L.mCfg.dictMemSize x.es.length → isPriv a = true) := by
-    refine ⟨rfl, rfl, hwb_x, hpriv_alg, fun hm1 => ⟨L.hdp_kMin, ?_, L.hdp_cb, L.mCfg.mainIsPriv_dict hm1⟩⟩
+    refine ⟨rfl, rfl, hwb_x, hpriv_alg, fun hm1 => ⟨L.hdp_kMin, ?_, L.hdp_cb, L.hdp_kb, L.mCfg.mainIsPriv_dict hm1⟩⟩
     rw [L.hdp_mem]; exact DictWrap.rdictMemSize_eq (L.mCfg.dictCap m)
   have hcomb := DictWrap.rdict_combine_omeetsP_rdictOracle_noClear_theorem_1_1
-    (C.hRDict x) (C.hProp56 x) L.hdp_mem L.hdp_cb (C.hProp56_kMin x)
+    (C.hRDict x) (C.hProp56 x) L.hdp_mem L.hdp_cb L.hdp_kb (C.hProp56_kMin x)
     (mainIsPriv_privCapLe L.mCfg n m) hhash0 L.hNoClear hmain
     hvalid_x rfl hlen_x hwords_x hpriv_in (fun _ _ h => h) n (d + 2)
   -- Step 4: Bound dictionary + algorithm failure by `(max n 2)^{-d}` and time by `K_pre * (m log n + 1)`.

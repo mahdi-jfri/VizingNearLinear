@@ -174,6 +174,7 @@ theorem batchSetup_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
     ⟨hclean.open_eq, hclean.cap_eq, fun k hk => hclean.caller_empty k (by omega),
       fun _ k hk => hclean.caller_empty k (by omega)⟩
   have hfit : DictColorsFit cfg.mode cfg.κ ds := dictColorsFit_of_none hclean.colors_none
+  have hkfit : DictKeysFit cfg.mode cfg.n ds := dictKeysFit_of_none hclean.keys_none
   have hcol_cfg : x.col.length = cfg.m := hcolLen
   have hrg_cfg : (List.range m).length = cfg.m := List.length_range
   have hcnt_eq : Assn.free (eScr + 3 * m) κ = Assn.free (eScr + 3 * m) cfg.κ := rfl

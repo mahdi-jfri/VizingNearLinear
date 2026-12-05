@@ -675,7 +675,8 @@ def colInitDictSpec (w : ℕ) :
       ds (3, 0) = some cfg.dictH ∧
       ds (3, 1) = some cfg.dictK ∧ 16 * cfg.m ≤ cfg.dictK ∧
       (∀ k, k.1 % 4 = 0 → ds k = none) ∧
-      DictColorsFit cfg.mode cfg.κ ds⌝ *
+      DictColorsFit cfg.mode cfg.κ ds ∧
+      DictKeysFit cfg.mode cfg.n ds⌝ *
     Assn.list cH (cfg.header actLen) *
     Assn.list cfg.uArr uL * Assn.list cfg.vArr vL * Assn.list cfg.phiArr phiL
   post := fun (cfg, G, χ, uL, vL, phiL, actLen) args ds r ds' => ⨆ (cH : ℕ),
@@ -693,7 +694,7 @@ theorem colInitDict_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
   have hO : (rdictOracle w dp isPriv).call f = none := rdictOracle_call_of_not_isHash hf
   have hIns := rdictInsert_omeets (w := w) hdp (p := p) isPriv
   sep_enter ⟨cfg, G, χ, uL, vL, phiL, actLen⟩ with
-    hm1 hE hproper hul hvl hpl hends hW hopen hK0 hKm hempty0 hfit
+    hm1 hE hproper hul hvl hpl hends hW hopen hK0 hKm hempty0 hfit hkfit
   sep_words
   sep_step; dsimp [ColoringCfg.header] at hm; subst hm
   sep_step; dsimp [ColoringCfg.header] at huArr; subst huArr
@@ -747,6 +748,13 @@ theorem colInitDict_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
       have hcr2 : ColorInRange
           (Function.update dsCur (4 * uL.getD i 0, (χ i).getD 0) (some i)) ((χ i).getD 0) :=
         colorInRange_of_eq_colors (by simpa [keyPhi] using hpres_u.eq_dictColors) hcr1
+      have hkfit_cur : DictKeysFit cfg.mode cfg.n dsCur := hinv_2.preserves_dictKeysFit hkfit
+      have hkr1 : KeyInRange dsCur (4 * uL.getD i 0) :=
+        hkfit_cur.keyInRange_four_mul hu_lt
+      have hkr2 : KeyInRange
+          (Function.update dsCur (4 * uL.getD i 0, (χ i).getD 0) (some i)) (4 * vL.getD i 0) :=
+        keyInRange_of_eq_keys (by simpa [keyPhi] using hpres_u.eq_dictKeys)
+          (hkfit_cur.keyInRange_four_mul hv_lt)
       have h2m : 2 * cfg.m ≤ cfg.dictK / 8 := by omega
       have hlive1 : LiveTagCardLe
           (Function.update dsCur (4 * uL.getD i 0, (χ i).getD 0) (some i))

@@ -120,7 +120,17 @@ theorem rdictModel_dictColorsBounded {w : ℕ} {dp : RDictProcs} {isPriv : ℕ �
       dsimp only at hstep
       split_ifs at hstep with hcond
       rcases Option.some.inj hstep with ⟨_, rfl⟩
-      exact dictColorsBounded_seed dp.colorBound D K bWord
+      intro κ hκ k hk hne
+      have hne_k : k ≠ keyDictKeys := fun h => by subst h; simp [keyDictKeys] at hk
+      have hne_c : keyDictColors ≠ keyDictKeys := by decide
+      cases hb : dp.keyBound with
+      | none =>
+        rw [hb, dictSeedKeys_none] at hκ hne
+        exact dictColorsBounded_seed dp.colorBound D K bWord κ hκ k hk hne
+      | some B =>
+        rw [hb] at hκ hne
+        simp only [dictSeedKeys, Function.update_of_ne hne_c, Function.update_of_ne hne_k] at hκ hne
+        exact dictColorsBounded_seed dp.colorBound D K bWord κ hκ k hk hne
     | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ => cases hstep
   · -- Lookup
     match args with
@@ -154,7 +164,7 @@ theorem rdictModel_dictColorsBounded {w : ℕ} {dp : RDictProcs} {isPriv : ℕ �
           dsimp only at hstep
           split_ifs at hstep with hcond
           rcases Option.some.inj hstep with ⟨_, rfl⟩
-          rcases hcond with ⟨_, htag, _, _, _, hcr, _⟩
+          rcases hcond with ⟨_, htag, _, _, _, hcr, _, _⟩
           have hne_col : keyDictColors ≠ (k1, k2) := fun h => by
             have h1 := congrArg Prod.fst h
             simp only [keyDictColors] at h1
@@ -226,8 +236,15 @@ theorem rdictModel_fInit_colors {w : ℕ} {dp : RDictProcs} {isPriv : ℕ → Bo
     {ds ds' : DictState} {args : List ℕ} {u : ℕ}
     (hstep : rdictModel w dp isPriv ds dp.fInit args = some (u, ds')) :
     ds' keyDictColors = dp.colorBound := by
-  obtain ⟨D, K, bWord, _, _, _, _, rfl⟩ := rdictModel_fInit_some_iff.mp hstep
-  exact dictSeed_colors dp.colorBound D K bWord
+  obtain ⟨D, K, bWord, _, _, _, _, _, rfl⟩ := rdictModel_fInit_some_iff.mp hstep
+  have hne : keyDictColors ≠ keyDictKeys := by decide
+  cases hb : dp.keyBound with
+  | none =>
+    rw [dictSeedKeys_none]
+    exact dictSeed_colors dp.colorBound D K bWord
+  | some B =>
+    simp only [dictSeedKeys, Function.update_of_ne hne]
+    exact dictSeed_colors dp.colorBound D K bWord
 
 theorem rdictModel_fLookup_colors {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
     {isPriv : ℕ → Bool} {ds ds' : DictState} {args : List ℕ} {u : ℕ}
@@ -240,7 +257,7 @@ theorem rdictModel_fInsert_colors {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct
     {isPriv : ℕ → Bool} {ds ds' : DictState} {args : List ℕ} {u : ℕ}
     (hstep : rdictModel w dp isPriv ds dp.fInsert args = some (u, ds')) :
     ds' keyDictColors = ds keyDictColors := by
-  obtain ⟨_, _, k1, k2, _, _, _, _, htag, _, _, _, _, _, _, rfl⟩ :=
+  obtain ⟨_, _, k1, k2, _, _, _, _, htag, _, _, _, _, _, _, _, rfl⟩ :=
     (rdictModel_fInsert_some_iff hdp).mp hstep
   have hne : keyDictColors ≠ (k1, k2) := fun h => by
     have h1 := congrArg Prod.fst h
@@ -282,7 +299,13 @@ theorem rdictModel_colors_none_preserved {w : ℕ} {dp : RDictProcs} {isPriv : �
       dsimp only at hstep
       split_ifs at hstep with hcond
       rcases Option.some.inj hstep with ⟨_, rfl⟩
-      rw [dictSeed_colors, hcb]
+      have hne : keyDictColors ≠ keyDictKeys := by decide
+      cases hb : dp.keyBound with
+      | none =>
+        rw [dictSeedKeys_none, dictSeed_colors, hcb]
+      | some B =>
+        simp only [dictSeedKeys, Function.update_of_ne hne]
+        rw [dictSeed_colors, hcb]
     | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ => cases hstep
   · match args with
     | [D, k1, k2] =>

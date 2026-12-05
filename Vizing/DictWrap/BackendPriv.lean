@@ -174,7 +174,7 @@ theorem rdict_combine_omeetsP_rdictOracle_noClear_theorem_1_1_uniform {α : Type
       coins {ω | ∃ out cost, RunsTo w p (enc x) ω out cost ∧ Good x out ∧
         cost ≤ (T_A x + 2) + rdictTimeOneThm11 K_rdictAttempt n d (T_A x) K} :=
   rdict_combine_omeetsP_rdictOracle_noClear_theorem_1_1
-    (rdictModules_placed_uniform hw hplaced) H56 rfl rfl hKmin hPrivCap
+    (rdictModules_placed_uniform hw hplaced) H56 rfl rfl rfl hKmin hPrivCap
     hhash0 hNoClear hp hvalid hclosed hlen hwords hpriv_in hGood n d
 
 /-- **Uniform-constant `Vizing.DS9.rdictOracle` Corollary C.1 bridge (no `rdictClear` calls)**:
@@ -206,7 +206,7 @@ theorem rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1_uniform {α : Ty
       coins {ω | ∃ out cost, RunsTo w p (enc x) ω out cost ∧ Good x out ∧
         cost ≤ (T_A x + 2) + rdictTimeOneCorC1 K_rdictAttempt H56.C_fail d (T_A x) K} :=
   rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1
-    (rdictModules_placed_uniform hw hplaced) H56 rfl rfl hKmin hPrivCap
+    (rdictModules_placed_uniform hw hplaced) H56 rfl rfl rfl hKmin hPrivCap
     hhash0 hNoClear hp hvalid hclosed hlen hwords hpriv_in hGood hnK d
 
 /-- Linked-program specialization of

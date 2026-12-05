@@ -178,7 +178,7 @@ starting at a closed state (`ds₀ (3, 0) = none`) and `PrivCapLe isPriv rdictMe
 theorem rdict_once_theorem_1_1 {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {input : List ℕ} (hwords : ∀ v ∈ input, v < 2 ^ w)
@@ -194,7 +194,7 @@ theorem rdict_once_theorem_1_1 {w : ℕ} {p : Program} {dp : RDictProcs}
         ((max n 2 : ENNReal)⁻¹ ^ d) / 2 := by
   rintro ops ⟨ds', hAcc⟩ hlen
   have hValid :=
-    modelAccepts_rdictModelOnce_validOps R.hDistinct hmem hcb hKmin hPrivCap hclosed hAcc
+    modelAccepts_rdictModelOnce_validOps R.hDistinct hmem hcb hkb hKmin hPrivCap hclosed hAcc
   exact rdict_multi_theorem_1_1_of_model R H56 (callerAgreeModel_rdictModelOnce R.hDistinct isPriv)
     hwords hpriv_in ds₀ ops hValid ⟨ds', hAcc⟩ hlen
 
@@ -207,7 +207,7 @@ starting at a closed state (`ds₀ (3, 0) = none`), `PrivCapLe isPriv rdictMemSi
 theorem rdict_once_corollary_C_1 {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {input : List ℕ} (hwords : ∀ v ∈ input, v < 2 ^ w)
@@ -223,7 +223,7 @@ theorem rdict_once_corollary_C_1 {w : ℕ} {p : Program} {dp : RDictProcs}
         ((max n 2 : ENNReal)⁻¹ ^ d) / 2 := by
   rintro ops ⟨ds', hAcc⟩ hlen
   have hValid :=
-    modelAccepts_rdictModelOnce_validOps R.hDistinct hmem hcb hKmin hPrivCap hclosed hAcc
+    modelAccepts_rdictModelOnce_validOps R.hDistinct hmem hcb hkb hKmin hPrivCap hclosed hAcc
   exact rdict_multi_corollary_C_1_of_model R H56 (callerAgreeModel_rdictModelOnce R.hDistinct isPriv)
     hwords hpriv_in ds₀ hnK ops hValid ⟨ds', hAcc⟩ hlen
 
@@ -238,7 +238,7 @@ probability at most `((max n 2 : ENNReal)⁻¹ ^ d) / 2`. -/
 theorem rdict_combine_omeetsP_theorem_1_1 {α : Type*} {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop} {T_A : α → ℕ}
@@ -259,7 +259,7 @@ theorem rdict_combine_omeetsP_theorem_1_1 {α : Type*} {w : ℕ} {p : Program} {
     (ValidOps := fun _ ops => ∃ ds', ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds')
     hhash0 hp ds₀ hvalid hlen hwords hpriv_in hGood
     (fun _ ds' _ _ hAcc => ⟨ds', hAcc⟩)
-    (rdict_once_theorem_1_1 R H56 hmem hcb hKmin hPrivCap hwords hpriv_in hclosed)
+    (rdict_once_theorem_1_1 R H56 hmem hcb hkb hKmin hPrivCap hwords hpriv_in hclosed)
 
 /-- **End-to-end Corollary C.1 assembly bridge (`combine_omeetsP_of_accepts`)**:
 takes an unlogged `OMeetsP` entry judgment under `rdictOracleOnce w dp isPriv` together with
@@ -270,7 +270,7 @@ factor) and dictionary failure probability at most `((max n 2 : ENNReal)⁻¹ ^ 
 theorem rdict_combine_omeetsP_corollary_C_1 {α : Type*} {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop} {T_A : α → ℕ}
@@ -291,13 +291,13 @@ theorem rdict_combine_omeetsP_corollary_C_1 {α : Type*} {w : ℕ} {p : Program}
     (ValidOps := fun _ ops => ∃ ds', ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds')
     hhash0 hp ds₀ hvalid hlen hwords hpriv_in hGood
     (fun _ ds' _ _ hAcc => ⟨ds', hAcc⟩)
-    (rdict_once_corollary_C_1 R H56 hmem hcb hKmin hPrivCap hwords hpriv_in hclosed hnK)
+    (rdict_once_corollary_C_1 R H56 hmem hcb hkb hKmin hPrivCap hwords hpriv_in hclosed hnK)
 
 /-- **End-to-end Theorem 1.1 assembly bridge (`combine_omeetsTail_of_accepts`)**. -/
 theorem rdict_combine_omeetsTail_theorem_1_1 {α : Type*} {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop}
@@ -321,13 +321,13 @@ theorem rdict_combine_omeetsTail_theorem_1_1 {α : Type*} {w : ℕ} {p : Program
     (ValidOps := fun _ ops => ∃ ds', ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds')
     hhash0 hp ds₀ hvalid hlen hwords hpriv_in hGood
     (fun _ ds' _ _ hAcc => ⟨ds', hAcc⟩) hδ hT
-    (rdict_once_theorem_1_1 R H56 hmem hcb hKmin hPrivCap hwords hpriv_in hclosed)
+    (rdict_once_theorem_1_1 R H56 hmem hcb hkb hKmin hPrivCap hwords hpriv_in hclosed)
 
 /-- **End-to-end Corollary C.1 assembly bridge (`combine_omeetsTail_of_accepts`)**. -/
 theorem rdict_combine_omeetsTail_corollary_C_1 {α : Type*} {w : ℕ} {p : Program} {dp : RDictProcs}
     (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop}
@@ -351,7 +351,7 @@ theorem rdict_combine_omeetsTail_corollary_C_1 {α : Type*} {w : ℕ} {p : Progr
     (ValidOps := fun _ ops => ∃ ds', ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds')
     hhash0 hp ds₀ hvalid hlen hwords hpriv_in hGood
     (fun _ ds' _ _ hAcc => ⟨ds', hAcc⟩) hδ hT
-    (rdict_once_corollary_C_1 R H56 hmem hcb hKmin hPrivCap hwords hpriv_in hclosed hnK)
+    (rdict_once_corollary_C_1 R H56 hmem hcb hkb hKmin hPrivCap hwords hpriv_in hclosed hnK)
 
 /-! ### 5. Direct `Vizing.DS9.rdictOracle` bridges when procedure `0` never calls `rdictClear` -/
 
@@ -519,7 +519,8 @@ theorem execO_ofModel_withLog_allCalls {σ : Type} {w : ℕ} {p : Program}
 
 private theorem omeetsP_rdictOracle_noClear_to_withLog {α : Type*} {w : ℕ} {p : Program}
     {dp : RDictProcs} {isPriv : ℕ → Bool} {C_fail K : ℕ}
-    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * C_fail ≤ dp.kMin ^ 7) (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop} {T_A : α → ℕ}
     {GoodO : α → Vizing.DS9.DictState → List ℕ → Vizing.DS9.DictState → Prop}
@@ -564,7 +565,7 @@ private theorem omeetsP_rdictOracle_noClear_to_withLog {α : Type*} {w : ℕ} {p
     obtain ⟨fuel, hf_eq⟩ := hrunLog
     exact execO_ofModel_withLog_allCalls hbodyNC (fun _ h => by cases h) hf_eq
   have hValidOps :=
-    modelAccepts_rdictModel_validOps_of_noClear hdp hmem hcb hKmin hPrivCap hclosed hacc hnoC
+    modelAccepts_rdictModel_validOps_of_noClear hdp hmem hcb hkb hKmin hPrivCap hclosed hacc hnoC
   refine ⟨o, st', (ds', ops), k, h', c', hrunLog, ?_, hd', hin', hok', hk⟩
   refine Assn.mul_le_mul_of_le (fun h₁ c₁ H => ?_) le_rfl h' c' hq
   obtain ⟨out, hpost⟩ := (Assn.iSup_apply _ _ _).mp H
@@ -581,7 +582,7 @@ probability at most `((max n 2 : ENNReal)⁻¹ ^ d) / 2`. -/
 theorem rdict_combine_omeetsP_rdictOracle_noClear_theorem_1_1 {α : Type*} {w : ℕ} {p : Program}
     {dp : RDictProcs} (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop} {T_A : α → ℕ}
@@ -600,7 +601,7 @@ theorem rdict_combine_omeetsP_rdictOracle_noClear_theorem_1_1 {α : Type*} {w : 
       coins {ω | ∃ out cost, RunsTo w p (enc x) ω out cost ∧ Good x out ∧
         cost ≤ (T_A x + 2) + rdictTimeOneThm11 (rdictAttemptCostK R.B) n d (T_A x) K} := by
   have hpLog := omeetsP_rdictOracle_noClear_to_withLog (C_fail := H56.C_fail) (K := K)
-    R.hDistinct hmem hcb hKmin hPrivCap hhash0 hNoClear hp hclosed hGood
+    R.hDistinct hmem hcb hkb hKmin hPrivCap hhash0 hNoClear hp hclosed hGood
   exact HashCond.combine_omeetsP_entryFor
     (Valid := fun y d => Valid y d ∧ y = x ∧ d = ds₀) (Good := Good)
     (ValidOps := fun _ ops =>
@@ -619,7 +620,7 @@ factor) and dictionary failure probability at most `((max n 2 : ENNReal)⁻¹ ^ 
 theorem rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1 {α : Type*} {w : ℕ} {p : Program}
     {dp : RDictProcs} (R : RDictPlaced w p dp)
     (H56 : DictProp56Hyp w p R.fCreate R.fLookup R.fDelete R.fInsert)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * H56.C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} {K : ℕ} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {enc : α → List ℕ} {Valid : α → Vizing.DS9.DictState → Prop} {T_A : α → ℕ}
@@ -638,7 +639,7 @@ theorem rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1 {α : Type*} {w 
       coins {ω | ∃ out cost, RunsTo w p (enc x) ω out cost ∧ Good x out ∧
         cost ≤ (T_A x + 2) + rdictTimeOneCorC1 (rdictAttemptCostK R.B) H56.C_fail d (T_A x) K} := by
   have hpLog := omeetsP_rdictOracle_noClear_to_withLog (C_fail := H56.C_fail) (K := K)
-    R.hDistinct hmem hcb hKmin hPrivCap hhash0 hNoClear hp hclosed hGood
+    R.hDistinct hmem hcb hkb hKmin hPrivCap hhash0 hNoClear hp hclosed hGood
   exact HashCond.combine_omeetsP_entryFor
     (Valid := fun y d => Valid y d ∧ y = x ∧ d = ds₀) (Good := Good)
     (ValidOps := fun _ ops =>
@@ -707,8 +708,12 @@ theorem rdictModelOnce_accepts_example {w D : ℕ}
       rw [dictUsedOpenState, Function.update_of_ne (by decide : keyDictColors ≠ keyDictUsed),
         dictOpenState_colors] at h
       cases h
+    have hkr : KeyInRange (dictUsedOpenState D K (w / 2)) 4 := fun _ h => by
+      rw [dictUsedOpenState, Function.update_of_ne (by decide : keyDictKeys ≠ keyDictUsed),
+        dictOpenState_keys] at h
+      cases h
     exact (rdictModel_fInsert_some_iff hdist).mpr
-      ⟨D, K, 4, 2, 7, rfl, hds1_0, hds1_1, by omega, by omega, by omega, by omega, hcr, hlive, rfl, rfl⟩
+      ⟨D, K, 4, 2, 7, rfl, hds1_0, hds1_1, by omega, by omega, by omega, by omega, hcr, hkr, hlive, rfl, rfl⟩
   have hds2_0 : Function.update (dictUsedOpenState D K (w / 2)) (4, 2) (some 7) (3, 0) = some D := by
     rw [Function.update_of_ne (by decide)]; exact hds1_0
   have hst2 : rdictModelOnce w dp isPriv
@@ -732,7 +737,7 @@ theorem rdictModelOnce_accepts_example {w D : ℕ}
   have hAcc : ModelAccepts (rdictModelOnce w dp isPriv) Vizing.DS9.DictState.empty ops dictUsedClosedState :=
     ModelAccepts.cons hst0 (ModelAccepts.cons hst1 (ModelAccepts.cons hst2
       (ModelAccepts.cons hst3 (ModelAccepts.singleton hst4))))
-  have hValid := modelAccepts_rdictModelOnce_validOps hdist rfl rfl
+  have hValid := modelAccepts_rdictModelOnce_validOps hdist rfl rfl rfl
     eight_mul_C_dictFail_le_rdictKMin_pow hPrivCap rfl hAcc
   exact ⟨hPrivCap, hdisj, hAcc, hValid⟩
 

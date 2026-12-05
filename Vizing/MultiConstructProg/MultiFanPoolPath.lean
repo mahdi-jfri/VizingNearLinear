@@ -407,6 +407,7 @@ def multiPathExtendFullSpec (w : ℕ) : OSpec DictState MultiExtendFullCtx where
         ds (3, 1) = some c.cCfg.dictK ∧
         16 * c.fpCfg.m ≤ c.cCfg.dictK ∧
         ColorInRange ds (max c.xV c.yV) ∧
+        KeyInRange ds (4 * min c.xV c.yV + 2) ∧
         c.S ⊆ Finset.range c.fpCfg.m ∧
         ParDictInv c.G c.S ds⌝ *
       multiFanPoolDS w fpH c.metaBuf c.fpCfg c.G c.ℱ c.fanMap c.fMeta c.pref c.S c.fb c.lb
@@ -430,7 +431,7 @@ theorem multiPathExtendFullProg_omeets {w : ℕ} {dp : RDictProcs} {p : Program}
     OMeets (rdictOracle w dp isPriv) w p f
       ((multiPathExtendFullSpec w).withCost fun _ _ => 250) := by
   have hO : (rdictOracle w dp isPriv).call f = none := rdictOracle_call_of_not_isHash hf
-  sep_enter c with hfid_lt hFmap he_lt he_not hx hend hkey hopen hcap hcap_ge hcr hS_sub hpar
+  sep_enter c with hfid_lt hFmap he_lt he_not hx hend hkey hopen hcap hcap_ge hcr hkr hS_sub hpar
   sep_words
   have hWfp : FanPoolWordOk w c.fpCfg := by assumption
   sep_apply multiFanPoolDS_eq w fpH c.metaBuf c.fpCfg c.G c.ℱ c.fanMap c.fMeta c.pref c.S c.fb c.lb

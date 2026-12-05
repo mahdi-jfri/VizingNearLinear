@@ -434,6 +434,7 @@ structure CorC1DictHyp (p : Program) (dp : DS9.RDictProcs) where
   C_fail : ℕ
   hmem : dp.memSize = DictWrap.rdictMemSize
   hcb : dp.colorBound = none
+  hkb : dp.keyBound = none
   hdpKMin : 2 ≤ dp.kMin
   hKmin : 8 * C_fail ≤ dp.kMin ^ 7
   R : ∀ w, 4096 < 2 ^ w → DictWrap.RDictPlaced w p dp
@@ -802,7 +803,7 @@ theorem corollary_C_1_1_of_callees (C : CorC1SimpleCallees) :
   have hwb := appCLinearWordC_bounds L.cfg.toExtendToCfg L.vCfg L.dp.kMin L.hcProg_space n es
   have h4096 : 4096 < 2 ^ w := hwb.2.2.2.2.2
   have hvalid : CorC1SimpleValid L.cfg L.vCfg L.cProg L.dp isPriv w x DS9.DictState.empty :=
-    ⟨rfl, C.dict.hdpKMin, C.dict.hmem, C.dict.hcb, rfl, hwb.1, hwb.2.2.1, hwb.2.2.2.1, hwb.2.2.2.2.1, h4096,
+    ⟨rfl, C.dict.hdpKMin, C.dict.hmem, C.dict.hcb, C.dict.hkb, rfl, hwb.1, hwb.2.2.1, hwb.2.2.2.1, hwb.2.2.2.2.1, h4096,
       appCIsPriv_alg L.cfg.toExtendToCfg L.vCfg L.dp.kMin n m,
       fun hm => appCIsPriv_dict L.cfg.toExtendToCfg L.vCfg L.dp.kMin hm⟩
   have hPrivCap : DictWrap.PrivCapLe isPriv DictWrap.rdictMemSize K_sess :=
@@ -818,7 +819,7 @@ theorem corollary_C_1_1_of_callees (C : CorC1SimpleCallees) :
     n_le_two_mul_appCEffDictCap L.cfg.toExtendToCfg L.vCfg L.dp.kMin (appCSimple_n_le_two_mul_m x)
   have hmain := corC1Simple_main_omeetsP C w isPriv h4096 d
   have hcomb := DictWrap.rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1
-    (C.dict.R w h4096) (C.dict.H56 w h4096) C.dict.hmem C.dict.hcb
+    (C.dict.R w h4096) (C.dict.H56 w h4096) C.dict.hmem C.dict.hcb C.dict.hkb
     (by rw [C.dict.hC_fail w h4096]; exact C.dict.hKmin)
     hPrivCap hhash0 hNoClear hmain hvalid rfl hlen_x hwords_x hpriv_in (fun _ _ h => h) hnK d
   rw [corC1_add_halves_prob n d] at hcomb
@@ -1173,7 +1174,7 @@ theorem corollary_C_1_2_of_callees (C : CorC1MultiCallees) :
   have hwb := appCLinearWordC_bounds L.cfg.toExtendToCfg L.vCfg L.dp.kMin L.hcProg_space n es
   have h4096 : 4096 < 2 ^ w := hwb.2.2.2.2.2
   have hvalid : CorC1MultiValid L.cfg L.vCfg L.cProg L.dp isPriv w x DS9.DictState.empty :=
-    ⟨rfl, C.dict.hdpKMin, C.dict.hmem, C.dict.hcb, rfl, hwb.1, hwb.2.2.1, hwb.2.2.2.1, hwb.2.2.2.2.1, h4096,
+    ⟨rfl, C.dict.hdpKMin, C.dict.hmem, C.dict.hcb, C.dict.hkb, rfl, hwb.1, hwb.2.2.1, hwb.2.2.2.1, hwb.2.2.2.2.1, h4096,
       appCIsPriv_alg L.cfg.toExtendToCfg L.vCfg L.dp.kMin n m,
       fun hm => appCIsPriv_dict L.cfg.toExtendToCfg L.vCfg L.dp.kMin hm⟩
   have hPrivCap : DictWrap.PrivCapLe isPriv DictWrap.rdictMemSize K_sess :=
@@ -1189,7 +1190,7 @@ theorem corollary_C_1_2_of_callees (C : CorC1MultiCallees) :
     n_le_two_mul_appCEffDictCap L.cfg.toExtendToCfg L.vCfg L.dp.kMin (appCMulti_n_le_two_mul_m x)
   have hmain := corC1Multi_main_omeetsP C w isPriv h4096 d
   have hcomb := DictWrap.rdict_combine_omeetsP_rdictOracle_noClear_corollary_C_1
-    (C.dict.R w h4096) (C.dict.H56 w h4096) C.dict.hmem C.dict.hcb
+    (C.dict.R w h4096) (C.dict.H56 w h4096) C.dict.hmem C.dict.hcb C.dict.hkb
     (by rw [C.dict.hC_fail w h4096]; exact C.dict.hKmin)
     hPrivCap hhash0 hNoClear hmain hvalid rfl hlen_x hwords_x hpriv_in (fun _ _ h => h) hnK d
   rw [corC1_add_halves_prob n d] at hcomb
@@ -1826,7 +1827,7 @@ private-memory preconditions hold simultaneously for every valid input graph. -/
 theorem appC_valid_satisfiable (extCfg : ExtendToGenCfg) (mCfg : MultiExtendToGenCfg)
     (vCfg : VizingBatchExtendCfg) (dp : DS9.RDictProcs)
     (hKmin2 : 2 ≤ dp.kMin) (hmem : dp.memSize = DictWrap.rdictMemSize)
-    (hcb : dp.colorBound = none) :
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none) :
     (∀ (x : AppCSimpleInput) (c : ℕ), appCLinearWordC extCfg.toExtendToCfg vCfg dp.kMin ≤ c →
       CorC1SimpleValid extCfg vCfg c dp
         (appCIsPriv extCfg.toExtendToCfg vCfg dp.kMin x.n x.es.length)
@@ -1838,12 +1839,12 @@ theorem appC_valid_satisfiable (extCfg : ExtendToGenCfg) (mCfg : MultiExtendToGe
   constructor
   · intro x c hc
     have hb := appCLinearWordC_bounds extCfg.toExtendToCfg vCfg dp.kMin hc x.n x.es
-    exact ⟨rfl, hKmin2, hmem, hcb, rfl, hb.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2,
+    exact ⟨rfl, hKmin2, hmem, hcb, hkb, rfl, hb.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2,
       appCIsPriv_alg extCfg.toExtendToCfg vCfg dp.kMin x.n x.es.length,
       fun hm => appCIsPriv_dict extCfg.toExtendToCfg vCfg dp.kMin hm⟩
   · intro x c hc
     have hb := appCLinearWordC_bounds mCfg.toExtendToCfg vCfg dp.kMin hc x.n x.es
-    exact ⟨rfl, hKmin2, hmem, hcb, rfl, hb.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2,
+    exact ⟨rfl, hKmin2, hmem, hcb, hkb, rfl, hb.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2,
       appCIsPriv_alg mCfg.toExtendToCfg vCfg dp.kMin x.n x.es.length,
       fun hm => appCIsPriv_dict mCfg.toExtendToCfg vCfg dp.kMin hm⟩
 

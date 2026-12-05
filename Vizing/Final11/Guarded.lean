@@ -432,6 +432,7 @@ def vizing_layout : Theorem11Layout where
   harrayMod := vizing_placed_array
   hdp_mem := rfl
   hdp_cb := rfl
+  hdp_kb := rfl
   hdp_kMin := rfl
   hhash_nonDict := vizing_hhash_nonDict
   hNoClear := vizing_hNoClear

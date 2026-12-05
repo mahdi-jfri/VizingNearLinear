@@ -112,6 +112,7 @@ def mkCorC1DictHyp {p : Program} {idx : String → ℕ} {dp : RDictProcs}
   C_fail := Vizing.Dict.C_dictFail
   hmem := hdp ▸ rfl
   hcb := hdp ▸ rfl
+  hkb := hdp ▸ rfl
   hdpKMin := hdp ▸ rdictKMin_ge_two
   hKmin := hdp ▸ eight_mul_C_dictFail_le_rdictKMin_pow
   R := fun w hw => hdp ▸ rdictModules_placed_uniform (by omega) hRDictP

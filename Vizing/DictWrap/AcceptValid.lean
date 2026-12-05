@@ -2,7 +2,7 @@ module
 
 public import Vizing.DictWrap.MultiSession
 public import Vizing.Prob.OracleLog
-import Vizing.DS9.DictColors
+import Vizing.DS9.DictKeys
 import Mathlib.Tactic
 
 /-!
@@ -78,10 +78,10 @@ theorem callerAgreeModel_rdictModel {w : ℕ} {dp : RDictProcs} (hdp : dp.Distin
   unfold CallerAgree at hRel
   by_cases hfI : f = dp.fInit
   · subst hfI
-    obtain ⟨D, K, bWord, rfl, _, _, rfl, rfl⟩ := rdictModel_fInit_some_iff.mp hM₂
+    obtain ⟨D, K, bWord, rfl, _, _, _, rfl, rfl⟩ := rdictModel_fInit_some_iff.mp hM₂
     simp only [rdictPlainModel, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at hM₁
     rcases hM₁ with ⟨rfl, rfl⟩
-    exact ⟨rfl, (dictCallerState_seed dp.colorBound D K bWord).symm⟩
+    exact ⟨rfl, (dictCallerState_seedKeys dp.keyBound dp.colorBound D K bWord).symm⟩
   · by_cases hfL : f = dp.fLookup
     · subst hfL
       obtain ⟨D, k1, k2, rfl, _, htag, _, _, rfl, hres⟩ :=
@@ -101,7 +101,7 @@ theorem callerAgreeModel_rdictModel {w : ℕ} {dp : RDictProcs} (hdp : dp.Distin
         exact ⟨hres.2.symm, rfl⟩
     · by_cases hfIn : f = dp.fInsert
       · subst hfIn
-        obtain ⟨D, K, k1, k2, v, rfl, _, _, htag, _, _, _, _, _, rfl, rfl⟩ :=
+        obtain ⟨D, K, k1, k2, v, rfl, _, _, htag, _, _, _, _, _, _, rfl, rfl⟩ :=
           (rdictModel_fInsert_some_iff hdp).mp hM₂
         simp only [rdictPlainModel, hfI, hfL, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at hM₁
         rcases hM₁ with ⟨rfl, rfl⟩
@@ -289,7 +289,7 @@ theorem accepts_rdictModel_open_decomp {w : ℕ} {dp : RDictProcs} (hdp : dp.Dis
           exact hcnt
       · by_cases hfIn : f = dp.fInsert
         · subst hfIn
-          obtain ⟨D', K', k1, k2, v, rfl, hopen, hcap, htag, hk1, hk2, hv, _, hlive, rfl, rfl⟩ :=
+          obtain ⟨D', K', k1, k2, v, rfl, hopen, hcap, htag, hk1, hk2, hv, _, _, hlive, rfl, rfl⟩ :=
             (rdictModel_fInsert_some_iff hdp).mp hstep
           rw [hInv.hHandle] at hopen; rcases Option.some.inj hopen with rfl
           rw [hInv.hCap] at hcap; rcases Option.some.inj hcap with rfl
@@ -351,7 +351,8 @@ Every log `ops` accepted from a closed state (`ds₀ (3, 0) = none`) decomposes 
 sessions `sessions`, one per `rdictInit` call, with every non-last session closed (`hasClear = true`)
 and every session satisfying `s.Valid w isPriv`, `dp.kMin ≤ s.k`, and `RDictInitOk`. -/
 theorem modelAccepts_rdictModel_sessions {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
-    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) {isPriv : ℕ → Bool} :
+    (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
+    {isPriv : ℕ → Bool} :
     ∀ (n : ℕ) (ops : List (ℕ × List ℕ)) {ds₀ ds' : Vizing.DS9.DictState},
       ops.length ≤ n →
       ds₀ (3, 0) = none →
@@ -403,8 +404,8 @@ theorem modelAccepts_rdictModel_sessions {w : ℕ} {dp : RDictProcs} (hdp : dp.D
                 rw [hclosed] at hopen; cases hopen
               · simp [rdictModel, hne, hfL, hfIn, hfD, hfC] at hstep
       subst hfI
-      obtain ⟨D, K, bWord, rfl, _, hok, rfl, rfl⟩ := rdictModel_fInit_some_iff.mp hstep
-      rw [hcb, dictSeed_none] at htl
+      obtain ⟨D, K, bWord, rfl, _, hok, _, rfl, rfl⟩ := rdictModel_fInit_some_iff.mp hstep
+      rw [hkb, dictSeedKeys_none, hcb, dictSeed_none] at htl
       have hInv := openModelInv_of_init hok
       obtain ⟨dops, hasClear, rem, htl_eq, hvalid, hnc, hc, hcnt⟩ :=
         accepts_rdictModel_open_decomp hdp tl hInv htl
@@ -456,14 +457,15 @@ theorem modelAccepts_rdictModel_sessions {w : ℕ} {dp : RDictProcs} (hdp : dp.D
 /-- Any accepted log of `Vizing.DS9.rdictModel` from a closed state satisfies `RDictValidOps` with
 `K_cap = (# of rdictInit calls) * K` and `K_max = K`, under `PrivCapLe isPriv rdictMemSize K`. -/
 theorem modelAccepts_rdictModel_validOps_multi {w C_fail K : ℕ} {dp : RDictProcs}
-    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {ds₀ ds' : Vizing.DS9.DictState} (hclosed : ds₀ (3, 0) = none)
     {ops : List (ℕ × List ℕ)} (hAcc : ModelAccepts (rdictModel w dp isPriv) ds₀ ops ds') :
     RDictValidOps w C_fail dp isPriv (ops.countP (fun c => c.1 == dp.fInit) * K) K ops := by
   obtain ⟨sessions, henc, hlen, hval, hclr, hempty, _⟩ :=
-    modelAccepts_rdictModel_sessions hdp hmem hcb ops.length ops le_rfl hclosed hAcc
+    modelAccepts_rdictModel_sessions hdp hmem hcb hkb ops.length ops le_rfl hclosed hAcc
   cases hss : sessions with
   | nil =>
     exact Or.inl (hempty hss).1
@@ -513,14 +515,15 @@ If `ops` is accepted by `Vizing.DS9.rdictModel` from a closed state and contains
 `rdictInit` call (whether closed or left open at the end), then `RDictValidOps` holds with
 `K_cap = K` and `K_max = K`. -/
 theorem modelAccepts_rdictModel_validOps_one {w C_fail K : ℕ} {dp : RDictProcs}
-    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {ds₀ ds' : Vizing.DS9.DictState} (hclosed : ds₀ (3, 0) = none)
     {ops : List (ℕ × List ℕ)} (hAcc : ModelAccepts (rdictModel w dp isPriv) ds₀ ops ds')
     (hOnce : ops.countP (fun c => c.1 == dp.fInit) ≤ 1) :
     RDictValidOps w C_fail dp isPriv K K ops := by
-  have h := modelAccepts_rdictModel_validOps_multi hdp hmem hcb hKmin hPrivCap hclosed hAcc
+  have h := modelAccepts_rdictModel_validOps_multi hdp hmem hcb hkb hKmin hPrivCap hclosed hAcc
   rcases h with rfl | ⟨J, sessions, henc, hSV, hCap, hMax⟩
   · exact Or.inl rfl
   · refine Or.inr ⟨J, sessions, henc, hSV, le_trans hCap ?_, hMax⟩
@@ -530,7 +533,8 @@ theorem modelAccepts_rdictModel_validOps_one {w C_fail K : ℕ} {dp : RDictProcs
 /-- If `ops` never calls `dp.fClear`, then `ModelAccepts (rdictModel ...)` forces at most one
 `rdictInit` call, giving `RDictValidOps w C_fail dp isPriv K K ops`. -/
 theorem modelAccepts_rdictModel_validOps_of_noClear {w C_fail K : ℕ} {dp : RDictProcs}
-    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {ds₀ ds' : Vizing.DS9.DictState} (hclosed : ds₀ (3, 0) = none)
@@ -538,7 +542,7 @@ theorem modelAccepts_rdictModel_validOps_of_noClear {w C_fail K : ℕ} {dp : RDi
     (hNoClear : ∀ c ∈ ops, c.1 ≠ dp.fClear) :
     RDictValidOps w C_fail dp isPriv K K ops := by
   obtain ⟨sessions, henc, hlen, _, hclr, _, _⟩ :=
-    modelAccepts_rdictModel_sessions hdp hmem hcb ops.length ops le_rfl hclosed hAcc
+    modelAccepts_rdictModel_sessions hdp hmem hcb hkb ops.length ops le_rfl hclosed hAcc
   have hOnce : ops.countP (fun c => c.1 == dp.fInit) ≤ 1 := by
     rw [← hlen]
     by_contra hgt
@@ -552,7 +556,7 @@ theorem modelAccepts_rdictModel_validOps_of_noClear {w C_fail K : ℕ} {dp : RDi
         rintro _ rfl; exact hmemC
       exact this ops henc
     exact hNoClear _ hmemC' rfl
-  exact modelAccepts_rdictModel_validOps_one hdp hmem hcb hKmin hPrivCap hclosed hAcc hOnce
+  exact modelAccepts_rdictModel_validOps_one hdp hmem hcb hkb hKmin hPrivCap hclosed hAcc hOnce
 
 
 end Vizing.DictWrap

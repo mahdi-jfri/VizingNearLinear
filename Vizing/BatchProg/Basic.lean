@@ -41,7 +41,8 @@ def BatchDictCleanInv (dictH K : ℕ) (ds : DictState) : Prop :=
   ds (3, 0) = some dictH ∧
   ds (3, 1) = some K ∧
   (∀ k : ℕ × ℕ, k.1 % 4 < 3 → ds k = none) ∧
-  ds keyDictColors = none
+  ds keyDictColors = none ∧
+  ds keyDictKeys = none
 
 theorem BatchDictCleanInv.open_eq {dictH K : ℕ} {ds : DictState} (h : BatchDictCleanInv dictH K ds) :
     ds (3, 0) = some dictH := h.1
@@ -55,14 +56,18 @@ theorem BatchDictCleanInv.caller_empty {dictH K : ℕ} {ds : DictState}
 
 theorem BatchDictCleanInv.colors_none {dictH K : ℕ} {ds : DictState}
     (h : BatchDictCleanInv dictH K ds) :
-    ds keyDictColors = none := h.2.2.2
+    ds keyDictColors = none := h.2.2.2.1
+
+theorem BatchDictCleanInv.keys_none {dictH K : ℕ} {ds : DictState}
+    (h : BatchDictCleanInv dictH K ds) :
+    ds keyDictKeys = none := h.2.2.2.2
 
 theorem BatchDictCleanInv.of_preservesNonPhi_and_clear {dictH K : ℕ} {ds₀ ds₁ : DictState}
     (hclean : BatchDictCleanInv dictH K ds₀)
     (hpres : DictPreservesNonPhi ds₀ ds₁)
     (hclr : ∀ k : ℕ × ℕ, k.1 % 4 = 0 → ds₁ k = none) :
     BatchDictCleanInv dictH K ds₁ := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [hpres (3, 0) (by decide)]; exact hclean.open_eq
   · rw [hpres (3, 1) (by decide)]; exact hclean.cap_eq
   · intro k hk
@@ -70,6 +75,7 @@ theorem BatchDictCleanInv.of_preservesNonPhi_and_clear {dictH K : ℕ} {ds₀ ds
     · exact hclr k h0
     · rw [hpres k h0]; exact hclean.caller_empty k hk
   · exact hpres.eq_dictColors.trans hclean.colors_none
+  · exact hpres.eq_dictKeys.trans hclean.keys_none
 
 /-! ### Full-graph input bundle and `EdgeGraph ℕ ℕ` bridge -/
 

@@ -2,7 +2,7 @@ module
 
 public import Vizing.DictWrap.AcceptValid
 public import Vizing.Prob.OTail
-import Vizing.DS9.DictColors
+import Vizing.DS9.DictKeys
 import Mathlib.Tactic
 
 /-!
@@ -204,7 +204,7 @@ private theorem rdictModelOnce_preserves_used {w : ℕ} {dp : RDictProcs} (hdp :
         exact hused
       · by_cases hfIn : f = dp.fInsert
         · subst hfIn
-          obtain ⟨_, _, k1, k2, _, _, _, _, htag, _, _, _, _, _, _, rfl⟩ :=
+          obtain ⟨_, _, k1, k2, _, _, _, _, htag, _, _, _, _, _, _, _, rfl⟩ :=
             (rdictModel_fInsert_some_iff hdp).mp hstep
           have hne : (3, 3) ≠ (k1, k2) := fun h => by have := congrArg Prod.fst h; omega
           rw [Function.update_of_ne hne]; exact hused
@@ -232,7 +232,7 @@ private theorem rdictModelOnce_no_init_of_used {w : ℕ} {dp : RDictProcs} (hdp 
     simp [hneI, ih hused₁ htl]
 
 private theorem rdictModelOnce_step_to_rdictModel {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
-    (hcb : dp.colorBound = none)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     {isPriv : ℕ → Bool} {ds₁ ds₂ ds₁' : Vizing.DS9.DictState} {f u : ℕ} {args : List ℕ}
     (hEq : ∀ k, k ≠ (3, 3) → ds₁ k = ds₂ k)
     (hstep : rdictModelOnce w dp isPriv ds₁ f args = some (u, ds₁')) :
@@ -259,7 +259,8 @@ private theorem rdictModelOnce_step_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
             rcases Option.some.inj hstep with ⟨rfl, rfl⟩
             refine ⟨dictOpenState D K bWord,
               rdictModel_fInit_some_iff.mpr
-                ⟨D, K, bWord, rfl, h0 ▸ hcond.1, hcond.2.2, rfl, by rw [hcb, dictSeed_none]⟩,
+                ⟨D, K, bWord, rfl, h0 ▸ hcond.1, hcond.2.2, keyBoundFits_of_none hkb, rfl,
+                  by rw [hkb, dictSeedKeys_none, hcb, dictSeed_none]⟩,
               fun k hk => ?_⟩
             unfold dictUsedOpenState keyDictUsed
             rw [Function.update_of_ne hk]
@@ -293,10 +294,12 @@ private theorem rdictModelOnce_step_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
           ⟨D, k1, k2, rfl, h0 ▸ hopen, htag, hk1, hk2, rfl, hres⟩, hEq⟩
       · by_cases hfIn : f = dp.fInsert
         · subst hfIn
-          obtain ⟨D, K, k1, k2, v, rfl, hopen, hcap, htag, hk1, hk2, hv, hcr, hlive, rfl, rfl⟩ :=
+          obtain ⟨D, K, k1, k2, v, rfl, hopen, hcap, htag, hk1, hk2, hv, hcr, hkr, hlive, rfl, rfl⟩ :=
             (rdictModel_fInsert_some_iff hdp).mp hstep
           have hcr₂ : ColorInRange ds₂ k2 :=
             colorInRange_of_eq_colors (hEq keyDictColors (by decide)).symm hcr
+          have hkr₂ : KeyInRange ds₂ k1 :=
+            keyInRange_of_eq_keys (hEq keyDictKeys (by decide)).symm hkr
           have hlive₂ : LiveTagCardLe (Function.update ds₂ (k1, k2) (some v)) (k1 % 4) (K / 8) := by
             obtain ⟨keys, hnd, hlen, hmem⟩ := hlive
             refine ⟨keys, hnd, hlen, fun p hp hne => hmem p hp ?_⟩
@@ -307,7 +310,7 @@ private theorem rdictModelOnce_step_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
               rwa [hEq p hp33]
           refine ⟨Function.update ds₂ (k1, k2) (some v),
             (rdictModel_fInsert_some_iff hdp).mpr
-              ⟨D, K, k1, k2, v, rfl, h0 ▸ hopen, h1 ▸ hcap, htag, hk1, hk2, hv, hcr₂, hlive₂, rfl, rfl⟩,
+              ⟨D, K, k1, k2, v, rfl, h0 ▸ hopen, h1 ▸ hcap, htag, hk1, hk2, hv, hcr₂, hkr₂, hlive₂, rfl, rfl⟩,
             fun p hp => ?_⟩
           by_cases hpk : p = (k1, k2)
           · subst hpk; simp
@@ -329,7 +332,7 @@ private theorem rdictModelOnce_step_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
 `ds₀ (3, 3) = none`) is also accepted by `Vizing.DS9.rdictModel` and contains at most one
 `rdictInit` call. -/
 theorem modelAccepts_rdictModelOnce_to_rdictModel {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
-    (hcb : dp.colorBound = none)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     {isPriv : ℕ → Bool} {ds₀ ds' : Vizing.DS9.DictState} {ops : List (ℕ × List ℕ)}
     (hAcc : ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds') :
     (∃ ds'', ModelAccepts (rdictModel w dp isPriv) ds₀ ops ds'') ∧
@@ -344,7 +347,7 @@ theorem modelAccepts_rdictModelOnce_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
     | cons hd tl ih =>
       intro d₁ d₂ d₁' hEq hA
       obtain ⟨u, d₁₁, hst, htl⟩ := ModelAccepts.cons_iff.mp hA
-      obtain ⟨d₂₁, hst₂, hEq₁⟩ := rdictModelOnce_step_to_rdictModel hdp hcb hEq hst
+      obtain ⟨d₂₁, hst₂, hEq₁⟩ := rdictModelOnce_step_to_rdictModel hdp hcb hkb hEq hst
       obtain ⟨d₂', htl₂⟩ := ih d₁₁ d₂₁ d₁' hEq₁ htl
       exact ⟨d₂', ModelAccepts.cons hst₂ htl₂⟩
   refine ⟨h1 ops ds₀ ds₀ ds' (fun _ _ => rfl) hAcc, fun hclosed => ?_⟩
@@ -376,7 +379,7 @@ theorem modelAccepts_rdictModelOnce_to_rdictModel {w : ℕ} {dp : RDictProcs} (h
               simp [hcnt0]
             | cons _ _ => simp at hstep
     · obtain ⟨ds₂₁, hst₂, _⟩ :=
-        rdictModelOnce_step_to_rdictModel hdp hcb (fun _ _ => rfl) hstep
+        rdictModelOnce_step_to_rdictModel hdp hcb hkb (fun _ _ => rfl) hstep
       exfalso
       by_cases hfL : f = dp.fLookup
       · subst hfL; obtain ⟨_, _, _, _, hopen, _⟩ := (rdictModel_fLookup_some_iff hdp).mp hst₂
@@ -397,14 +400,15 @@ If `ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds'` holds from a closed
 none`), then `RDictValidOps w C_fail dp isPriv K K ops` holds unconditionally (0 or 1 session, open
 or closed at the end, including `ops = []` with `K = 0` when `isPriv = fun _ => false`). -/
 theorem modelAccepts_rdictModelOnce_validOps {w C_fail K : ℕ} {dp : RDictProcs}
-    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize) (hcb : dp.colorBound = none)
+    (hdp : dp.Distinct) (hmem : dp.memSize = rdictMemSize)
+    (hcb : dp.colorBound = none) (hkb : dp.keyBound = none)
     (hKmin : 8 * C_fail ≤ dp.kMin ^ 7)
     {isPriv : ℕ → Bool} (hPrivCap : PrivCapLe isPriv rdictMemSize K)
     {ds₀ ds' : Vizing.DS9.DictState} (hclosed : ds₀ (3, 0) = none)
     {ops : List (ℕ × List ℕ)} (hAcc : ModelAccepts (rdictModelOnce w dp isPriv) ds₀ ops ds') :
     RDictValidOps w C_fail dp isPriv K K ops := by
-  obtain ⟨⟨ds'', hAccM⟩, hOnce⟩ := modelAccepts_rdictModelOnce_to_rdictModel hdp hcb hAcc
-  exact modelAccepts_rdictModel_validOps_one hdp hmem hcb hKmin hPrivCap hclosed hAccM (hOnce hclosed)
+  obtain ⟨⟨ds'', hAccM⟩, hOnce⟩ := modelAccepts_rdictModelOnce_to_rdictModel hdp hcb hkb hAcc
+  exact modelAccepts_rdictModel_validOps_one hdp hmem hcb hkb hKmin hPrivCap hclosed hAccM (hOnce hclosed)
 
 /-! ### 4. Pure oracle specifications for `rdictOracleOnce` -/
 
@@ -461,14 +465,14 @@ theorem rdictInsert_omeets_once {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct) 
   have hO : (rdictOracleOnce w dp isPriv).call dp.fInsert =
       some (fun ds args => rdictModelOnce w dp isPriv ds dp.fInsert args) := by
     simp [rdictOracleOnce, Oracle.ofModel]
-  refine OMeets.of_oracle_pure hO fun ⟨D, k1, k2, v⟩ args ds hwords ⟨hargs, hopen, htag, hcr, K, hK, hlive⟩ => ?_
+  refine OMeets.of_oracle_pure hO fun ⟨D, k1, k2, v⟩ args ds hwords ⟨hargs, hopen, htag, hcr, hkr, K, hK, hlive⟩ => ?_
   subst hargs
   rw [rdictModelOnce_eq_rdictModel hdp.2.1.symm hdp.2.2.2.2.2.2.2.2.1]
   have hk1 : k1 < 2 ^ w := hwords k1 (by simp)
   have hk2 : k2 < 2 ^ w := hwords k2 (by simp)
   have hv : v < 2 ^ w := hwords v (by simp)
   exact ⟨0, Function.update ds (k1, k2) (some v),
-    (rdictModel_fInsert_some_iff hdp).mpr ⟨D, K, k1, k2, v, rfl, hopen, hK, htag, hk1, hk2, hv, hcr, hlive, rfl, rfl⟩,
+    (rdictModel_fInsert_some_iff hdp).mpr ⟨D, K, k1, k2, v, rfl, hopen, hK, htag, hk1, hk2, hv, hcr, hkr, hlive, rfl, rfl⟩,
     Nat.two_pow_pos w, rfl, rfl⟩
 
 theorem rdictDelete_omeets_once {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct) {p : Program}

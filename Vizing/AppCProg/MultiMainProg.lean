@@ -127,6 +127,7 @@ def CorC1MultiValid (cfg : MultiExtendToGenCfg) (vCfg : VizingBatchExtendCfg)
   2 ≤ dp.kMin ∧
   dp.memSize = DictWrap.rdictMemSize ∧
   dp.colorBound = none ∧
+  dp.keyBound = none ∧
   w = linearWordSize cProg (encodeGraph x.n x.es) ∧
   appCTotalSpace cfg.toExtendToCfg vCfg dp.kMin x.n x.es.length + 2 < 2 ^ w ∧
   eulerWordBound cfg.toExtendToCfg x.n x.es.length < 2 ^ w ∧
@@ -1161,7 +1162,7 @@ theorem corC1MultiMainProg_omeetsP {cfg : MultiExtendToGenCfg}
       (Assn.list 0 (encodeGraph x.n x.es) *
        Assn.cells {a | 2 + 2 * m ≤ a ∧ a < 2 ^ w ∧ O.isPriv a = false} (fun _ => 0)))) ?_ ?_
   · refine OTriP.pure_pre ?_
-    rintro ⟨rfl, hclosed, hKmin2, hmem, hcb, hw_lin, htot, heul_wb, hext_wb, hv_wb, h4096, hpriv, hpriv_dict⟩
+    rintro ⟨rfl, hclosed, hKmin2, hmem, hcb, hkb, hw_lin, htot, heul_wb, hext_wb, hv_wb, h4096, hpriv, hpriv_dict⟩
     have halg : appCAlgSpace cfg.toExtendToCfg vCfg x.n x.es.length + 2 < 2 ^ w := by
       unfold appCTotalSpace at htot; omega
     have h100 : 100 < 2 ^ w := by omega
@@ -1345,7 +1346,7 @@ theorem corC1MultiMainProg_omeetsP {cfg : MultiExtendToGenCfg}
           refine (OTriP.of_otri (OTri.frame (R := $ (c_br - 1 - C_setup) * F_setup)
             (simpleSetupOpenStmt_otri (extCfg := cfg.toExtendToCfg) (vCfg := vCfg)
               (cProg := cProg) (dp := dp) (isPriv := isPriv) (ds₀ := ds₀)
-              hinit hno_init hopen hclosed hm_pos hn2 hnm hKmin2 hmem hcb hw_eq htot h4096
+              hinit hno_init hopen hclosed hm_pos hn2 hnm hKmin2 hmem hcb hkb hw_eq htot h4096
               (hpriv_dict hm_pos)))).conseq
             (fun ρ' ds' h' c' hx => ?_) (fun o ρ' ds' h' c' hx => ?_) le_rfl
           · obtain ⟨⟨rfl, rfl⟩, hH⟩ := Assn.pure_credits_apply.mp hx

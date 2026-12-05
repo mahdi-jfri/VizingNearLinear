@@ -513,7 +513,8 @@ theorem UCompInv.insert_edge {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGra
     hpres_e.eq_dictCap.trans hI.dictCap,
     hI.dictCap_ge,
     hpres_e.preserves_tag2_empty hI.tag2_empty,
-    hpres_e.preserves_dictColorsFit hI.dictColorsFit⟩
+    hpres_e.preserves_dictColorsFit hI.dictColorsFit,
+    hpres_e.preserves_dictKeysFit hI.dictKeysFit⟩
   · intro j hj
     have hne : j ≠ id := by omega
     rw [Function.update_of_ne hne]; exact hid_ge' j hj hne
@@ -701,7 +702,8 @@ theorem UCompInv.insert_fan {cCfg : ColoringCfg} {uCfg : UCompCfg} {G : EdgeGrap
     hpres_f.eq_dictCap.trans hI.dictCap,
     hI.dictCap_ge,
     hpres_f.preserves_tag2_empty hI.tag2_empty,
-    hpres_f.preserves_dictColorsFit hI.dictColorsFit⟩
+    hpres_f.preserves_dictColorsFit hI.dictColorsFit,
+    hpres_f.preserves_dictKeysFit hI.dictKeysFit⟩
   · intro j hj
     have hne : j ≠ id := by omega
     rw [Function.update_of_ne hne]; exact hid_ge' j hj hne

@@ -240,7 +240,7 @@ theorem extendToMod_lemma_10_2 {cfg : ExtendToProgCfg} {cufName colName : String
     have hPreB := hP.both "extendToIterPre" _
       (by simp [extendToMod, extendSimpleTopMod]; exact Or.inl rfl) memSize kMin
     have hPre := extendToIterPre_omeets (mode := .simple) (cufCfg := cfg.cuf) (w := w)
-      hPreB.1 hPreB.2 isPriv (hCuf.toMode rfl) hC.cnt
+      hPreB.1 hPreB.2 isPriv (hCuf.toMode rfl rfl) hC.cnt
     have hIterB := hP.both "extendToIter" _
       (by simp [extendToMod, extendSimpleTopMod]; exact Or.inl rfl) memSize kMin
     have hIter := extendToIter_omeetsTail (mode := .simple) (cufCfg := cfg.cuf) (colCfg := cfg.col)
@@ -311,7 +311,7 @@ theorem multiExtendToMod_lemma_A_9 {cfg : ExtendToProgCfg} {multiCufName multiCo
     have hPreB := hP.both "multiExtendToIterPre" _
       (by simp [multiExtendToMod, multiExtendTopMod]; exact Or.inl rfl) memSize kMin
     have hPre := extendToIterPre_omeets (mode := .multi) (cufCfg := cfg.cuf) (w := w)
-      hPreB.1 hPreB.2 isPriv (hCuf.toMode rfl) hC.cnt
+      hPreB.1 hPreB.2 isPriv (hCuf.toMode rfl rfl) hC.cnt
     have hIterB := hP.both "multiExtendToIter" _
       (by simp [multiExtendToMod, multiExtendTopMod]; exact Or.inl rfl) memSize kMin
     have hIter := extendToIter_omeetsTail (mode := .multi) (cufCfg := cfg.cuf) (colCfg := cfg.col)

@@ -49,7 +49,8 @@ theorem coloringDS_of_preservesNonPsi {w cH : ℕ} {cfg : ColoringCfg} {G : Edge
       dictOpen := hpres.eq_dictHandle.trans hS.dictOpen
       dictCap := hpres.eq_dictCap.trans hS.dictCap
       tag2_empty := hpres.preserves_tag2_empty hS.tag2_empty
-      dictColorsFit := hpres.preserves_dictColorsFit hS.dictColorsFit }
+      dictColorsFit := hpres.preserves_dictColorsFit hS.dictColorsFit
+      dictKeysFit := hpres.preserves_dictKeysFit hS.dictKeysFit }
   simpa only [mul_assoc] using coloringDS_intro (w := w) (cH := cH) hG hS' hW
 
 /-! ### `uWriteCompRec`: write 8 words to `compRec[8*id .. 8*id+7]` -/
@@ -387,6 +388,7 @@ theorem uInsertEdgeCommit_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
   have hkeyu : 4 * u + 1 < 2 ^ w := by have := hW.key_lt; omega
   have hopen : ds (3, 0) = some uCfg.dictH := hI.dictOpen
   have hcr : ColorInRange ds alpha := hI.dictColorsFit.colorInRange_of_le hα2
+  have hkr : KeyInRange ds (4 * u + 1) := hI.dictKeysFit.keyInRange_of_lt hu (by omega)
   have hcap_ins : ∃ K, ds (3, 1) = some K ∧
       LiveTagCardLe (Function.update ds (4 * u + 1, alpha) (some id)) ((4 * u + 1) % 4) (K / 8) := by
     have hK := hI.dictCap
@@ -809,6 +811,16 @@ theorem uInsertFanCommit_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
       (Function.update (Function.update ds (4 * u + 1, alpha) (some id))
         (4 * v + 1, beta) (some id)) beta :=
     (colorInRange_update_of_tag_lt_three (by omega) (some id) beta).mpr hcr1
+  have hkr0 : KeyInRange ds (4 * u + 1) := hI.dictKeysFit.keyInRange_of_lt hu (by omega)
+  have hkr1 : KeyInRange (Function.update ds (4 * u + 1, alpha) (some id)) (4 * v + 1) :=
+    (keyInRange_update_of_tag_lt_three (by omega) (some id) (4 * v + 1)).mpr
+      (hI.dictKeysFit.keyInRange_of_lt hv (by omega))
+  have hkr2 : KeyInRange
+      (Function.update (Function.update ds (4 * u + 1, alpha) (some id))
+        (4 * v + 1, beta) (some id)) (4 * wv + 1) :=
+    (keyInRange_update_of_tag_lt_three (by omega) (some id) (4 * wv + 1)).mpr
+      ((keyInRange_update_of_tag_lt_three (by omega) (some id) (4 * wv + 1)).mpr
+        (hI.dictKeysFit.keyInRange_of_lt hwv (by omega)))
   have h2m_le : 2 * cCfg.m ≤ uCfg.dictK / 8 := by omega
   have hcap_u : ∃ K', ds (3, 1) = some K' ∧
       LiveTagCardLe (Function.update ds (4 * u + 1, alpha) (some id)) ((4 * u + 1) % 4) (K' / 8) := by

@@ -72,6 +72,15 @@ theorem DictPreservesNonPhi.preserves_dictColorsFit {mode : PaletteMode} {κ : �
     DictColorsFit mode κ ds' :=
   hfit.of_eq_colors h.eq_dictColors
 
+theorem DictPreservesNonPhi.eq_dictKeys {ds ds' : DictState} (h : DictPreservesNonPhi ds ds') :
+    ds' keyDictKeys = ds keyDictKeys :=
+  h keyDictKeys (by decide)
+
+theorem DictPreservesNonPhi.preserves_dictKeysFit {mode : PaletteMode} {n : ℕ}
+    {ds ds' : DictState} (h : DictPreservesNonPhi ds ds') (hfit : DictKeysFit mode n ds) :
+    DictKeysFit mode n ds' :=
+  hfit.of_eq_keys h.eq_dictKeys
+
 theorem DictPreservesNonPhi.preserves_tag2_empty {ds ds' : DictState} {P : Prop}
     (h : DictPreservesNonPhi ds ds') (htag2 : P → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none) :
     P → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds' k = none :=
@@ -207,7 +216,7 @@ theorem colUncolorEdge_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
   have hS' : ColoringStateInv cfg G (Function.update χ e none) (phiL.set e 0)
       (Function.update (Function.update ds (4 * uL[e]'(by wr_omega), cOld) none)
         (4 * vL[e]'(by wr_omega), cOld) none) := by
-    refine ⟨h_1.proper.update_none e, by simp [hpl], ?_, ?_, ?_, ?_, h_1.dictCap_ge, ?_, ?_⟩
+    refine ⟨h_1.proper.update_none e, by simp [hpl], ?_, ?_, ?_, ?_, h_1.dictCap_ge, ?_, ?_, ?_⟩
     · intro e' he'
       rw [getD_set_eq]
       by_cases hee : e' = e
@@ -220,6 +229,7 @@ theorem colUncolorEdge_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
     · exact hpres_all.eq_dictCap.trans h_1.dictCap
     · exact hpres_all.preserves_tag2_empty h_1.tag2_empty
     · exact hpres_all.preserves_dictColorsFit h_1.dictColorsFit
+    · exact hpres_all.preserves_dictKeysFit h_1.dictKeysFit
   rw [hcb_eq, hcc_eq, hvs_eq]
   sep_apply coloringDS_intro h hS' h_2
   sep_run
@@ -336,6 +346,12 @@ theorem colColorEdge_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
   have hcr1 : ColorInRange ds cNew := h_1.dictColorsFit.colorInRange_of_le hc2
   have hcr2 : ColorInRange (Function.update ds (4 * uL[e]'(by wr_omega), cNew) (some e)) cNew :=
     colorInRange_of_eq_colors (by simpa [keyPhi] using hpres_u.eq_dictColors) hcr1
+  have hkr1 : KeyInRange ds (4 * uL[e]'(by wr_omega)) :=
+    h_1.dictKeysFit.keyInRange_four_mul hu_lt'
+  have hkr2 : KeyInRange (Function.update ds (4 * uL[e]'(by wr_omega), cNew) (some e))
+      (4 * vL[e]'(by wr_omega)) :=
+    keyInRange_of_eq_keys (by simpa [keyPhi] using hpres_u.eq_dictKeys)
+      (h_1.dictKeysFit.keyInRange_four_mul hv_lt')
   have hlive1 : LiveTagCardLe (Function.update ds (4 * uL[e]'(by wr_omega), cNew) (some e))
       ((4 * uL[e]'(by wr_omega)) % 4) (cfg.dictK / 8) := by
     have h2m : 2 * cfg.m ≤ cfg.dictK / 8 := by omega
@@ -413,7 +429,7 @@ theorem colColorEdge_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
   have hS' : ColoringStateInv cfg G (Function.update χ e (some cNew)) (phiL.set e cNew)
       (Function.update (Function.update ds (4 * uL[e]'(by wr_omega), cNew) (some e))
         (4 * vL[e]'(by wr_omega), cNew) (some e)) := by
-    refine ⟨h_1.proper.update_some heE hends hu_miss hv_miss, by simp [hpl], ?_, ?_, ?_, ?_, hKm, ?_, ?_⟩
+    refine ⟨h_1.proper.update_some heE hends hu_miss hv_miss, by simp [hpl], ?_, ?_, ?_, ?_, hKm, ?_, ?_, ?_⟩
     · intro e' he'
       rw [getD_set_eq]
       by_cases hee : e' = e
@@ -426,6 +442,7 @@ theorem colColorEdge_omeets {w : ℕ} {dp : RDictProcs} (hdp : dp.Distinct)
     · exact hpres_all.eq_dictCap.trans hK1
     · exact hpres_all.preserves_tag2_empty h_1.tag2_empty
     · exact hpres_all.preserves_dictColorsFit h_1.dictColorsFit
+    · exact hpres_all.preserves_dictKeysFit h_1.dictKeysFit
   rw [hcb_eq, hcc_eq, hvs_eq]
   sep_apply coloringDS_intro h hS' h_2
   sep_run

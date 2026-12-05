@@ -1,7 +1,7 @@
 module
 
 public import Vizing.DS9.IntrusiveDLLDef
-public import Vizing.DS9.DictColors
+public import Vizing.DS9.DictKeys
 public import Vizing.Coloring.Basic
 public import Vizing.Bipartite.Basic
 public import Vizing.DS.VertexSetsBasic
@@ -268,9 +268,53 @@ theorem DictColorsFit.update_of_tag_lt_three {mode : PaletteMode} {κ : ℕ} {ds
   have hne : keyDictColors ≠ k := fun heq => by subst heq; simp [keyDictColors] at hk
   exact h.of_eq_colors (Function.update_of_ne hne v ds)
 
+/-- Compatibility of an optional dictionary key bound with `ColoringDS`/`UCompDS`:
+whenever `ds keyDictKeys = some B`, the mode is `.simple` and `4 * n ≤ B`. -/
+def DictKeysFit (mode : PaletteMode) (n : ℕ) (ds : DictState) : Prop :=
+  ∀ B, ds keyDictKeys = some B → mode = .simple ∧ 4 * n ≤ B
+
+theorem dictKeysFit_of_none {mode : PaletteMode} {n : ℕ} {ds : DictState}
+    (h : ds keyDictKeys = none) : DictKeysFit mode n ds :=
+  fun _ hsome => by rw [h] at hsome; cases hsome
+
+theorem dictKeysFit_of_clean {mode : PaletteMode} {n D K : ℕ} {ds : DictState}
+    (h : dictCleanState D K ds) : DictKeysFit mode n ds :=
+  dictKeysFit_of_none h.keys_none
+
+theorem DictKeysFit.keyInRange_of_lt {mode : PaletteMode} {n : ℕ} {ds : DictState}
+    (h : DictKeysFit mode n ds) {u t : ℕ} (hu : u < n) (ht : t < 4) :
+    KeyInRange ds (4 * u + t) :=
+  fun B hB => by have := (h B hB).2; omega
+
+theorem DictKeysFit.keyInRange_four_mul {mode : PaletteMode} {n : ℕ} {ds : DictState}
+    (h : DictKeysFit mode n ds) {u : ℕ} (hu : u < n) :
+    KeyInRange ds (4 * u) :=
+  h.keyInRange_of_lt hu (t := 0) (by omega)
+
+theorem DictKeysFit.keys_none_of_multi {n : ℕ} {ds : DictState}
+    (h : DictKeysFit .multi n ds) : ds keyDictKeys = none := by
+  cases hkeys : ds keyDictKeys with
+  | none => rfl
+  | some B => exact absurd (h B hkeys).1 (by decide)
+
+theorem DictKeysFit.keyInRange_of_multi {n : ℕ} {ds : DictState}
+    (h : DictKeysFit .multi n ds) (k1 : ℕ) : KeyInRange ds k1 :=
+  keyInRange_of_none h.keys_none_of_multi k1
+
+theorem DictKeysFit.of_eq_keys {mode : PaletteMode} {n : ℕ} {ds ds' : DictState}
+    (heq : ds' keyDictKeys = ds keyDictKeys) (h : DictKeysFit mode n ds) :
+    DictKeysFit mode n ds' :=
+  fun B hB => h B (heq ▸ hB)
+
+theorem DictKeysFit.update_of_tag_lt_three {mode : PaletteMode} {n : ℕ} {ds : DictState}
+    (h : DictKeysFit mode n ds) {k : ℕ × ℕ} (hk : k.1 % 4 < 3) (v : Option ℕ) :
+    DictKeysFit mode n (Function.update ds k v) := by
+  have hne : keyDictKeys ≠ k := fun heq => by subst heq; simp [keyDictKeys] at hk
+  exact h.of_eq_keys (Function.update_of_ne hne v ds)
+
 /-- Coloring-part invariant of `ColoringDS` (updated by edge recolorings). Records that the shared
 dictionary is open at handle `cfg.dictH` with capacity `cfg.dictK ≥ 16 * cfg.m`, that in
-`PaletteMode.simple` no tag-`2` key is live, and that any active color bound fits `(cfg.mode, cfg.κ)`. -/
+`PaletteMode.simple` no tag-`2` key is live, and that any active color or key bound fits `cfg`. -/
 structure ColoringStateInv (cfg : ColoringCfg) (G : EdgeGraph ℕ ℕ)
     (χ : ℕ → Option ℕ) (phiL : List ℕ) (ds : DictState) : Prop where
   proper : G.IsPartialColoring cfg.κ χ
@@ -282,6 +326,7 @@ structure ColoringStateInv (cfg : ColoringCfg) (G : EdgeGraph ℕ ℕ)
   dictCap_ge : 16 * cfg.m ≤ cfg.dictK
   tag2_empty : cfg.mode = .simple → ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none
   dictColorsFit : DictColorsFit cfg.mode cfg.κ ds
+  dictKeysFit : DictKeysFit cfg.mode cfg.n ds
 
 /-- In `PaletteMode.simple`, no tag-`2` dictionary key is live (used as a named `Prop` in
 `WordFact`/`AtomWords` so downstream `tauto` calls do not split on top-level implications). -/
@@ -317,21 +362,23 @@ theorem dictReadyState.to_colReadyState {mode : PaletteMode} {D K : ℕ} {ds : D
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.2⟩
 
 theorem dictReadyState_simple_iff {D K : ℕ} {ds : DictState} :
-    (dictReadyState .simple D K ds ∧ ds keyDictColors = none) ↔ dictCleanState D K ds :=
-  ⟨fun ⟨h, hcol⟩ => dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h.2.2.2.1 (h.2.2.2.2 rfl) hcol,
-   fun h => ⟨dictReadyState_of_clean h, h.colors_none⟩⟩
+    (dictReadyState .simple D K ds ∧ ds keyDictColors = none ∧ ds keyDictKeys = none) ↔
+      dictCleanState D K ds :=
+  ⟨fun ⟨h, hcol, hkeys⟩ =>
+     dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h.2.2.2.1 (h.2.2.2.2 rfl) hcol hkeys,
+   fun h => ⟨dictReadyState_of_clean h, h.colors_none, h.keys_none⟩⟩
 
 theorem dictCleanState_of_colReadyState_simple {D K : ℕ} {ds : DictState}
     (h : colReadyState .simple D K ds) (h1 : ∀ k : ℕ × ℕ, k.1 % 4 = 1 → ds k = none)
-    (hcol : ds keyDictColors = none) :
+    (hcol : ds keyDictColors = none) (hkeys : ds keyDictKeys = none) :
     dictCleanState D K ds :=
-  dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h1 (h.2.2.2 rfl) hcol
+  dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h1 (h.2.2.2 rfl) hcol hkeys
 
 theorem dictCleanState_of_dictReadyState_multi {D K : ℕ} {ds : DictState}
     (h : dictReadyState .multi D K ds) (h2 : ∀ k : ℕ × ℕ, k.1 % 4 = 2 → ds k = none)
-    (hcol : ds keyDictColors = none) :
+    (hcol : ds keyDictColors = none) (hkeys : ds keyDictKeys = none) :
     dictCleanState D K ds :=
-  dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h.2.2.2.1 h2 hcol
+  dictCleanState_of_tags h.1 h.2.1 h.2.2.1 h.2.2.2.1 h2 hcol hkeys
 
 /-- Word-size preconditions for `ColoringDS`: all vertex keys `4 * u + 2`, edge IDs `e + 1`,
 colors `c + 1`, and pool pointers fit in `w`-bit words. -/
@@ -417,7 +464,8 @@ theorem WordFact.coloringDS {w cH : ℕ} {cfg : ColoringCfg} {G : EdgeGraph ℕ 
        G.edges = Finset.range cfg.m ∧ 1 ≤ cfg.m ∧ 1 ≤ cfg.κ ∧
        cfg.dictH < 2 ^ w ∧ cH + 16 ≤ 2 ^ w ∧
        ds (3, 0) = some cfg.dictH ∧ ds (3, 1) = some cfg.dictK ∧ 16 * cfg.m ≤ cfg.dictK ∧
-       SimpleTag2Empty cfg.mode ds ∧ DictColorsFit cfg.mode cfg.κ ds) := by
+       SimpleTag2Empty cfg.mode ds ∧ DictColorsFit cfg.mode cfg.κ ds ∧
+       DictKeysFit cfg.mode cfg.n ds) := by
   refine WordFact.iSup fun uL => WordFact.iSup fun vL => WordFact.iSup fun degL =>
     WordFact.iSup fun activeL => WordFact.iSup fun phiL => WordFact.iSup fun actLen => ?_
   have hwf :=
@@ -438,7 +486,7 @@ theorem WordFact.coloringDS {w cH : ℕ} {cfg : ColoringCfg} {G : EdgeGraph ℕ 
   have h16 : cH + 16 ≤ 2 ^ w := hHdrEnd (by simp [ColoringCfg.header])
   have hD : cfg.dictH < 2 ^ w := hHdrWords cfg.dictH (by simp [ColoringCfg.header])
   exact ⟨hS.proper, hS.phiDict, hW, hG.edges_eq, hG.m_pos, hG.κ_pos, hD, h16,
-    hS.dictOpen, hS.dictCap, hS.dictCap_ge, hS.tag2_empty, hS.dictColorsFit⟩
+    hS.dictOpen, hS.dictCap, hS.dictCap_ge, hS.tag2_empty, hS.dictColorsFit, hS.dictKeysFit⟩
 
 instance AtomWords.coloringDS {w cH : ℕ} {cfg : ColoringCfg} {G : EdgeGraph ℕ ℕ}
     {χ : ℕ → Option ℕ} {ds : DictState} :
@@ -447,7 +495,8 @@ instance AtomWords.coloringDS {w cH : ℕ} {cfg : ColoringCfg} {G : EdgeGraph �
        G.edges = Finset.range cfg.m ∧ 1 ≤ cfg.m ∧ 1 ≤ cfg.κ ∧
        cfg.dictH < 2 ^ w ∧ cH + 16 ≤ 2 ^ w ∧
        ds (3, 0) = some cfg.dictH ∧ ds (3, 1) = some cfg.dictK ∧ 16 * cfg.m ≤ cfg.dictK ∧
-       SimpleTag2Empty cfg.mode ds ∧ DictColorsFit cfg.mode cfg.κ ds) :=
+       SimpleTag2Empty cfg.mode ds ∧ DictColorsFit cfg.mode cfg.κ ds ∧
+       DictKeysFit cfg.mode cfg.n ds) :=
   ⟨WordFact.coloringDS⟩
 
 /-- Any dictionary state whose live `tag = 0` (`φ'`) keys all come from endpoints of colored edges
