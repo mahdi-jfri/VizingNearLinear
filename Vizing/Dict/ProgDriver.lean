@@ -377,7 +377,7 @@ private theorem dictInsertNewFast_omeets (isPriv : ℕ → Bool)
     have hba : stF.fixedAssn buf * stF.dynAssn buf k = stF.toAssn buf k := rfl
     sep_apply hbf; sep_apply hbd; sep_apply hba
     sep_run
-    all_goals first
+    first
       | omega
       | exact fun h => by rw [hokF] at h; cases h
   · -- ok ≠ 0 => okBool = true
@@ -772,7 +772,7 @@ private theorem dictInsert_omeets (isPriv : ℕ → Bool)
           dsimp only [e0] at hcond_1
           unfold DictInsertPost; dsimp only; split_ifs; rfl
         sep_run
-        all_goals (dsimp only [DictMemState.isFast, DictMemState.hdr, plen0]; simp)
+        dsimp only [DictMemState.isFast, DictMemState.hdr, plen0]; simp
       · have hpl_lt : plen0 < k := h_2 hcond_1
         have hk_w : k < 2 ^ w := by omega
         sep_step -- skip nop
@@ -798,7 +798,7 @@ private theorem dictInsert_omeets (isPriv : ℕ → Bool)
           dsimp only [e0] at hcond_1
           unfold DictInsertPost; dsimp only; split_ifs <;> first | contradiction | rfl
         sep_run
-        all_goals (dsimp only [DictMemState.isFast, DictMemState.hdr, plen0]; simp)
+        dsimp only [DictMemState.isFast, DictMemState.hdr, plen0]; simp
   | big st =>
     cases ms' with
     | small _ => exact False.elim ‹False›

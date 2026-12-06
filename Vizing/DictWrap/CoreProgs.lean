@@ -116,13 +116,13 @@ theorem rdictInitSetup_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
   sep_step -- bufSz := 700 * (k + 1)
   subst bufSz; rw [hbufSz]
   sep_step -- pK1 := pBuf + bufSz
-  subst pK1; try rw [he1]
+  subst pK1; rw [he1]
   sep_step -- mem[D + 5] := pK1
   sep_step -- pK2 := pK1 + k
-  subst pK2; try rw [he2]
+  subst pK2; rw [he2]
   sep_step -- mem[D + 6] := pK2
   sep_step -- pV := pK2 + k
-  subst pV; try rw [he3]
+  subst pV; rw [he3]
   sep_step -- mem[D + 7] := pV
   sep_run
 
@@ -262,7 +262,7 @@ theorem rdictEnumStep_meetsPriv {w : ℕ} {p : Program} {f fCr fClr fLk fDel fIn
       ({ rs with o1 := o1', o2 := o2', ov := ov' } : RDictState).toAssn D := rfl
   sep_apply hfold
   sep_run
-  all_goals first
+  first
     | omega
     | exact hmode
 
@@ -571,7 +571,7 @@ theorem rdictInsertCore_meetsPriv {w : ℕ} {p : Program} {f fCr fClr fLk fDel f
       Assn.list (D + roffV rs.k) rs.ov = rs'.toAssn D := rfl
   sep_apply hfold_rs'
   sep_run
-  all_goals first
+  first
     | (clear * - hcost; omega)
     | (revert hins_big; rcases rs with ⟨_, _, _, _, ms0, _, _, _⟩; cases ms0 <;> exact id)
 

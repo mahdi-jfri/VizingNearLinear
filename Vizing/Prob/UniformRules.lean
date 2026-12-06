@@ -55,8 +55,8 @@ private theorem tsum_succ_mul_pow_eq' (q : ENNReal) :
   have h1 : (1 - q)⁻¹ ^ 2 = ∑' p : ℕ × ℕ, q ^ (p.1 + p.2) := by
     rw [sq, ← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_right]
     simp_rw [← ENNReal.tsum_mul_left, ← pow_add]
-    exact (ENNReal.tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
-  rw [h1, ← e.tsum_eq, ENNReal.tsum_sigma']
+    exact (tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
+  rw [h1, ← e.tsum_eq, tsum_sigma']
   refine tsum_congr fun r => ?_
   have hval : ∀ a : Fin (r + 1), q ^ ((e ⟨r, a⟩).1 + (e ⟨r, a⟩).2) = q ^ r := fun a => by
     dsimp [e]; rw [Nat.add_sub_of_le (Nat.lt_succ_iff.mp a.2)]
@@ -82,7 +82,7 @@ private theorem tsum_cost_coins_rbmRoundSet {w k b : ℕ} (hk1 : 1 ≤ k) (hkb :
   have hp_ne0 : pProb ≠ 0 := ENNReal.div_ne_zero.mpr ⟨hk_ne0, by simp⟩
   have hp_netop : pProb ≠ ⊤ := ENNReal.div_ne_top (by simp) (by simp)
   simp_rw [coins_rbmRoundSet hkb hb pos _ v hv, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
-    add_mul, ENNReal.tsum_add]
+    add_mul, tsum_add]
   have hterm1 : (∑' j : ℕ, (a : ENNReal) * (q ^ j * (2 ^ b : ENNReal)⁻¹)) =
       (k : ENNReal)⁻¹ * (a : ENNReal) := by
     have hmul : ∀ j : ℕ, (a : ENNReal) * (q ^ j * (2 ^ b : ENNReal)⁻¹) =
@@ -108,7 +108,7 @@ private theorem coins_rbm_all_rounds_ae {w k b : ℕ} (hk1 : 1 ≤ k) (hkb : k �
     (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v : Set (ℕ → Bool)) =ᵐ[coins]
       Set.univ := by
   have hm : MeasurableSet (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v) :=
-    MeasurableSet.biUnion (Finset.countable_toSet _) fun v _ =>
+    MeasurableSet.biUnion (Set.to_countable _) fun v _ =>
       MeasurableSet.iUnion fun j => measurableSet_rbmRoundSet w k b pos j v hb
   have hmeas : coins (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v) = 1 := by
     rw [measure_biUnion_finset]
@@ -196,8 +196,8 @@ theorem call_randBelowMask {f r : ℕ} {ek emask : Expr} {t : Stmt}
             (a + (j + 1) * 10) + k₂ := by dsimp only [a]; omega
         rw [hnat, Nat.cast_add]
       · rw [costOfO_eq_top_iff.mpr h2]; simp
-    have hA_dep : DependsOn (rbmRoundSet w k b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
-      (dependsOn_rbmRoundSet w k b st.pos j v hb).mono fun _ hi => hi.2
+    have hA_dep : DependsOn (· ∈ rbmRoundSet w k b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
+      (dependsOn_rbmRoundSet w k b st.pos j v hb).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).2
     have hf_dep : DependsOn (fun ω => ((a + (j + 1) * 10 : ℕ) : ENNReal) +
         costOfO O w p t Q (stjv j v) ds hf ω) {i | st.pos + (j + 1) * w ≤ i} := by
       intro ω₁ ω₂ h
@@ -238,10 +238,10 @@ theorem call_randBelowMask {f r : ℕ} {ek emask : Expr} {t : Stmt}
             costOfO O w p (.seq (.call r f [ek, emask]) t) Q st ds hf ω ∂coins)
         ≤ ∑' j : ℕ, coins (rbmRoundSet w k b st.pos j v) *
             (((a + (j + 1) * 10 : ℕ) : ENNReal) + E v) :=
-          ENNReal.tsum_le_tsum fun j => hpiece v hv j
+          tsum_le_tsum fun j => hpiece v hv j
       _ = (∑' j : ℕ, (((a + (j + 1) * 10 : ℕ) : ENNReal)) * coins (rbmRoundSet w k b st.pos j v)) +
             (∑' j : ℕ, coins (rbmRoundSet w k b st.pos j v)) * E v := by
-          simp_rw [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, mul_comm (coins _)]
+          simp_rw [mul_add, tsum_add, ENNReal.tsum_mul_right, mul_comm (coins _)]
       _ = (k : ENNReal)⁻¹ * ((a : ENNReal) + 10 * ((2 ^ b : ENNReal) / (k : ENNReal))) +
             (k : ENNReal)⁻¹ * E v := by
           rw [tsum_cost_coins_rbmRoundSet hk1 hkb hb st.pos v a hv_lt,
@@ -338,9 +338,9 @@ theorem call_randBelowMask_prob {f r : ℕ} {ek emask : Expr} {t : Stmt}
       rw [hTc] at this
       have hle : coins T ≤ 1 := prob_le_one
       exact le_antisymm hle (tsub_eq_zero_iff_le.mp this.symm)
-    have hA_dep : DependsOn (rbmRoundSet w k b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
-      (dependsOn_rbmRoundSet w k b st.pos j v hb).mono fun _ hi => hi.2
-    have hT_dep : DependsOn T {i | st.pos + (j + 1) * w ≤ i} := by
+    have hA_dep : DependsOn (· ∈ rbmRoundSet w k b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
+      (dependsOn_rbmRoundSet w k b st.pos j v hb).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).2
+    have hT_dep : DependsOn (· ∈ T) {i | st.pos + (j + 1) * w ≤ i} := by
       intro ω₁ ω₂ h
       have heq : ∀ k₂, OEndsAt O w p ω₁ t Q_good (stjv j v) ds₀ hf k₂ ↔
           OEndsAt O w p ω₂ t Q_good (stjv j v) ds₀ hf k₂ := fun k₂ =>

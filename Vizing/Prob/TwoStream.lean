@@ -509,7 +509,7 @@ theorem cyl2_eq_prod (w posA posH : ℕ) (τ : List (Bool × ℕ)) :
       tauto
 
 theorem dependsOn_cyl1 (w pos : ℕ) (τ : List (Bool × ℕ)) :
-    DependsOn (cyl1 w pos τ) {i | pos ≤ i ∧ i < pos + τ.length * w} := by
+    DependsOn (· ∈ cyl1 w pos τ) {i | pos ≤ i ∧ i < pos + τ.length * w} := by
   induction τ generalizing pos with
   | nil =>
     intro ω₁ ω₂ _; rfl
@@ -528,7 +528,7 @@ theorem dependsOn_cyl1 (w pos : ℕ) (τ : List (Bool × ℕ)) :
 theorem measurableSet_cyl1 (w pos : ℕ) (τ : List (Bool × ℕ)) :
     MeasurableSet (cyl1 w pos τ) :=
   measurableSet_of_dependsOn_finite
-    ((Set.finite_lt_nat (pos + τ.length * w)).subset fun _ hi => hi.2)
+    ((Set.finite_lt_nat (pos + τ.length * w)).subset fun _ hi => (Set.mem_ofPred_eq.mp hi).2)
     (dependsOn_cyl1 w pos τ)
 
 theorem measurableSet_cyl2 (w posA posH : ℕ) (τ : List (Bool × ℕ)) :
@@ -544,14 +544,14 @@ theorem coins_cyl1 {w pos : ℕ} {τ : List (Bool × ℕ)} (hlt : ∀ x ∈ τ, 
     rcases x with ⟨b, v⟩
     have hv : v < 2 ^ w := hlt (b, v) (List.mem_cons_self ..)
     have hxs : ∀ y ∈ xs, y.2 < 2 ^ w := fun y hy => hlt y (List.mem_cons_of_mem _ hy)
-    have hA : DependsOn {ω : ℕ → Bool | readWord ω pos w = v} {i | i < pos + w} := by
+    have hA : DependsOn (· ∈ {ω : ℕ → Bool | readWord ω pos w = v}) {i | i < pos + w} := by
       intro ω₁ ω₂ h
       have hw : readWord ω₁ pos w = readWord ω₂ pos w :=
         readWord_congr fun i hi₁ hi₂ => h i (show i < pos + w by omega)
       show (readWord ω₁ pos w = v) = (readWord ω₂ pos w = v)
       rw [hw]
-    have hB : DependsOn (cyl1 w (pos + w) xs) {i | pos + w ≤ i} :=
-      (dependsOn_cyl1 w (pos + w) xs).mono fun _ hi => hi.1
+    have hB : DependsOn (· ∈ cyl1 w (pos + w) xs) {i | pos + w ≤ i} :=
+      (dependsOn_cyl1 w (pos + w) xs).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).1
     rw [cyl1, coins_inter_eq_mul_lt_ge (pos + w) hA hB, coins_readWord_eq pos w v hv, ih hxs,
       List.length_cons, pow_succ']
 

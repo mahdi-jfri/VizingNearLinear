@@ -175,7 +175,7 @@ private theorem ennreal_sum_add_tsum_nat_add (f : ℕ → ℝ≥0∞) (n : ℕ) 
   | succ n ih =>
     rw [Finset.sum_range_succ, add_assoc, ← ih]
     congr 1
-    rw [tsum_eq_zero_add' (f := fun j => f (j + n)) ENNReal.summable]
+    rw [tsum_eq_zero_add' (f := fun j => f (j + n)) CompleteLattice.summable]
     simp only [Nat.zero_add]
     congr 1
     exact tsum_congr fun j => congrArg f (by omega)
@@ -218,7 +218,7 @@ private theorem tsum_prob_tail_bound {p : ℕ → ℝ≥0∞} {r : ℝ}
           ≤ 1 * ((1 : ℝ) / 2) ^ (j + 1) := mul_le_mul_of_nonneg_right hle1 (by positivity)
         _ = ((1 : ℝ) / 2) ^ (j + 1) := one_mul _
     calc ∑' j : ℕ, p (j + t₀ + 1)
-        ≤ ∑' j : ℕ, ENNReal.ofReal (((1 : ℝ) / 2) ^ (j + 1)) := ENNReal.tsum_le_tsum hterm
+        ≤ ∑' j : ℕ, ENNReal.ofReal (((1 : ℝ) / 2) ^ (j + 1)) := tsum_le_tsum hterm
       _ = ENNReal.ofReal (∑' j : ℕ, ((1 : ℝ) / 2) ^ (j + 1)) := by
           have hsum_half : Summable (fun j : ℕ => ((1 : ℝ) / 2) ^ (j + 1)) := by
             simpa only [pow_succ'] using summable_geometric_two.mul_left ((1 : ℝ) / 2)

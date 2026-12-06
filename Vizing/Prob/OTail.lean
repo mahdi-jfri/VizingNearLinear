@@ -458,7 +458,7 @@ theorem seq_det_left {t : Stmt} {P : Regs → σ → Assn} {R Q : Outcome → Re
     rw [hpeq]
   let E : ℕ → State × σ × ℕ → Set (ℕ → Bool) := fun q x =>
     {ω | q ≤ x.1.pos ∧ ENNReal.ofReal ((1 + δ) * α) ≤ costOfO O w p t Q x.1 x.2.1 hf ω}
-  have hE_dep : ∀ q x, DependsOn (E q x) {i | q ≤ i} := by
+  have hE_dep : ∀ q x, DependsOn (· ∈ E q x) {i | q ≤ i} := by
     intro q x ω₁ ω₂ heq
     apply propext
     constructor
@@ -634,7 +634,7 @@ theorem union_seq {t : Stmt} {P : Regs → σ → Assn} {R Q : Outcome → Regs 
     rw [hpeq]
   let E : ℕ → State × σ × ℕ → Set (ℕ → Bool) := fun q x =>
     {ω | q ≤ x.1.pos ∧ ENNReal.ofReal ((1 + δ) * α₂) ≤ costOfO O w p t Q x.1 x.2.1 hf ω}
-  have hE_dep : ∀ q x, DependsOn (E q x) {i | q ≤ i} := by
+  have hE_dep : ∀ q x, DependsOn (· ∈ E q x) {i | q ≤ i} := by
     intro q x ω₁ ω₂ heq
     apply propext
     constructor
@@ -820,7 +820,7 @@ theorem union_loop {e : Expr} {body : Stmt} (I : ℕ → Regs → σ → Assn)
       let E : ℕ → State × σ × ℕ → Set (ℕ → Bool) := fun q x =>
         {ω | q ≤ x.1.pos ∧ ENNReal.ofReal ((1 + δ) * B m) ≤
           costOfO O w p (.loop e body) Q x.1 x.2.1 hf ω}
-      have hE_dep : ∀ q x, DependsOn (E q x) {i | q ≤ i} := by
+      have hE_dep : ∀ q x, DependsOn (· ∈ E q x) {i | q ≤ i} := by
         intro q x ω₁ ω₂ heq
         apply propext
         constructor

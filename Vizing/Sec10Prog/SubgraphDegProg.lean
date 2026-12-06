@@ -330,7 +330,7 @@ theorem subMaxDegProg_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
     subst hdu
     sep_run
     all_goals
-      (try subst hdv)
+      subst hdv
       exact hstep.1
   · -- Loop 2: clear touched entries of `deg` back to 0
     have hmx_eq : multiMaxDegree (subgraphEdges es (sub.take sub.length)) =

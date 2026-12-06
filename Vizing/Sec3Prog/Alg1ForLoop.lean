@@ -760,7 +760,7 @@ private theorem forLoopRun_colored_iff_ne_none {n m : ℕ} {G : EdgeGraph (Fin n
         e ∉ (forLoopRun G Δ ch α β st).colored → (forLoopRun G Δ ch α β st).χ e = none := by
       intro st
       induction hk : st.Φ'.card using Nat.strong_induction_on generalizing st with
-      | h k ih =>
+      | ind k ih =>
         intro hnc hst0 hnf
         by_cases hne' : st.Φ'.Nonempty
         · rw [forLoopRun_nonempty G Δ ch α β hne'] at hnf ⊢
@@ -771,7 +771,7 @@ private theorem forLoopRun_colored_iff_ne_none {n m : ℕ} {G : EdgeGraph (Fin n
           have hmono : ∀ s : ForLoopState (Fin m), s.colored ⊆ (forLoopRun G Δ ch α β s).colored := by
             intro s
             induction hm : s.Φ'.card using Nat.strong_induction_on generalizing s with
-            | h m' ihm =>
+            | ind m' ihm =>
               by_cases hms : s.Φ'.Nonempty
               · rw [forLoopRun_nonempty G Δ ch α β hms]
                 have hlt' : (forLoopStep G Δ α β s (ch.pickPhi s.Φ' hms)).Φ'.card < m' := by

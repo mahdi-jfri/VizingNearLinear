@@ -437,7 +437,7 @@ theorem msvaMeasure_validSampleSet_compl [DecidableEq V] [DecidableEq E]
       _ ≤ 0 + ∑' i : ℕ, msvaMeasure G φ ℓ (Set.univ ×ˢ Set.pi ({i} : Finset ℕ)
             (fun _ => (Finset.Ico ℓ (2 * ℓ) : Set ℕ)ᶜ)) := by
           rw [h1]; exact add_le_add_right (measure_iUnion_le _) 0
-      _ = 0 := by rw [zero_add, ENNReal.tsum_eq_zero.mpr h2]
+      _ = 0 := by rw [zero_add, tsum_eq_zero_iff.mpr h2]
   exact nonpos_iff_eq_zero.mp hle
 
 theorem ae_validSampleSet [DecidableEq V] [DecidableEq E]
@@ -536,7 +536,6 @@ theorem msvaMeasure_iterCount_ge_eq [DecidableEq V] [DecidableEq E]
   rw [← hS_meas]
   have hae : ({ ω | (t : ℕ∞) ≤ msvaIterCount G κ φ ℓ ω } : Set (MSVASample V E)) =ᵐ[msvaMeasure G φ ℓ] S := by
     filter_upwards [ae_validSampleSet hU hℓ] with ω hω
-    apply propext
     simp only [S, Set.mem_iUnion, exists_prop]
     have ⟨he, hnone, hx⟩ := mem_orientedUncolored.mp hω.1
     rw [msvaIterCount_ge_iff_of_mem hx t]

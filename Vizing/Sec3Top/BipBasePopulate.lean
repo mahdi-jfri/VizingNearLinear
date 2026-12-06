@@ -482,7 +482,7 @@ theorem bipPopulateBaseProg_meets {w : ℕ} {p : Program} {f fColor : ℕ}
         simp only [hcb, ↓reduceIte, List.append_nil]
       sep_apply (congrArg (bipBase h cfg G) hpref_eq.symm)
       sep_run
-      all_goals first
+      first
         | (rw [hu1_succ]; simp; done)
         | (rw [hu1_succ]; simp only [List.length_append, List.length_singleton];
            exact list_set_append_replicate (by omega))
@@ -502,7 +502,7 @@ theorem bipPopulateBaseProg_meets {w : ℕ} {p : Program} {f fColor : ℕ}
           rw [hcb]; simp
         sep_apply (congrArg (bipBase h cfg G) hpref_eq.symm)
         sep_run
-        all_goals first
+        first
           | (rw [hu2_succ]; simp; done)
           | (rw [hu2_succ]; simp only [List.length_append, List.length_singleton];
              exact list_set_append_replicate (by omega))

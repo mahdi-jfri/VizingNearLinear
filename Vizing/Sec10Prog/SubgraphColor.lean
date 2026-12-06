@@ -459,7 +459,7 @@ theorem eulerTreeNodes_spec {n : ℕ} (es : List (Fin n × Fin n)) (hloop : IsLo
         400 * (C4 : ℝ) * ((∑ j ∈ Finset.range k, 2 ^ j * deltaHat B j : ℕ) : ℝ) := by
   intro B
   induction B using Nat.strong_induction_on with
-  | h B ih =>
+  | ind B ih =>
     intro sub hsub hB
     set ΔH := multiMaxDegree (subgraphEdges es sub)
     by_cases hbase : ΔH ≤ 2

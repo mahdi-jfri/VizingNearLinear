@@ -406,7 +406,7 @@ theorem loop_geom {e : Expr} {body : Stmt} (I : ℕ → Regs → σ → Assn)
             funext ω
             cases h : τ_lt ω with
             | none =>
-              symm; refine ENNReal.tsum_eq_zero.mpr fun idx => ?_
+              symm; refine tsum_eq_zero_iff.mpr fun idx => ?_
               have hnot : ω ∉ pCyl idx.1.1 idx.1.2 := fun hm => by rw [hτ_on idx ω hm] at h; cases h
               simp [hnot]
             | some qs =>

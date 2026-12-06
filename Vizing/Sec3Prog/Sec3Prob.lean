@@ -65,13 +65,13 @@ theorem coins_tapeWords_eq (w b base cap : ℕ) (hb : b ≤ w) (f : Fin cap → 
         · intro j
           have hj := ht j
           simpa [show base + (j.1 + 1) * w = base + w + j.1 * w by ring] using hj
-    have hdep1 : DependsOn {ω | readWord ω base b = f0.1} {i | i < base + w} := by
+    have hdep1 : DependsOn (· ∈ {ω | readWord ω base b = f0.1}) {i | i < base + w} := by
       intro ω₁ ω₂ heq
       have hrw : readWord ω₁ base b = readWord ω₂ base b :=
         readWord_congr fun i _ hi => heq i (show i < base + w by omega)
       show (readWord ω₁ base b = f0.1) = (readWord ω₂ base b = f0.1)
       rw [hrw]
-    have hdep2 : DependsOn {ω | tapeWords w b (base + w) cap ω = fTail} {i | base + w ≤ i} := by
+    have hdep2 : DependsOn (· ∈ {ω | tapeWords w b (base + w) cap ω = fTail}) {i | base + w ≤ i} := by
       intro ω₁ ω₂ heq
       have htw : tapeWords w b (base + w) cap ω₁ = tapeWords w b (base + w) cap ω₂ := by
         funext i; apply Fin.ext
@@ -86,10 +86,10 @@ theorem coins_tapeWords_eq (w b base cap : ℕ) (hb : b ≤ w) (f : Fin cap → 
 `[base, base + cap * w)` and has exact measure `|filter P| / (2 ^ b) ^ cap`. -/
 theorem coins_tapeEvent (w b base cap : ℕ) (hb : b ≤ w)
     (P : (Fin cap → Fin (2 ^ b)) → Prop) [DecidablePred P] :
-    DependsOn {ω | P (tapeWords w b base cap ω)} {j | base ≤ j ∧ j < base + cap * w} ∧
+    DependsOn (· ∈ {ω | P (tapeWords w b base cap ω)}) {j | base ≤ j ∧ j < base + cap * w} ∧
     coins {ω | P (tapeWords w b base cap ω)} =
       (((Finset.univ.filter P).card : ENNReal) / ((2 ^ b : ENNReal) ^ cap)) := by
-  have hdep : DependsOn {ω | P (tapeWords w b base cap ω)} {j | base ≤ j ∧ j < base + cap * w} := by
+  have hdep : DependsOn (· ∈ {ω | P (tapeWords w b base cap ω)}) {j | base ≤ j ∧ j < base + cap * w} := by
     intro ω₁ ω₂ heq
     have htw : tapeWords w b base cap ω₁ = tapeWords w b base cap ω₂ := by
       funext i; apply Fin.ext
@@ -587,7 +587,7 @@ depends only on bits `[base, base + (8 * t) * w)` and has probability at most `3
 theorem coins_singleCopy_fail_le_three_quarters {w b k base t : ℕ}
     (hk1 : 1 ≤ k) (hkb : k ≤ 2 ^ b) (h2k : 2 ^ b < 2 * k) (hb : b ≤ w) (ht : 1 ≤ t)
     (Bad : Finset (Fin t → Fin k)) (hBad : 2 * Bad.card ≤ k ^ t) :
-    DependsOn (copyFailEvent w b k base t Bad) {j | base ≤ j ∧ j < base + (8 * t) * w} ∧
+    DependsOn (· ∈ copyFailEvent w b k base t Bad) {j | base ≤ j ∧ j < base + (8 * t) * w} ∧
     coins (copyFailEvent w b k base t Bad) ≤ (3 : ENNReal) / 4 := by
   classical
   let P : (Fin (8 * t) → Fin (2 ^ b)) → Prop := fun f =>
@@ -666,9 +666,9 @@ theorem coins_multiCopy_fail_le_three_quarters_pow {w b k base t : ℕ}
             base + (i.1 + 1) * (8 * t) * w by ring] using hi
     have hsingle := coins_singleCopy_fail_le_three_quarters (base := base) hk1 hkb h2k hb ht
       (Bad 0) (hBad 0)
-    have hdep1 : DependsOn (copyFailEvent w b k base t (Bad 0)) {i | i < splitPt} :=
-      hsingle.1.mono fun _ hi => hi.2
-    have hdep2 : DependsOn (⋂ j : Fin r, copyFailEvent w b k (splitPt + j.1 * (8 * t) * w) t (Bad j.succ))
+    have hdep1 : DependsOn (· ∈ copyFailEvent w b k base t (Bad 0)) {i | i < splitPt} :=
+      hsingle.1.mono fun _ hi => (Set.mem_ofPred_eq.mp hi).2
+    have hdep2 : DependsOn (· ∈ ⋂ j : Fin r, copyFailEvent w b k (splitPt + j.1 * (8 * t) * w) t (Bad j.succ))
         {i | splitPt ≤ i} := by
       intro ω₁ ω₂ heq
       apply propext
@@ -679,7 +679,7 @@ theorem coins_multiCopy_fail_le_three_quarters_pow {w b k base t : ℕ}
       have hj := (coins_singleCopy_fail_le_three_quarters (base := splitPt + j.1 * (8 * t) * w)
         hk1 hkb h2k hb ht (Bad j.succ) (hBad j.succ)).1
       have hprop := hj (x := ω₁) (y := ω₂) fun i hi => heq i (show splitPt ≤ i by
-        have := hi.1; omega)
+        have := (Set.mem_ofPred_eq.mp hi).1; omega)
       exact hprop.to_iff
     rw [hinter, coins_inter_eq_mul_lt_ge splitPt hdep1 hdep2, pow_succ']
     exact mul_le_mul' hsingle.2 (ih (base := splitPt) (fun j => Bad j.succ) (fun j => hBad j.succ))

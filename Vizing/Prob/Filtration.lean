@@ -49,7 +49,7 @@ def prefixCyl (q : ℕ) (b : Fin q → Bool) : Set (ℕ → Bool) :=
   {ω | ∀ i : Fin q, ω i.1 = b i}
 
 theorem prefixCyl_dependsOn (q : ℕ) (b : Fin q → Bool) :
-    DependsOn (prefixCyl q b) {i | i < q} := by
+    DependsOn (· ∈ prefixCyl q b) {i | i < q} := by
   intro ω₁ ω₂ heq
   apply propext
   constructor
@@ -292,7 +292,7 @@ theorem coins_inter_le_of_prefix_pieces {X : Type*} (τ : (ℕ → Bool) → Opt
     _ ≤ coins (A ∩ {ω | τ ω = none} ∩ E) + ∑' p : {p : I // good p}, coins ((A ∩ piece p) ∩ E) :=
         add_le_add le_rfl (measure_iUnion_le _)
     _ ≤ c * coins (A ∩ {ω | τ ω = none}) + ∑' p : {p : I // good p}, c * coins (A ∩ piece p) :=
-        add_le_add hnone (ENNReal.tsum_le_tsum fun p => hpiece p.1.1 p.1.2 (val p) (hval p))
+        add_le_add hnone (tsum_le_tsum fun p => hpiece p.1.1 p.1.2 (val p) (hval p))
     _ = c * (coins (A ∩ {ω | τ ω = none}) + ∑' p : {p : I // good p}, coins (A ∩ piece p)) := by
         rw [ENNReal.tsum_mul_left, mul_add]
     _ = c * (coins (A ∩ {ω | τ ω = none}) + coins (⋃ p : {p : I // good p}, A ∩ piece p)) := by
@@ -309,7 +309,7 @@ theorem coins_inter_le_of_prefix {X : Type*} (τ : (ℕ → Bool) → Option (�
     (hA : MeasurableSet[stoppedAlgebra (fun ω => (τ ω).map Prod.fst)] A) (c : ENNReal)
     (hnone : coins (A ∩ {ω | τ ω = none} ∩ E) ≤ c * coins (A ∩ {ω | τ ω = none}))
     (hfresh : ∀ ω q x, τ ω = some (q, x) →
-      ∃ B : Set (ℕ → Bool), DependsOn B {j | q ≤ j} ∧ coins B ≤ c ∧
+      ∃ B : Set (ℕ → Bool), DependsOn (· ∈ B) {j | q ≤ j} ∧ coins B ≤ c ∧
         ∀ ω', (∀ j < q, ω' j = ω j) → ω' ∈ E → ω' ∈ B) :
     coins (A ∩ E) ≤ c * coins A := by
   refine coins_inter_le_of_prefix_pieces τ hτ hA.1 c hnone fun q b x hx => ?_
@@ -344,7 +344,7 @@ theorem coins_real_inter_le_of_prefix {X : Type*} (τ : (ℕ → Bool) → Optio
     (hA : MeasurableSet[stoppedAlgebra (fun ω => (τ ω).map Prod.fst)] A) {c : ℝ} (hc : 0 ≤ c)
     (hnone : coins (A ∩ {ω | τ ω = none} ∩ E) ≤ ENNReal.ofReal c * coins (A ∩ {ω | τ ω = none}))
     (hfresh : ∀ ω q x, τ ω = some (q, x) →
-      ∃ B : Set (ℕ → Bool), DependsOn B {j | q ≤ j} ∧ coins B ≤ ENNReal.ofReal c ∧
+      ∃ B : Set (ℕ → Bool), DependsOn (· ∈ B) {j | q ≤ j} ∧ coins B ≤ ENNReal.ofReal c ∧
         ∀ ω', (∀ j < q, ω' j = ω j) → ω' ∈ E → ω' ∈ B) :
     coins.real (A ∩ E) ≤ coins.real A * c := by
   have hle := coins_inter_le_of_prefix τ hτ hA (ENNReal.ofReal c) hnone hfresh
@@ -429,7 +429,7 @@ theorem coins_inter_ge_of_prefix_pieces {X : Type*} (τ : (ℕ → Bool) → Opt
     _ = p * coins (A ∩ {ω | τ ω = none}) + ∑' idx : {idx : I // good idx}, p * coins (A ∩ piece idx) := by
         rw [measure_iUnion hdisj_Ap hmeas_Ap, mul_add, ENNReal.tsum_mul_left]
     _ ≤ coins (A ∩ {ω | τ ω = none} ∩ E) + ∑' idx : {idx : I // good idx}, coins ((A ∩ piece idx) ∩ E) :=
-        add_le_add hnone (ENNReal.tsum_le_tsum fun idx => hpiece idx.1.1 idx.1.2 (val idx) (hval idx))
+        add_le_add hnone (tsum_le_tsum fun idx => hpiece idx.1.1 idx.1.2 (val idx) (hval idx))
     _ = coins (A ∩ {ω | τ ω = none} ∩ E) + coins (⋃ idx : {idx : I // good idx}, (A ∩ piece idx) ∩ E) := by
         rw [measure_iUnion hdisj_ApE hmeas_ApE]
     _ = coins (A ∩ E) := by
@@ -445,7 +445,7 @@ theorem coins_inter_ge_of_prefix {X : Type*} (τ : (ℕ → Bool) → Option (�
     {p : ENNReal} (hp : p ≤ 1)
     (hnone : ∀ ω, τ ω = none → ω ∈ E)
     (hfresh : ∀ ω q x, τ ω = some (q, x) →
-      ∃ G : Set (ℕ → Bool), DependsOn G {j | q ≤ j} ∧ p ≤ coins G ∧
+      ∃ G : Set (ℕ → Bool), DependsOn (· ∈ G) {j | q ≤ j} ∧ p ≤ coins G ∧
         ∀ ω', (∀ j < q, ω' j = ω j) → ω' ∈ G → ω' ∈ E) :
     p * coins A ≤ coins (A ∩ E) := by
   classical
@@ -544,7 +544,7 @@ theorem coins_inter_ge_of_prefix {X : Type*} (τ : (ℕ → Bool) → Option (�
     _ = p * coins (A ∩ {ω | τ ω = none}) + ∑' idx : {idx : I // good idx}, p * coins (A ∩ piece idx) := by
         rw [measure_iUnion hdisj_Ap hmeas_Ap, mul_add, ENNReal.tsum_mul_left]
     _ ≤ coins (A ∩ {ω | τ ω = none} ∩ E) + ∑' idx : {idx : I // good idx}, coins ((A ∩ piece idx) ∩ E) := by
-        refine add_le_add ?_ (ENNReal.tsum_le_tsum hpiece_ge)
+        refine add_le_add ?_ (tsum_le_tsum hpiece_ge)
         rw [← hnone_sub]
         exact mul_le_of_le_one_left' hp
     _ = coins (A ∩ {ω | τ ω = none} ∩ E) + coins (⋃ idx : {idx : I // good idx}, (A ∩ piece idx) ∩ E) := by
@@ -560,7 +560,7 @@ theorem le_setIntegral_indicator_of_prefix {X : Type*} (τ : (ℕ → Bool) → 
     {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (hnone : ∀ ω, τ ω = none → ω ∈ E)
     (hfresh : ∀ ω q x, τ ω = some (q, x) →
-      ∃ G : Set (ℕ → Bool), DependsOn G {j | q ≤ j} ∧ ENNReal.ofReal p ≤ coins G ∧
+      ∃ G : Set (ℕ → Bool), DependsOn (· ∈ G) {j | q ≤ j} ∧ ENNReal.ofReal p ≤ coins G ∧
         ∀ ω', (∀ j < q, ω' j = ω j) → ω' ∈ G → ω' ∈ E) :
     coins.real A * p ≤ ∫ ω in A, E.indicator (fun _ => (1 : ℝ)) ω ∂coins := by
   have hp_le : ENNReal.ofReal p ≤ 1 := by
@@ -577,7 +577,7 @@ theorem le_setIntegral_indicator_of_prefix {X : Type*} (τ : (ℕ → Bool) → 
 theorem coins_null_of_prefix_null {X : Type*} (τ : (ℕ → Bool) → Option (ℕ × X))
     (hτ : PrefixDetermined τ) {E : Set (ℕ → Bool)}
     (hfresh : ∀ ω q x, τ ω = some (q, x) →
-      ∃ B : Set (ℕ → Bool), DependsOn B {j | q ≤ j} ∧ coins B = 0 ∧
+      ∃ B : Set (ℕ → Bool), DependsOn (· ∈ B) {j | q ≤ j} ∧ coins B = 0 ∧
         ∀ ω', (∀ j < q, ω' j = ω j) → ω' ∈ E → ω' ∈ B) :
     coins ({ω | (τ ω).isSome} ∩ E) = 0 := by
   classical
@@ -598,7 +598,7 @@ theorem coins_null_of_prefix_null {X : Type*} (τ : (ℕ → Bool) → Option (�
       ≤ coins (⋃ p : {p : I // good p}, (piece p ∩ E)) := measure_mono hsub
     _ ≤ ∑' p : {p : I // good p}, coins (piece p ∩ E) := measure_iUnion_le _
     _ = 0 := by
-        refine ENNReal.tsum_eq_zero.mpr fun p => ?_
+        refine tsum_eq_zero_iff.mpr fun p => ?_
         obtain ⟨B, hB_dep, hB0, hB_imp⟩ := hfresh (prefixExtend p.1.1 p.1.2) p.1.1 (val p) (hval p)
         have hsubp : piece p ∩ E ⊆ piece p ∩ B := fun ω ⟨hωc, hωE⟩ =>
           ⟨hωc, hB_imp ω (fun j hj => by simp [prefixExtend, hj, hωc ⟨j, hj⟩]) hωE⟩

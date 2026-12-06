@@ -585,8 +585,8 @@ inductive DictSeqSpec {σ : Type} (w : ℕ) (p : Program) (isPriv : ℕ → Bool
 
 private theorem dependsOn_execDictSeq_cost {σ : Type} (w : ℕ) (p : Program) (isPriv : ℕ → Bool)
     (M : DictModel σ) (ds : σ) (ops : List (ℕ × List ℕ)) (mem : ℕ → ℕ) (pos : ℕ) (T : ℤ) :
-    DependsOn {ωH | ¬ ∃ memH' posH' cH,
-      ExecDictSeq w p isPriv M ωH ds ops mem pos memH' posH' cH ∧ (cH : ℤ) ≤ T} (Set.Ici pos) := by
+    DependsOn (· ∈ {ωH | ¬ ∃ memH' posH' cH,
+      ExecDictSeq w p isPriv M ωH ds ops mem pos memH' posH' cH ∧ (cH : ℤ) ≤ T}) (Set.Ici pos) := by
   intro ω₁ ω₂ hge
   have key : ∀ {ω₁ ω₂ : ℕ → Bool}, (∀ i, pos ≤ i → ω₁ i = ω₂ i) →
       ∀ {ds' ops' mem' pos' memH' posH' cH}, pos ≤ pos' →

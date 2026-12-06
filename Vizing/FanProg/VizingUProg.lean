@@ -85,13 +85,15 @@ theorem vizingQueryColorProg_omeets {w : ℕ} {dp : RDictProcs}
   sep_step
   sep_step
   · sep_step from (cCfg, uCfg, G, χ, U, idMap)
+    have hq : alpha = if plen % 2 = 1 then alpha else cLast := by simp [hcond]
+    rw [hq] at hdam h_2 h_3 h_4
     subst hdam
     sep_run
-    all_goals ((try simp only [hcond, ↓reduceIte]); assumption)
   · sep_step from (cCfg, uCfg, G, χ, U, idMap)
+    have hq : cLast = if plen % 2 = 1 then alpha else cLast := by simp [hcond]
+    rw [hq] at hdam h_2 h_3 h_4
     subst hdam
     sep_run
-    all_goals ((try simp only [hcond, ↓reduceIte]); assumption)
 
 /-! ### `vizingDamagedQueryProg`: Algorithm 3 on `(ColoringDS, UCompDS)` + `Find-Component_U` -/
 

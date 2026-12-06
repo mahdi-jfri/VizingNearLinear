@@ -201,7 +201,7 @@ theorem evalsToO_reg_eq_const {isPriv : ℕ → Bool} {w : ℕ} {ρ : Regs} {H :
   intro st h c hρ _ _ _
   simp only [Expr.evalOut, BinOp.eval, hρ, ite_eq_left hk]
   split_ifs <;> try rfl
-  all_goals omega
+  omega
 
 /-! ### 4. Simple-graph Lemma C.4 (`lemmaC4Prog`) -/
 

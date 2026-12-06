@@ -231,7 +231,7 @@ theorem measure_le_lintegral_tail_of_condTail
     calc μ {ω | T ω ≤ X ω}
         = μ (⋃ k : ℤ, (A k ∩ {ω | T ω ≤ X ω})) := congrArg μ hE_eq
       _ = ∑' k : ℤ, μ (A k ∩ {ω | T ω ≤ X ω}) := measure_iUnion hE_disj hE_meas
-      _ ≤ ∑' k : ℤ, ∫⁻ ω in A k, f n ω ∂μ := ENNReal.tsum_le_tsum hterm
+      _ ≤ ∑' k : ℤ, ∫⁻ ω in A k, f n ω ∂μ := tsum_le_tsum hterm
       _ = ∫⁻ ω in (⋃ k : ℤ, A k), f n ω ∂μ := (lintegral_iUnion hA_m₀ hA_disj (f n)).symm
       _ = ∫⁻ ω, f n ω ∂μ := by rw [hA_cover, Measure.restrict_univ]
   -- Each `f n` is measurable because it is constant on each countable `m₀`-measurable piece `A k`.

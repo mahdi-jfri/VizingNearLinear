@@ -1711,11 +1711,13 @@ theorem bgCommitFinish_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
     rw [hqt_get]
     dsimp only [bkt] at hcond
     sep_run
-    all_goals (dsimp only [bgCommitFinishPure]; simp only [eq_true hcond, ↓reduceIte]; try rfl)
+    all_goals (dsimp only [bgCommitFinishPure]; simp only [eq_true hcond, ↓reduceIte])
+    all_goals rfl
   · have hnp : ¬ marr.getD (META_STRIDE * hdr.getD HDR_WBKT 0 + 5) 0 ≠ 0 := by
       dsimp only [bkt] at hcond; omega
     sep_run
-    all_goals (dsimp only [bgCommitFinishPure]; simp only [eq_false hnp, ↓reduceIte]; try rfl)
+    all_goals (dsimp only [bgCommitFinishPure]; simp only [eq_false hnp, ↓reduceIte])
+    all_goals rfl
 
 theorem bgCommitFinish_meetsPrivO {w : ℕ} {p : Program} {f : ℕ}
     (hp : p.procs[f]? = some bgCommitFinish) :

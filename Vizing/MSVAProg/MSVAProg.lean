@@ -79,13 +79,13 @@ theorem coins_readWords_eq {k w : ℕ} (p0 : ℕ) (bs : Fin k → ℕ)
           simp only [Fin.val_succ]; ring
         rw [hpos]
         exact hB j
-    have hA_dep : DependsOn A {j | j < p0 + w} := by
+    have hA_dep : DependsOn (· ∈ A) {j | j < p0 + w} := by
       intro ω₁ ω₂ heq
       have hrw : readWord ω₁ p0 (bs 0) = readWord ω₂ p0 (bs 0) :=
         readWord_congr fun j hj1 hj2 => heq j (show j < p0 + w by have := hbw 0; omega)
       show (readWord ω₁ p0 (bs 0) = (v 0).val) = (readWord ω₂ p0 (bs 0) = (v 0).val)
       rw [hrw]
-    have hB_dep : DependsOn B {j | p0 + w ≤ j} := by
+    have hB_dep : DependsOn (· ∈ B) {j | p0 + w ≤ j} := by
       intro ω₁ ω₂ heq
       have hrw : ∀ j : Fin k,
           readWord ω₁ ((p0 + w) + j.val * w) (bs' j) =

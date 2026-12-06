@@ -171,7 +171,7 @@ private theorem multiEulerColorRec_spec (ep : MultiEulerPartitionAlgo V E)
         400 * (C4 : ℝ) * ((∑ j ∈ Finset.range k, 2 ^ j * deltaHat B j : ℕ) : ℝ) := by
   intro B
   induction B using Nat.strong_induction_on with
-  | h B ih =>
+  | ind B ih =>
     intro depth path H hB
     unfold multiEulerColorRec
     by_cases hbase : H.maxDeg ≤ 2

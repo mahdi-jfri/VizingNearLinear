@@ -295,8 +295,8 @@ private theorem tsum_succ_mul_pow' (q : ENNReal) :
   have h1 : (1 - q)⁻¹ ^ 2 = ∑' p : ℕ × ℕ, q ^ (p.1 + p.2) := by
     rw [sq, ← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_right]
     simp_rw [← ENNReal.tsum_mul_left, ← pow_add]
-    exact (ENNReal.tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
-  rw [h1, ← e.tsum_eq, ENNReal.tsum_sigma']
+    exact (tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
+  rw [h1, ← e.tsum_eq, tsum_sigma']
   refine tsum_congr fun r => ?_
   have hval : ∀ a : Fin (r + 1), q ^ ((e ⟨r, a⟩).1 + (e ⟨r, a⟩).2) = q ^ r := fun a => by
     dsimp [e]; rw [Nat.add_sub_of_le (Nat.lt_succ_iff.mp a.2)]
@@ -322,7 +322,7 @@ private theorem tsum_cost_coins_rbmRoundSet' {w k b : ℕ} (hk1 : 1 ≤ k) (hkb 
   have hp_ne0 : pProb ≠ 0 := ENNReal.div_ne_zero.mpr ⟨hk_ne0, by simp⟩
   have hp_netop : pProb ≠ ⊤ := ENNReal.div_ne_top (by simp) (by simp)
   simp_rw [coins_rbmRoundSet hkb hb pos _ v hv, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
-    add_mul, ENNReal.tsum_add]
+    add_mul, tsum_add]
   have hterm1 : (∑' j : ℕ, (a : ENNReal) * (q ^ j * (2 ^ b : ENNReal)⁻¹)) =
       (k : ENNReal)⁻¹ * (a : ENNReal) := by
     have hmul : ∀ j : ℕ, (a : ENNReal) * (q ^ j * (2 ^ b : ENNReal)⁻¹) =
@@ -348,7 +348,7 @@ private theorem coins_rbm_all_rounds_ae' {w k b : ℕ} (hk1 : 1 ≤ k) (hkb : k 
     (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v : Set (ℕ → Bool)) =ᵐ[coins]
       Set.univ := by
   have hm : MeasurableSet (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v) :=
-    MeasurableSet.biUnion (Finset.countable_toSet _) fun v _ =>
+    MeasurableSet.biUnion (Set.to_countable _) fun v _ =>
       MeasurableSet.iUnion fun j => measurableSet_rbmRoundSet w k b pos j v hb
   have hmeas : coins (⋃ v ∈ Finset.range k, ⋃ j : ℕ, rbmRoundSet w k b pos j v) = 1 := by
     rw [measure_biUnion_finset]
@@ -378,8 +378,8 @@ private theorem coins_rbm_compl_ge_rounds {w k b : ℕ} (hkb : k ≤ 2 ^ b) (hb 
     coins (⋃ j ∈ Finset.range R, ⋃ v ∈ Finset.range k, rbmRoundSet w k b pos j v)ᶜ =
       (((2 ^ b - k : ℕ) : ENNReal) / (2 ^ b : ENNReal)) ^ R := by
   have hmeas : MeasurableSet (⋃ j ∈ Finset.range R, ⋃ v ∈ Finset.range k, rbmRoundSet w k b pos j v) :=
-    MeasurableSet.biUnion (Finset.countable_toSet _) fun j _ =>
-      MeasurableSet.biUnion (Finset.countable_toSet _) fun v _ =>
+    MeasurableSet.biUnion (Set.to_countable _) fun j _ =>
+      MeasurableSet.biUnion (Set.to_countable _) fun v _ =>
         measurableSet_rbmRoundSet w k b pos j v hb
   rw [prob_compl_eq_one_sub hmeas, measure_biUnion_finset]
   · have hinner : ∀ j ∈ Finset.range R,
@@ -429,7 +429,7 @@ private theorem coins_rbm_compl_ge_rounds {w k b : ℕ} (hkb : k ≤ 2 ^ b) (hb 
     exact (Set.disjoint_left.mp (rbmRoundSet_disjoint (Finset.mem_range.mp hv₁)
       (Finset.mem_range.mp hv₂) (fun h => hne (congrArg Prod.fst h)))) hm₁ hm₂
   · intro j _
-    exact MeasurableSet.biUnion (Finset.countable_toSet _) fun v _ =>
+    exact MeasurableSet.biUnion (Set.to_countable _) fun v _ =>
       measurableSet_rbmRoundSet w k b pos j v hb
 
 /-! ### Exact uniform distribution law over live u-fan IDs -/
@@ -502,7 +502,7 @@ theorem uSampleFan_uniform_id {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program
         coins (E id₀ ∩ (⋃ v ∈ Finset.range l.length, ⋃ j : ℕ, rbmRoundSet w l.length b st.pos j v)) := by
       refine measure_congr ?_
       filter_upwards [hae] with ω hω
-      exact propext ⟨fun h => ⟨h, hω.mpr trivial⟩, fun h => h.1⟩
+      exact ⟨fun h => ⟨h, hω.mpr trivial⟩, fun h => h.1⟩
     rw [hinter_eq]
     calc coins (E id₀ ∩ (⋃ v ∈ Finset.range l.length, ⋃ j : ℕ, rbmRoundSet w l.length b st.pos j v))
         ≤ coins (⋃ j : ℕ, rbmRoundSet w l.length b st.pos j (l.idxOf id₀)) := measure_mono hsub_ae
@@ -591,7 +591,7 @@ theorem uSampleFan_omeetsE {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program} {
                 costOfO O w p (uSampleFan fRandMask) _ st ds hf ω ∂coins)
             ≤ ∑' j : ℕ, ∫⁻ _ in rbmRoundSet w l.length b st.pos j v,
                 ((39 + (j + 1) * 10 : ℕ) : ENNReal) ∂coins :=
-              ENNReal.tsum_le_tsum fun j =>
+              tsum_le_tsum fun j =>
                 setLIntegral_mono_ae' (measurableSet_rbmRoundSet w l.length b st.pos j v hb)
                   (Filter.Eventually.of_forall (hpt v hv_lt j))
           _ = ∑' j : ℕ, ((39 + (j + 1) * 10 : ℕ) : ENNReal) * coins (rbmRoundSet w l.length b st.pos j v) := by
@@ -865,8 +865,8 @@ theorem call_uSampleFan {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program}
             (a + (j + 1) * 10) + k₂ := by dsimp only [a]; omega
         rw [hnat, Nat.cast_add]
       · rw [costOfO_eq_top_iff.mpr h2]; simp
-    have hA_dep : DependsOn (rbmRoundSet w l.length b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
-      (dependsOn_rbmRoundSet w l.length b st.pos j v hb).mono fun _ hi => hi.2
+    have hA_dep : DependsOn (· ∈ rbmRoundSet w l.length b st.pos j v) {i | i < st.pos + (j + 1) * w} :=
+      (dependsOn_rbmRoundSet w l.length b st.pos j v hb).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).2
     have hf_dep : DependsOn (fun ω => ((a + (j + 1) * 10 : ℕ) : ENNReal) +
         costOfO O w p t Q (stjv j v) ds hf ω) {i | st.pos + (j + 1) * w ≤ i} := by
       intro ω₁ ω₂ heq
@@ -945,10 +945,10 @@ theorem call_uSampleFan {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program}
                 costOfO O w p (.seq (.call r f [euH, emask]) t) Q st ds hf ω ∂coins)
             ≤ ∑' j : ℕ, coins (rbmRoundSet w l.length b st.pos j v) *
                 (((a + (j + 1) * 10 : ℕ) : ENNReal) + E (l.getD v 0)) :=
-              ENNReal.tsum_le_tsum fun j => hpiece v hv j
+              tsum_le_tsum fun j => hpiece v hv j
           _ = (∑' j : ℕ, (((a + (j + 1) * 10 : ℕ) : ENNReal)) * coins (rbmRoundSet w l.length b st.pos j v)) +
                 (∑' j : ℕ, coins (rbmRoundSet w l.length b st.pos j v)) * E (l.getD v 0) := by
-              simp_rw [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, mul_comm (coins _)]
+              simp_rw [mul_add, tsum_add, ENNReal.tsum_mul_right, mul_comm (coins _)]
           _ = (l.length : ENNReal)⁻¹ * ((a : ENNReal) + 10 * ((2 ^ b : ENNReal) / (l.length : ENNReal))) +
                 (l.length : ENNReal)⁻¹ * E (l.getD v 0) := by
               rw [tsum_cost_coins_rbmRoundSet' (hlen ▸ hk1) (hlen ▸ hkb) hb st.pos v a hv_lt,
@@ -1076,9 +1076,9 @@ theorem call_uSampleFan_prob {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program}
       have hle1 : coins {ω | ∃ k₂, OEndsAt O w p ω t Q_good (stjv j (l.idxOf id)) ds₀ hf k₂} ≤ 1 :=
         prob_le_one
       exact le_antisymm hle1 (tsub_eq_zero_iff_le.mp this.symm)
-    have hA_dep : DependsOn (rbmRoundSet w l.length b st.pos j (l.idxOf id)) {i | i < st.pos + (j + 1) * w} :=
-      (dependsOn_rbmRoundSet w l.length b st.pos j (l.idxOf id) hb).mono fun _ hi => hi.2
-    have hB_dep : DependsOn {ω | ∃ k₂, OEndsAt O w p ω t Q_good (stjv j (l.idxOf id)) ds₀ hf k₂}
+    have hA_dep : DependsOn (· ∈ rbmRoundSet w l.length b st.pos j (l.idxOf id)) {i | i < st.pos + (j + 1) * w} :=
+      (dependsOn_rbmRoundSet w l.length b st.pos j (l.idxOf id) hb).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).2
+    have hB_dep : DependsOn (· ∈ {ω | ∃ k₂, OEndsAt O w p ω t Q_good (stjv j (l.idxOf id)) ds₀ hf k₂})
         {i | st.pos + (j + 1) * w ≤ i} := by
       intro ω₁ ω₂ heq
       have hcost := dependsOn_costOfO O w p t Q_good (stjv j (l.idxOf id)) ds₀ hf
@@ -1143,7 +1143,7 @@ theorem call_uSampleFan_prob {σ : Type} {O : Oracle σ} {w : ℕ} {p : Program}
         exact (tsum_coins_rbmRoundSet' (hlen ▸ hkb) hb st.pos v
           (Finset.mem_range.mp (hGoodIdx_sub hv))).symm
     _ ≤ ∑ v ∈ GoodIdx, ∑' j : ℕ, coins (Ev ∩ rbmRoundSet w l.length b st.pos j v) :=
-        Finset.sum_le_sum fun v hv => ENNReal.tsum_le_tsum fun j => hpiece v hv j
+        Finset.sum_le_sum fun v hv => tsum_le_tsum fun j => hpiece v hv j
     _ = ∑ v ∈ GoodIdx, coins (⋃ j : ℕ, (Ev ∩ rbmRoundSet w l.length b st.pos j v)) := by
         refine Finset.sum_congr rfl fun v hv => ?_
         have hv_lt := Finset.mem_range.mp (hGoodIdx_sub hv)

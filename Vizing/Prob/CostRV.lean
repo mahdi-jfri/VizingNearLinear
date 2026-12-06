@@ -348,7 +348,7 @@ theorem measurable_costOfO {σ : Type} (O : Oracle σ) (w : ℕ) (p : Program) (
           _ ≤ ENNReal.ofReal a.toReal := ENNReal.ofReal_le_ofReal hk_real
           _ = a := ENNReal.ofReal_toReal ha
     rw [heq]
-    exact MeasurableSet.biUnion (Finset.countable_toSet _) fun k _ =>
+    exact MeasurableSet.biUnion (Set.to_countable _) fun k _ =>
       measurableSet_oEndsAt O s Q st ds hf k
 
 /-! ### Non-oracle specializations `EndsAt` and `costOf` (derived from `Oracle.none`) -/

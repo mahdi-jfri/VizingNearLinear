@@ -712,7 +712,7 @@ private lemma dictCreateBig_hdr3_getD {k bWord : ℕ} {h0 : List ℕ} (hh0 : h0 
       HDR_BK, HDR_Q, HDR_CASE, HDR_ARENA, HDR_ARENAMAX, HDR_QHEAD, HDR_QTAIL, HDR_WSTATE,
       HDR_MAXBKT]
     repeat (first | rw [getD_set_self (by simp)] | rw [getD_set_ne (by decide)])
-    try rw [getD_replicate_zero]
+  all_goals rw [getD_replicate_zero]
 
 private lemma dictCreateBig_hdr4_getD {hdr3 : List ℕ} {logp Mv : ℕ} (hlen : hdr3.length = 32) :
     let hdr4 := (hdr3.set 30 logp).set 9 Mv
@@ -2698,7 +2698,7 @@ private theorem dictDelete_omeets (isPriv : ℕ → Bool)
             Assn.list (buf + 32 + 4 * k) st.pad = (DictMemState.small st1).toAssn buf k := rfl
         sep_apply hback
         sep_run
-        all_goals first
+        first
           | omega
           | (dsimp only [st1, dictDeletePool, DictMemState.pool]
              rw [show dictFindEntryVal (.small st) k1 k2 = e0 from rfl]
@@ -2776,7 +2776,7 @@ private theorem dictDelete_omeets (isPriv : ℕ → Bool)
           exact Assn.pure_mul_apply.mpr ⟨Subsingleton.elim _ _,
             hpost i c (by simpa [List.prod_cons, List.prod_nil, mul_one] using hi)⟩
   · sep_run
-    all_goals first
+    first
       | omega
       | (cases ms <;> cases ms' <;> try exact ‹False›
          · subst ‹_ = _›; dsimp only [dictDeletePool, DictMemState.pool]

@@ -269,7 +269,7 @@ theorem lemma_10_1_multi [Fintype V] [DecidableEq V] [DecidableEq E]
               ext ω; exact hstop_gt_iff ω N
             rw [heq, lintegral_indicator (hact_meas N), setLIntegral_const, one_mul]
       _ ≤ ∑' N : ℕ, P {ω | ∑ i ∈ Finset.range N, X i ω < (U₀.card : ℝ)} :=
-            ENNReal.tsum_le_tsum hsub_lt
+            tsum_le_tsum hsub_lt
       _ ≤ ENNReal.ofReal ((U₀.card : ℝ) / (1 / 4 : ℝ)) :=
             tsum_lt_le_of_setIntegral ℱ X (1 / 4 : ℝ) (by norm_num) U₀.card hX_meas hX_bin
               (fun i A hA => by linarith [hcond i A hA])

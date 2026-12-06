@@ -401,11 +401,11 @@ theorem bipFindTwoLeastScan_meets {w : ℕ} {p : Program} {f : ℕ}
     have hc2_lt : (findTwoLeastLoop cnt (c - 1)).2 < cnt.length := by omega
     sep_run
     all_goals
-      try rw [Nat.add_sub_cancel, hstep_eq, findTwoLeastStep]
-      try rw [List.getD_eq_getElem cnt 0 hc_lt]
-      try rw [List.getD_eq_getElem cnt 0 hc1_lt]
-      try rw [List.getD_eq_getElem cnt 0 hc2_lt]
-      split_ifs <;> try omega
+      rw [Nat.add_sub_cancel, hstep_eq, findTwoLeastStep]
+      rw [List.getD_eq_getElem cnt 0 hc_lt]
+      rw [List.getD_eq_getElem cnt 0 hc1_lt]
+      rw [List.getD_eq_getElem cnt 0 hc2_lt]
+      split_ifs <;> omega
   · have hsp := findTwoLeastLoop_spec cnt K hK2
     rw [Nat.add_sub_cancel] at *
     sep_run

@@ -746,7 +746,7 @@ theorem dictProgram_prop56_staysFast (w k bWord pBuf outPtr : ℕ) (ops : List D
       (mem_dictBadEvent_iff_shift w k bWord ops pos ω).not.mpr (hgood hk)
     have hcr := dictCreate_good_tape S D hScr (st := startState [pBuf, k, bWord] mem pos)
       rfl hst_ok hk hops h4096 hmem_w hpBuf hbw1 h2bw hw3bw hbkbw h6bw
-      hslice0 hnotbad (runsO_priv_to_runs hrunO)
+      hslice0 (by dsimp only [startState]; exact hnotbad) (runsO_priv_to_runs hrunO)
     set r := createBigPure ω pos w k bWord
     set ctx : TapeCtx :=
       { w := w, k := k, bWord := bWord, ops := ops, ω := ω,

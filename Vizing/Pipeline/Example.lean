@@ -56,7 +56,7 @@ theorem pow_clog_two_le_two_mul_add_one (m : ℕ) : 2 ^ Nat.clog 2 m ≤ 2 * m +
       rw [h0, pow_zero] at hle
       omega
     have hlt : 2 ^ (Nat.clog 2 m - 1) < m :=
-      Nat.pow_pred_clog_lt_self one_lt_two (by omega)
+      Nat.pow_pred_clog_lt_self 2 (by omega)
     have heq : 2 ^ Nat.clog 2 m = 2 * 2 ^ (Nat.clog 2 m - 1) := by
       conv_lhs => rw [show Nat.clog 2 m = (Nat.clog 2 m - 1) + 1 by omega]
       rw [pow_succ, mul_comm]

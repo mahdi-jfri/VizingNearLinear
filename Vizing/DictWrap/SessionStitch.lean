@@ -705,7 +705,7 @@ private theorem stitch_from_tail {w : ℕ} {p : Program} {dp : RDictProcs} {isPr
         cReal ≤ cT + cRest := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro idx rs mem memT pos posT cT cRest mode' hidx hH htail htr
     cases htail with
     | finishNoClear hfc =>

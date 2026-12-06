@@ -56,7 +56,7 @@ theorem measurable_cylinderEvents_of_dependsOn {α : Type*} [MeasurableSpace α]
 /-- Under `coins`, integrating a measurable function depending only on bits `≥ q` over a set
 depending only on bits `< q` factors into the measure of the set times the full integral. -/
 theorem coins_setLIntegral_eq_mul_lt_ge (q : ℕ) {A : Set (ℕ → Bool)}
-    (hA : DependsOn A {i | i < q}) {f : (ℕ → Bool) → ENNReal}
+    (hA : DependsOn (· ∈ A) {i | i < q}) {f : (ℕ → Bool) → ENNReal}
     (hmf : Measurable f) (hf : DependsOn f {i | q ≤ i}) :
     (∫⁻ ω in A, f ω ∂coins) = coins A * ∫⁻ ω, f ω ∂coins := by
   have hmA : MeasurableSet A := measurableSet_of_dependsOn_finite (Set.finite_lt_nat q) hA
@@ -86,7 +86,7 @@ private def prefixCyl' (q : ℕ) (b : Fin q → Bool) : Set (ℕ → Bool) :=
   {ω | ∀ i : Fin q, ω i.1 = b i}
 
 private theorem prefixCyl'_dependsOn (q : ℕ) (b : Fin q → Bool) :
-    DependsOn (prefixCyl' q b) {i | i < q} := by
+    DependsOn (· ∈ prefixCyl' q b) {i | i < q} := by
   intro ω₁ ω₂ heq
   apply propext
   constructor
@@ -273,7 +273,7 @@ theorem measurable_match_prefixDetermined {X : Type*} (τ : (ℕ → Bool) → O
     cases h : τ ω with
     | none =>
       symm
-      refine ENNReal.tsum_eq_zero.mpr fun p => ?_
+      refine tsum_eq_zero_iff.mpr fun p => ?_
       have hnot : ω ∉ piece p := fun hmem => by rw [hτ_on p ω hmem] at h; cases h
       simp [hnot]
     | some qx =>
@@ -370,7 +370,7 @@ theorem coins_split_prefix_sum (q : ℕ) (E : (Fin q → Bool) → (ℕ → Bool
     (prefixCyl'_measurable q b).inter ((hEm b).preimage hshift_meas)
   rw [hpart, measure_biUnion_finset hdisj hmeas, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
-  have hdep : DependsOn {ω : ℕ → Bool | E b (fun i => ω (q + i))} {i | q ≤ i} := by
+  have hdep : DependsOn (· ∈ {ω : ℕ → Bool | E b (fun i => ω (q + i))}) {i | q ≤ i} := by
     intro ω₁ ω₂ heq
     have hs : (fun i => ω₁ (q + i)) = (fun i => ω₂ (q + i)) :=
       funext fun i => heq (q + i) (Nat.le_add_right q i)

@@ -848,7 +848,7 @@ theorem cells_to_appC_workspace {isPriv : ℕ → Bool} {w n m : ℕ}
 private theorem eulerExactDepth_le_self' : ∀ B : ℕ, eulerExactDepth B ≤ B := by
   intro B
   induction B using Nat.strong_induction_on with
-  | h B ih =>
+  | ind B ih =>
     by_cases h2 : B ≤ 2
     · rw [eulerExactDepth_of_le_two h2]; omega
     · have h3 : 3 ≤ B := by omega

@@ -198,7 +198,7 @@ theorem lintegral_exp_of_geom_tail {Ω : Type*} [MeasurableSpace Ω] (μ : Measu
       linarith [Real.exp_le_exp.mpr this]
     rw [ENNReal.ofReal_mul hdiff_nn]
     exact mul_le_mul_right (hT_tail (j + 1) (by omega)) _
-  have htsum_le := ENNReal.tsum_le_tsum hterm_le
+  have htsum_le := tsum_le_tsum hterm_le
   obtain ⟨het_lt3, _⟩ := geom_mgf_ratio_le ht0 ht1
   have hsummable : Summable fun j : ℕ =>
       (Real.exp (t * ((j + 2 : ℕ) : ℝ)) - Real.exp (t * ((j + 1 : ℕ) : ℝ))) *

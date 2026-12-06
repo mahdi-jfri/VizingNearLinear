@@ -352,7 +352,7 @@ theorem measurable_costLoopLeO (O : Oracle σ) (N : ℕ) (e : Expr) (body : Stmt
     · unfold costLoopLeO
       rw [dite_eq_right_of_eq_false (eq_false h)]
       symm
-      refine ENNReal.tsum_eq_zero.mpr fun k => ?_
+      refine tsum_eq_zero_iff.mpr fun k => ?_
       have hnot : ¬ OEndsAtLoopLe O N w p ω e body Q st ds hf k := fun hk => h ⟨k, hk⟩
       simp [hnot]
   rw [heq]
@@ -499,7 +499,7 @@ theorem coins_not_oEndsAtLoopLe_geom {e : Expr} {body : Stmt} (I : ℕ → Regs 
         rw [hpeq]
       let E : ℕ → State × σ → Set (ℕ → Bool) := fun q x =>
         {ω | q ≤ x.1.pos ∧ ¬ ∃ c', OEndsAtLoopLe O N w p ω e body Q x.1 x.2 hf c'}
-      have hE_dep : ∀ q x, DependsOn (E q x) {i | q ≤ i} := by
+      have hE_dep : ∀ q x, DependsOn (· ∈ E q x) {i | q ≤ i} := by
         intro q x ω₁ ω₂ heq
         apply propext
         constructor

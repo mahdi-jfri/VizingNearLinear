@@ -587,7 +587,7 @@ theorem rand_seq {ρ : Regs} {ds₀ : σ} {H : Assn} {r : ℕ} {t : Stmt}
   let stu : ℕ → State := fun u =>
     { st with regs := Function.update st.regs r u, pos := st.pos + w }
   let A : ℕ → Set (ℕ → Bool) := fun u => {ω | readWord ω st.pos w = u}
-  have hA_dep : ∀ u, DependsOn (A u) {i | i < st.pos + w} := fun u ω₁ ω₂ heq => by
+  have hA_dep : ∀ u, DependsOn (· ∈ A u) {i | i < st.pos + w} := fun u ω₁ ω₂ heq => by
     show (readWord ω₁ st.pos w = u) = (readWord ω₂ st.pos w = u)
     rw [readWord_congr fun i _ hi => heq i hi]
   have hA_meas : ∀ u, MeasurableSet (A u) := fun u =>

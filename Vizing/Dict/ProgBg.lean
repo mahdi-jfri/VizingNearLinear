@@ -519,16 +519,18 @@ private theorem secLookup_omeets (isPriv : ℕ → Bool)
       by_cases hk : pool[4 * (e - 1)]'(by omega) = k1 ∧ pool[4 * (e - 1) + 1]'(by omega) = k2
       · sep_run
         all_goals
-          try (simp only [M]; clear * -; push_cast; nlinarith [sq_nonneg (ps.length : ℤ)])
-          try (unfold secLookupVal; simp only [hcap_ne, ↓reduceIte, ← hcptr_eq, ← hslot_val,
-            ← he_get, ← he, he0, ne_eq, not_false_eq_true, ← ha_get, ← hb_get, hk.1, hk.2,
-            and_self])
+          first
+            | (simp only [M]; clear * -; push_cast; nlinarith [sq_nonneg (ps.length : ℤ)])
+            | (unfold secLookupVal; simp only [hcap_ne, ↓reduceIte, ← hcptr_eq, ← hslot_val,
+                ← he_get, ← he, he0, ne_eq, not_false_eq_true, ← ha_get, ← hb_get, hk.1, hk.2,
+                and_self])
       · sep_run
         all_goals
-          try (simp only [M]; clear * -; push_cast; nlinarith [sq_nonneg (ps.length : ℤ)])
-          try (unfold secLookupVal; simp only [hcap_ne, ↓reduceIte, ← hcptr_eq, ← hslot_val,
-            ← he_get, ← he, he0, ne_eq, not_false_eq_true, ← ha_get, ← hb_get, hk,
-            and_false])
+          first
+            | (simp only [M]; clear * -; push_cast; nlinarith [sq_nonneg (ps.length : ℤ)])
+            | (unfold secLookupVal; simp only [hcap_ne, ↓reduceIte, ← hcptr_eq, ← hslot_val,
+                ← he_get, ← he, he0, ne_eq, not_false_eq_true, ← ha_get, ← hb_get, hk,
+                and_false])
   · -- cap = 0
     have hcap0 : marr.getD (META_STRIDE * bkt + 1) 0 = 0 := by rw [← hcap_get, ← hcap]; exact hcond
     sep_run
@@ -1010,7 +1012,9 @@ private theorem bgStepCopy_omeets (isPriv : ℕ → Bool)
     rw [hcur_get]
     sep_run
     all_goals
-      (dsimp only [bgCopyPure]; simp only [eq_true hcond, ↓reduceIte, ← hnxt_get, hc1]; try rfl)
+      dsimp only [bgCopyPure]
+      simp only [eq_true hcond, ↓reduceIte, ← hnxt_get, hc1]
+    rfl
   · have hnlt : ¬ hdr.getD HDR_WPOS 0 < hdr.getD HDR_WNEWINST 0 := by omega
     obtain ⟨h2maxb_lt, hge_rest⟩ := h_3 (by omega)
     have hmaxb_get : hdr[29]'(by omega) = hdr.getD HDR_MAXBKT 0 := by
@@ -1020,7 +1024,9 @@ private theorem bgStepCopy_omeets (isPriv : ℕ → Bool)
     sep_step -- if 2 * maxb < ninst
     · sep_run
       all_goals
-        (dsimp only [bgCopyPure]; simp only [eq_false hnlt, eq_true hcond_1, ↓reduceIte]; try rfl)
+        dsimp only [bgCopyPure]
+        simp only [eq_false hnlt, eq_true hcond_1, ↓reduceIte]
+      rfl
     · have hnbig1 : ¬ 2 * hdr.getD HDR_MAXBKT 0 < hdr.getD HDR_WNEWINST 0 := by omega
       obtain ⟨hninst_p2, hncap_rest⟩ := hge_rest (by omega)
       have hp2_w : pPow2 + pow2.length ≤ 2 ^ w := hwords_5 (List.ne_nil_of_length_pos (by omega))
@@ -1032,7 +1038,9 @@ private theorem bgStepCopy_omeets (isPriv : ℕ → Bool)
       sep_step -- if 2 * maxb < ncap
       · sep_run
         all_goals
-          (dsimp only [bgCopyPure]; simp only [eq_false hnlt, eq_false hnbig1, eq_true hcond_2, ↓reduceIte]; try rfl)
+          dsimp only [bgCopyPure]
+          simp only [eq_false hnlt, eq_false hnbig1, eq_true hcond_2, ↓reduceIte]
+        rfl
       · have hnbig2 : ¬ 2 * hdr.getD HDR_MAXBKT 0 < pow2.getD (hdr.getD HDR_WNEWINST 0) 0 := by omega
         obtain ⟨hmb_le, hnsz_lt, hocap_sz⟩ := hncap_rest (by omega)
         sep_step -- u := alloc(buf, pMeta, ncap)

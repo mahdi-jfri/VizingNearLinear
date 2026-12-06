@@ -493,7 +493,7 @@ private theorem colorOneEdgeProg_omeetsTail {w : ℕ} {p : Program} {f attemptP 
       let BadAtt : Set (ℕ → Bool) :=
         {ω' | ¬ OEndsOk (Oracle.priv isPriv) w p ω' attBody Qsucc
           (startState args st_r.mem st_r.pos) () (h_gc.union hf) C_att}
-      have hBad_dep : DependsOn BadAtt {j | q ≤ j} := by
+      have hBad_dep : DependsOn (· ∈ BadAtt) {j | q ≤ j} := by
         intro ω₁ ω₂ heq
         have hiff : OEndsOk (Oracle.priv isPriv) w p ω₁ attBody Qsucc
               (startState args st_r.mem st_r.pos) () (h_gc.union hf) C_att ↔

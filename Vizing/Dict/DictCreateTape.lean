@@ -729,7 +729,7 @@ private theorem dictCreateBig_log_loop {w : ℕ} {ω : ℕ → Bool} {buf k bWor
       sb.regs 3 = 2 ^ dictLogK k := by
   intro t
   induction t using Nat.strong_induction_on with
-  | h t ih =>
+  | ind t ih =>
     intro s sa sb c ht1 hinv q0 q1 q2 q3 q4 hlr
     rcases runs_loop_iff.mp hlr with ⟨hev, _, rfl, _⟩ | ⟨_, _, _, _, _, _, hno, _⟩ | ⟨_, s1', _, _, hev, hv, hbody, htail, _⟩
     · have ht_le1 : ¬ 1 < t := by

@@ -324,7 +324,7 @@ theorem MSVAInv.step_linkF [DecidableEq V] [DecidableEq E] {G : EdgeGraph V E} {
         else chainEnd st.steps[i - 1].path (hinv.step_path_ne_nil _ (List.getElem_mem (by omega))) := by
   intro i
   induction i using Nat.strong_induction_on with
-  | h i ih =>
+  | ind i ih =>
     intro hi
     cases i with
     | zero =>

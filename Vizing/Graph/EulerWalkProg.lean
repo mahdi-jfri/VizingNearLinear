@@ -382,7 +382,7 @@ private theorem eulerWalkActive_omeets (isPriv : ℕ → Bool) {w : ℕ} {p : Pr
       have hstep : eulerTourStep E dst.next sub.length fuel sti ist.active[i] = sti := by
         simp only [eulerTourStep, hhd0, ↓reduceIte]
       sep_run
-      all_goals rw [hfold_succ, hstep]; try sep_entail
+      rw [hfold_succ, hstep]; sep_entail
     · -- `head[u] ≠ 0`: call `hierholzerTour`
       have hu_eq : u = ist.active[i] := by rw [hu, hu_get]
       have hhd_ne : sti.head.getD ist.active[i] 0 ≠ 0 := by

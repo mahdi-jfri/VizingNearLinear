@@ -73,13 +73,13 @@ theorem coins_randBitsVal_pair_mem {pos w b n bits : ℕ} {S : Finset (ℕ × �
                {ω | randBitsVal ω (pos + n * w) w b n bits = p.2}) =
           ((2 ^ bits : ENNReal) * (2 ^ bits : ENNReal))⁻¹ := by
       intro p hp
-      have hdep1 : DependsOn {ω | randBitsVal ω pos w b n bits = p.1} {i | i < pos + n * w} := by
+      have hdep1 : DependsOn (· ∈ {ω | randBitsVal ω pos w b n bits = p.1}) {i | i < pos + n * w} := by
         intro ω₁ ω₂ heq
         have h1 : randBitsVal ω₁ pos w b n bits = randBitsVal ω₂ pos w b n bits :=
           randBitsVal_congr hbw fun i _ hi2 => heq i hi2
         show (randBitsVal ω₁ pos w b n bits = p.1) = (randBitsVal ω₂ pos w b n bits = p.1)
         rw [h1]
-      have hdep2 : DependsOn {ω | randBitsVal ω (pos + n * w) w b n bits = p.2}
+      have hdep2 : DependsOn (· ∈ {ω | randBitsVal ω (pos + n * w) w b n bits = p.2})
           {i | pos + n * w ≤ i} := by
         intro ω₁ ω₂ heq
         have h2 : randBitsVal ω₁ (pos + n * w) w b n bits =
@@ -415,15 +415,15 @@ theorem coins_testPrimeCandPure_composite_le {pos w b logp M P mrRounds : ℕ}
           rw [show pos + (r + 1) * M * w = pos + M * w + r * M * w by ring]
           exact hrest r (Nat.lt_of_succ_lt_succ hr)
     rw [hsplit]
-    have hdep1 : DependsOn {ω | let a := randBitsVal ω pos w b M (logp + 1);
-        a = 0 ∨ P ≤ a ∨ mrPass P a} {i | i < pos + M * w} := by
+    have hdep1 : DependsOn (· ∈ {ω | let a := randBitsVal ω pos w b M (logp + 1);
+        a = 0 ∨ P ≤ a ∨ mrPass P a}) {i | i < pos + M * w} := by
       intro ω₁ ω₂ heq
       have hrv := randBitsVal_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos) (w := w) (b := b)
         (n := M) (bits := logp + 1) hbw fun i _ hi2 => heq i hi2
       show (let a := randBitsVal ω₁ pos w b M (logp + 1); a = 0 ∨ P ≤ a ∨ mrPass P a) =
            (let a := randBitsVal ω₂ pos w b M (logp + 1); a = 0 ∨ P ≤ a ∨ mrPass P a)
       rw [hrv]
-    have hdep2 : DependsOn {ω | testPrimeCandPure ω (pos + M * w) w b logp M P mr = true}
+    have hdep2 : DependsOn (· ∈ {ω | testPrimeCandPure ω (pos + M * w) w b logp M P mr = true})
         {i | pos + M * w ≤ i} := by
       intro ω₁ ω₂ heq
       have ht := testPrimeCandPure_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos + M * w) (w := w)
@@ -1138,13 +1138,13 @@ theorem coins_samplePolyCoeffPure_fail_le {pos w b logp M P trials : ℕ}
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, samplePolyCoeffPure]
       split_ifs with hlt <;> simp <;> omega
     rw [hsplit]
-    have hdep1 : DependsOn {ω | P ≤ randBitsVal ω pos w b M (logp + 1)} {i | i < pos + M * w} := by
+    have hdep1 : DependsOn (· ∈ {ω | P ≤ randBitsVal ω pos w b M (logp + 1)}) {i | i < pos + M * w} := by
       intro ω₁ ω₂ heq
       have hrv := randBitsVal_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos) (w := w) (b := b)
         (n := M) (bits := logp + 1) hbw fun i _ hi2 => heq i hi2
       show (P ≤ randBitsVal ω₁ pos w b M (logp + 1)) = (P ≤ randBitsVal ω₂ pos w b M (logp + 1))
       rw [hrv]
-    have hdep2 : DependsOn {ω | (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).1 = false}
+    have hdep2 : DependsOn (· ∈ {ω | (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).1 = false})
         {i | pos + M * w ≤ i} := by
       intro ω₁ ω₂ heq
       have hs := samplePolyCoeffPure_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos + M * w) (w := w)
@@ -1204,14 +1204,14 @@ theorem coins_samplePolyCoeffPure_val_le {pos w b logp M P trials y : ℕ}
       by_cases hlt : randBitsVal ω pos w b M (logp + 1) < P
       · simp only [hlt, ↓reduceIte] at hω; exact Or.inl hω.2
       · simp only [hlt, ↓reduceIte] at hω; exact Or.inr ⟨le_of_not_gt hlt, hω⟩
-    have hdep1 : DependsOn {ω | P ≤ randBitsVal ω pos w b M (logp + 1)} {i | i < pos + M * w} := by
+    have hdep1 : DependsOn (· ∈ {ω | P ≤ randBitsVal ω pos w b M (logp + 1)}) {i | i < pos + M * w} := by
       intro ω₁ ω₂ heq
       have hrv := randBitsVal_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos) (w := w) (b := b)
         (n := M) (bits := logp + 1) hbw fun i _ hi2 => heq i hi2
       show (P ≤ randBitsVal ω₁ pos w b M (logp + 1)) = (P ≤ randBitsVal ω₂ pos w b M (logp + 1))
       rw [hrv]
-    have hdep2 : DependsOn {ω | (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).1 = true ∧
-        (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).2.1 = y} {i | pos + M * w ≤ i} := by
+    have hdep2 : DependsOn (· ∈ {ω | (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).1 = true ∧
+        (samplePolyCoeffPure ω (pos + M * w) w b logp M P t).2.1 = y}) {i | pos + M * w ≤ i} := by
       intro ω₁ ω₂ heq
       have hs := samplePolyCoeffPure_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos + M * w) (w := w)
         (b := b) (logp := logp) (M := M) (P := P) (trials := t) hbw fun i hi1 _ => heq i hi1
@@ -1306,8 +1306,8 @@ theorem coins_samplePolyCoeffsPure_vec_le {pos w b logp M P trials d : ℕ}
       funext i
       have := congrFun hvec i.succ
       simpa [fTail] using this
-    have hdep1 : DependsOn {ω | (samplePolyCoeffPure ω pos w b logp M P trials).1 = true ∧
-        (samplePolyCoeffPure ω pos w b logp M P trials).2.1 = y0} {i | i < pos + trials * M * w} := by
+    have hdep1 : DependsOn (· ∈ {ω | (samplePolyCoeffPure ω pos w b logp M P trials).1 = true ∧
+        (samplePolyCoeffPure ω pos w b logp M P trials).2.1 = y0}) {i | i < pos + trials * M * w} := by
       intro ω₁ ω₂ heq
       have hs := samplePolyCoeffPure_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos) (w := w) (b := b)
         (logp := logp) (M := M) (P := P) (trials := trials) hbw fun i _ hi2 => heq i hi2
@@ -1316,9 +1316,9 @@ theorem coins_samplePolyCoeffsPure_vec_le {pos w b logp M P trials d : ℕ}
            ((samplePolyCoeffPure ω₂ pos w b logp M P trials).1 = true ∧
             (samplePolyCoeffPure ω₂ pos w b logp M P trials).2.1 = y0)
       rw [hs]
-    have hdep2 : DependsOn {ω |
+    have hdep2 : DependsOn (· ∈ {ω |
         (samplePolyCoeffsPure ω (pos + trials * M * w) w b logp M P trials d).1 = true ∧
-        (fun i : Fin d => ((samplePolyCoeffsPure ω (pos + trials * M * w) w b logp M P trials d).2.1.getD i.1 0 : ZMod P)) = fTail}
+        (fun i : Fin d => ((samplePolyCoeffsPure ω (pos + trials * M * w) w b logp M P trials d).2.1.getD i.1 0 : ZMod P)) = fTail})
         {i | pos + trials * M * w ≤ i} := by
       intro ω₁ ω₂ heq
       have hs := samplePolyCoeffsPure_congr (ω₁ := ω₁) (ω₂ := ω₂) (pos := pos + trials * M * w)

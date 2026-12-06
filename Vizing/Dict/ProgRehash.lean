@@ -422,8 +422,8 @@ theorem limbsModS_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
     rw [hdecomp, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hsum2_lt]
   sep_run
   all_goals
-    try (rw [htop, hr]; simp only [Nat.shiftLeft_eq, one_mul])
-    try omega
+    rw [htop, hr]; simp only [Nat.shiftLeft_eq, one_mul]
+    omega
 
 theorem limbsModS_meets {w : ℕ} {p : Program} {f : ℕ}
     (hp : p.procs[f]? = some limbsModS) :

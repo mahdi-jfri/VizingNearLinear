@@ -205,7 +205,7 @@ theorem IsMultiVizingFan.one_parent_eq [DecidableEq V] {G : EdgeGraph V E} {κ :
     simpa using congrArg Fin.val hfin
   intro i
   induction i using Nat.strong_induction_on with
-  | h i ih =>
+  | ind i ih =>
     intro hi hpos
     have hplt := hF.parent_lt hi hpos
     by_contra hne

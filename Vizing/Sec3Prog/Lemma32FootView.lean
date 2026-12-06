@@ -42,7 +42,7 @@ theorem footRuns_loop {w : ℕ} {p : Program} {ω : ℕ → Bool} {R W : ℕ →
       FootRuns w p ω R W (.loop e body) st o st' c ∧ Post o st' := by
   intro c
   induction c using Nat.strong_induction_on with
-  | h c ih =>
+  | ind c ih =>
     intro st o st' hI hrun
     rcases runs_loop_iff.mp hrun with
       ⟨he0, rfl, hst, rfl⟩ |

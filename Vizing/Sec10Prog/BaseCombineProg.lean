@@ -211,7 +211,7 @@ private theorem baseCaseColorProg_omeets {w : ℕ} {p : Program} {f pickP : ℕ}
       have hv_val : v = (es[sub[i]]).2.val := by rw [hv, ← hv_eq]
       subst hu_val; subst hv_val
       sep_run
-      all_goals (rw [hstep_eq])
+      rw [hstep_eq]
     · rw [List.take_length]
       sep_apply (congrArg (Assn.list uP) (baseCaseClearRun_eq_replicate_zero es col sub))
       sep_run

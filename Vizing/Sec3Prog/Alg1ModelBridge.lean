@@ -222,7 +222,7 @@ theorem forLoopRun_untracked_eq {V E : Type*} [DecidableEq V] [DecidableEq E]
       (forLoopRun G Δ ch α β st).χ f = st.χ f := by
   intro st
   induction hk : st.Φ'.card using Nat.strong_induction_on generalizing st with
-  | h k ih =>
+  | ind k ih =>
     intro hf hnot
     by_cases hne : st.Φ'.Nonempty
     · rw [forLoopRun_nonempty G Δ ch α β hne]
@@ -345,7 +345,7 @@ theorem while_for_extends_spec {V E : Type*} [DecidableEq V] [DecidableEq E]
                   e ∉ (forLoopRun G Δ ch α β st).colored → (forLoopRun G Δ ch α β st).χ e = none := by
                 intro st
                 induction hk : st.Φ'.card using Nat.strong_induction_on generalizing st with
-                | h k ih =>
+                | ind k ih =>
                   intro hnotC hst0 hnotF
                   by_cases hne' : st.Φ'.Nonempty
                   · rw [forLoopRun_nonempty G Δ ch α β hne'] at hnotF ⊢
@@ -357,7 +357,7 @@ theorem while_for_extends_spec {V E : Type*} [DecidableEq V] [DecidableEq E]
                     have hmono : ∀ (s : ForLoopState E), s.colored ⊆ (forLoopRun G Δ ch α β s).colored := by
                       intro s
                       induction hm : s.Φ'.card using Nat.strong_induction_on generalizing s with
-                      | h m ihm =>
+                      | ind m ihm =>
                         by_cases hms : s.Φ'.Nonempty
                         · rw [forLoopRun_nonempty G Δ ch α β hms]
                           set x := ch.pickPhi s.Φ' hms

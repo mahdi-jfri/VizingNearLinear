@@ -124,7 +124,7 @@ theorem forLoopRun_color_of_ne_ab {V E : Type*} [DecidableEq V] [DecidableEq E]
     ∀ (st : ForLoopState E), (forLoopRun G Δ ch α β st).χ f = some c → st.χ f = some c := by
   intro st
   induction hk : st.Φ'.card using Nat.strong_induction_on generalizing st with
-  | h k ih =>
+  | ind k ih =>
     intro hfc
     by_cases hne : st.Φ'.Nonempty
     · rw [forLoopRun_nonempty G Δ ch α β hne] at hfc
@@ -158,7 +158,7 @@ theorem forLoopRun_steps_eq_card {V E : Type*} [DecidableEq V] [DecidableEq E]
       (forLoopRun G Δ ch α β st).steps = (forLoopRun G Δ ch α β st).colored.card := by
   intro st
   induction hk : st.Φ'.card using Nat.strong_induction_on generalizing st with
-  | h k ih =>
+  | ind k ih =>
     intro hinv hsteps
     by_cases hne : st.Φ'.Nonempty
     · rw [forLoopRun_nonempty G Δ ch α β hne]

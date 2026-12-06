@@ -997,7 +997,7 @@ theorem bucketMachine_tracks_multiBudgeted {w C_fail J : ℕ} {p : Program} {dp 
           remPhasesInBucket sessions j st.1 := by
   intro rem
   induction rem using Nat.strong_induction_on with
-  | h rem ih =>
+  | ind rem ih =>
     intro st ω hrem hle fuel hfuel h_end hb_end hused_end
     set B_tot := ∑ b ∈ Finset.range (J + 1), B b
     have hrem_le_Btot : remBudget J B st.1.used ≤ B_tot :=

@@ -488,7 +488,7 @@ theorem TriP.loop_retry {w : ℕ} {p : Program} {e : Expr} {body : Stmt}
         exact hτ_of ω' x ⟨hx.congr_bits fun i _ hi => heq i hi, hm⟩
       let E' : ℕ → (State × ℕ) → Set (ℕ → Bool) := fun q x =>
         {ω | q = x.1.pos ∧ ¬ EndsOk w p ω (.loop e body) Q x.1 hf (mid x).2}
-      have hE'_dep : ∀ q x, DependsOn (E' q x) {i | q ≤ i} := by
+      have hE'_dep : ∀ q x, DependsOn (· ∈ E' q x) {i | q ≤ i} := by
         intro q x ω₁ ω₂ heq
         apply propext
         constructor
@@ -500,8 +500,8 @@ theorem TriP.loop_retry {w : ℕ} {p : Program} {e : Expr} {body : Stmt}
         intro ω q x hω
         obtain ⟨rfl, hx, hm⟩ := hτ_some ω q x hω
         obtain ⟨hIb', hd', hin', hok', -⟩ := hmid x hm
-        refine le_trans (measure_mono fun _ h => h.2) ?_
-        exact (TriP.gc_pre ih) x.1 (mid x).1 hf (mid x).2 hIb' hd' hin' hok' (Runs.wordsOk hx hw).1
+        refine le_trans (measure_mono fun _ h => h.2)
+          ((TriP.gc_pre ih) x.1 (mid x).1 hf (mid x).2 hIb' hd' hin' hok' (Runs.wordsOk hx hw).1)
       -- Any `ω` with `(τ ω).isSome` causes `body` to fail `outcomePost (fun _ => ⌜False⌝) Q_ret`.
       have hτ_prob : coins {ω | (τ ω).isSome} ≤ p_fail := by
         refine le_trans (measure_mono ?_)

@@ -528,11 +528,10 @@ theorem rebaseLimbs_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
           sep_run
           all_goals
             try simp only [hhi] at *
-            try simp only [hneed] at *
-            try simp only [hv1] at *
-            try simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul] at *
-            try omega
-            try exact htake_set _ (by rw [← hwin, hlimb_j])
+            simp only [hneed] at *
+            simp only [hv1] at *
+            simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul] at *
+            first | omega | exact htake_set _ (by rw [← hwin, hlimb_j])
         · have hv1_eq : xs.getD (j * bDst / bSrc + 1) 0 = 0 := List.getD_eq_default xs 0 (by omega)
           rw [hv1_eq, Nat.zero_mod, zero_mul, add_zero] at hwin
           have hlo_lt : xs[j * bDst / bSrc] / 2 ^ (j * bDst % bSrc) < 2 ^ w := by
@@ -542,11 +541,10 @@ theorem rebaseLimbs_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
           sep_run
           all_goals
             try simp only [hhi] at *
-            try simp only [hneed] at *
-            try simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul,
+            simp only [hneed] at *
+            simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul,
               Nat.zero_mod, zero_mul, add_zero] at *
-            try omega
-            try exact htake_set _ (by rw [← hwin, hlimb_j])
+            first | omega | exact htake_set _ (by rw [← hwin, hlimb_j])
       · -- rem ≥ bDst
         have hnot : ¬ (bSrc - j * bDst % bSrc < bDst) := by omega
         simp only [hnot, ↓reduceIte, ← hv0_eq] at hwin
@@ -565,11 +563,10 @@ theorem rebaseLimbs_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
       all_goals
         try simp only [hhi] at *
         try simp only [hneed] at *
-        try simp only [hlo] at *
-        try simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul,
+        simp only [hlo] at *
+        simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul,
           Nat.zero_div, Nat.zero_mod, zero_mul, add_zero] at *
-        try omega
-        try exact htake_set _ (by rw [← hwin, hlimb_j])
+        first | omega | exact htake_set _ (by rw [← hwin, hlimb_j])
   · have hj_eq : j = dsts.length := by omega
     rw [hj_eq, show ds.take dsts.length = ds from List.take_of_length_le (by omega)] at hinv_2
     rw [hinv_2]

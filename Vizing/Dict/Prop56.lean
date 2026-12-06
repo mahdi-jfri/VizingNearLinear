@@ -4238,7 +4238,7 @@ private theorem dictRunOps_good_init {w k bWord buf opsBuf ansBuf k_cr : ℕ} {o
   · obtain ⟨hbw1, h2bw, hw3bw, hbkbw, h6bw⟩ := hbig hk
     have hcr := dictCreate_good_tape S D hScr (st := startState [buf, k, bWord] st.mem st.pos)
       rfl hw_stcr hk hops_len h4096 hmem_w hbuf hbw1 h2bw hw3bw hbkbw h6bw
-      (by simpa [startState] using hzero) (hgood hk) hbod_cr
+      (by dsimp only [startState]; exact hzero) (by dsimp only [startState]; exact hgood hk) hbod_cr
     dsimp only [startState] at hcr
     obtain ⟨_, hkcr_le, hfr_cr, dbs0, hmem0, hfull0, hc0, hg0⟩ := hcr
     refine ⟨some _, hkcr_le, ⟨rfl, rfl, rfl, rfl, rfl, hg0⟩,

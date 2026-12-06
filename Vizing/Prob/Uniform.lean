@@ -396,7 +396,7 @@ def rbmRoundSet (w k b pos r v : ℕ) : Set (ℕ → Bool) :=
   {ω | (∀ j < r, k ≤ readWord ω (pos + j * w) b) ∧ readWord ω (pos + r * w) b = v}
 
 theorem dependsOn_rbmRoundSet (w k b pos r v : ℕ) (hb : b ≤ w) :
-    DependsOn (rbmRoundSet w k b pos r v) {i | pos ≤ i ∧ i < pos + (r + 1) * w} := by
+    DependsOn (· ∈ rbmRoundSet w k b pos r v) {i | pos ≤ i ∧ i < pos + (r + 1) * w} := by
   intro ω₁ ω₂ h
   have hword : ∀ j ≤ r, readWord ω₁ (pos + j * w) b = readWord ω₂ (pos + j * w) b := by
     intro j hj
@@ -420,7 +420,7 @@ theorem dependsOn_rbmRoundSet (w k b pos r v : ℕ) (hb : b ≤ w) :
 theorem measurableSet_rbmRoundSet (w k b pos r v : ℕ) (hb : b ≤ w) :
     MeasurableSet (rbmRoundSet w k b pos r v) :=
   measurableSet_of_dependsOn_finite
-    ((Set.finite_lt_nat (pos + (r + 1) * w)).subset fun _ hi => hi.2)
+    ((Set.finite_lt_nat (pos + (r + 1) * w)).subset fun _ hi => (Set.mem_ofPred_eq.mp hi).2)
     (dependsOn_rbmRoundSet w k b pos r v hb)
 
 theorem rbmRoundSet_disjoint {w k b pos r₁ r₂ v₁ v₂ : ℕ}
@@ -475,14 +475,14 @@ theorem coins_rbmRoundSet {w k b : ℕ} (hkb : k ≤ 2 ^ b) (hb : b ≤ w)
             have := hall j (by omega)
             rwa [show pos + w + j * w = pos + (j + 1) * w by ring] at this
         · rwa [show pos + w + r * w = pos + (r + 1) * w by ring] at hlast
-    have hA : DependsOn {ω : ℕ → Bool | k ≤ readWord ω pos b} {i | i < pos + w} := by
+    have hA : DependsOn (· ∈ {ω : ℕ → Bool | k ≤ readWord ω pos b}) {i | i < pos + w} := by
       intro ω₁ ω₂ h
       have hw : readWord ω₁ pos b = readWord ω₂ pos b :=
         readWord_congr fun i hi₁ hi₂ => h i (show i < pos + w by omega)
       show (k ≤ readWord ω₁ pos b) = (k ≤ readWord ω₂ pos b)
       rw [hw]
-    have hB : DependsOn (rbmRoundSet w k b (pos + w) r v) {i | pos + w ≤ i} :=
-      (dependsOn_rbmRoundSet w k b (pos + w) r v hb).mono fun _ hi => hi.1
+    have hB : DependsOn (· ∈ rbmRoundSet w k b (pos + w) r v) {i | pos + w ≤ i} :=
+      (dependsOn_rbmRoundSet w k b (pos + w) r v hb).mono fun _ hi => (Set.mem_ofPred_eq.mp hi).1
     have hge_meas : coins {ω | k ≤ readWord ω pos b} =
         ((2 ^ b - k : ℕ) : ENNReal) / (2 ^ b : ENNReal) := by
       have hcompl : {ω : ℕ → Bool | k ≤ readWord ω pos b} = {ω | readWord ω pos b < k}ᶜ := by
@@ -683,13 +683,13 @@ theorem coins_randBelowMask_cost_gt {w : ℕ} {p : Program} {k b : ℕ}
         | succ j =>
           have := hrest j (by omega)
           rwa [show pos + w + j * w = pos + (j + 1) * w by ring] at this
-    have hA : DependsOn {ω : ℕ → Bool | k ≤ readWord ω pos b} {i | i < pos + w} := by
+    have hA : DependsOn (· ∈ {ω : ℕ → Bool | k ≤ readWord ω pos b}) {i | i < pos + w} := by
       intro ω₁ ω₂ h
       have hw : readWord ω₁ pos b = readWord ω₂ pos b :=
         readWord_congr fun i hi₁ hi₂ => h i (show i < pos + w by omega)
       show (k ≤ readWord ω₁ pos b) = (k ≤ readWord ω₂ pos b)
       rw [hw]
-    have hB : DependsOn {ω : ℕ → Bool | ∀ j < R, k ≤ readWord ω (pos + w + j * w) b} {i | pos + w ≤ i} := by
+    have hB : DependsOn (· ∈ {ω : ℕ → Bool | ∀ j < R, k ≤ readWord ω (pos + w + j * w) b}) {i | pos + w ≤ i} := by
       intro ω₁ ω₂ h
       have hword : ∀ j < R, readWord ω₁ (pos + w + j * w) b = readWord ω₂ (pos + w + j * w) b :=
         fun j _ => readWord_congr fun i hi₁ _ => h i (show pos + w ≤ i by omega)
@@ -750,9 +750,9 @@ private theorem tsum_succ_mul_pow_eq (q : ENNReal) :
   have h1 : (1 - q)⁻¹ ^ 2 = ∑' p : ℕ × ℕ, q ^ (p.1 + p.2) := by
     rw [sq, ← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_right]
     simp_rw [← ENNReal.tsum_mul_left, ← pow_add]
-    exact (ENNReal.tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
+    exact (tsum_prod' (f := fun p : ℕ × ℕ => q ^ (p.1 + p.2))).symm
   rw [h1, ← e.tsum_eq]
-  rw [ENNReal.tsum_sigma']
+  rw [tsum_sigma']
   refine tsum_congr fun r => ?_
   have hval : ∀ a : Fin (r + 1), q ^ ((e ⟨r, a⟩).1 + (e ⟨r, a⟩).2) = q ^ r := fun a => by
     dsimp [e]; rw [Nat.add_sub_of_le (Nat.lt_succ_iff.mp a.2)]
@@ -785,7 +785,7 @@ theorem randBelowMask_meetsE {w : ℕ} {p : Program} {f : ℕ}
     cases st; simp only [startState] at hregs ⊢; rw [hregs]; rfl
   let U : ℕ → Set (ℕ → Bool) := fun r => ⋃ v ∈ Finset.range k, rbmRoundSet w k b st.pos r v
   have hmU : ∀ r, MeasurableSet (U r) := fun r =>
-    MeasurableSet.biUnion (Finset.countable_toSet _) fun v _ =>
+    MeasurableSet.biUnion (Set.to_countable _) fun v _ =>
       measurableSet_rbmRoundSet w k b st.pos r v hb
   have hdisjU : Pairwise (Function.onFun Disjoint U) := by
     intro r₁ r₂ hne
@@ -829,7 +829,7 @@ theorem randBelowMask_meetsE {w : ℕ} {p : Program} {f : ℕ}
   let pProb : ENNReal := (k : ENNReal) / (2 ^ b : ENNReal)
   have h1mq : (1 : ENNReal) - q = pProb := one_sub_one_sub_div_two_pow hkb
   have hcoinsU : ∀ r, coins (U r) = q ^ r * pProb := fun r => coins_rbmRoundUnion hkb hb st.pos r
-  simp_rw [hcoinsU, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, add_mul, ENNReal.tsum_add]
+  simp_rw [hcoinsU, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, add_mul, tsum_add]
   have hterm1 : (∑' r : ℕ, (15 : ENNReal) * (q ^ r * pProb)) = 15 := by
     have hmul : ∀ r : ℕ, (15 : ENNReal) * (q ^ r * pProb) = 15 * pProb * q ^ r := fun r => by ring
     simp_rw [hmul, ENNReal.tsum_mul_left, ENNReal.tsum_geometric, h1mq, mul_assoc]
@@ -1084,7 +1084,7 @@ theorem coins_readWord_and_mask_mem {w b : ℕ} (hb : b ≤ w) (q : ℕ)
 
 /-- `DependsOn` for a single masked word draw event. -/
 theorem dependsOn_readWord_and_mask_mem {w b : ℕ} (hb : b ≤ w) (q : ℕ) (Good : Finset ℕ) :
-    DependsOn {ω | (readWord ω q w &&& (2 ^ b - 1)) ∈ Good} {i | q ≤ i} := by
+    DependsOn (· ∈ {ω | (readWord ω q w &&& (2 ^ b - 1)) ∈ Good}) {i | q ≤ i} := by
   intro ω₁ ω₂ heq
   have hr : readWord ω₁ q b = readWord ω₂ q b :=
     readWord_congr fun i hi₁ _ => heq i hi₁

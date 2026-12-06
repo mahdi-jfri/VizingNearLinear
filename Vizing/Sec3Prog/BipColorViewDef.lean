@@ -68,7 +68,7 @@ theorem freedChain_set_ge {freedCol freedNext : List ℕ} {k c nxt hd : ℕ} (hl
     freedChain (freedCol.set k c) (freedNext.set k nxt) hd =
       freedChain freedCol freedNext hd := by
   induction hd using Nat.strong_induction_on with
-  | h hd ih =>
+  | ind hd ih =>
     cases hd with
     | zero => simp [freedChain_zero]
     | succ nd =>

@@ -271,20 +271,18 @@ theorem poolScan_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
     · -- rv = 0
       by_cases hk : pool[4 * i] = k1 ∧ pool[4 * i + 1] = k2
       · sep_run
-        all_goals
-          try simp only [ha] at *
-          try simp only [hb] at *
-          try omega
-          try (simp only [poolFindIdx, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
-            ← ha_get, ← hb_get, hk.1, hk.2, and_self])
+        simp only [ha] at *
+        simp only [hb] at *
+        simp only [poolFindIdx, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
+          ← ha_get, ← hb_get, hk.1, hk.2, and_self]
       · sep_run
         all_goals
-          try rw [hcond_1]
-          try simp only [ha] at *
-          try simp only [hb] at *
+          rw [hcond_1]
+          simp only [ha] at *
+          simp only [hb] at *
           try omega
-          try (simp only [poolFindIdx, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
-            ← ha_get, ← hb_get, hk])
+          simp only [poolFindIdx, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
+            ← ha_get, ← hb_get, hk]
     · -- rv ≠ 0
       sep_run
       simp only [poolFindIdx, ← hinv_1, hcond_1, ne_eq, not_false_eq_true, ↓reduceIte]
@@ -415,10 +413,9 @@ theorem qTabLookup_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
     · -- rv = 0
       by_cases he0 : qtab[20 * bkt + j] = 0
       · sep_run
-        all_goals
-          try rw [hcond_1]
-          try simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
-            ← he_get, he0, false_and]
+        rw [hcond_1]
+        simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
+          ← he_get, he0, false_and]
       · have he_ne0 : qtab.getD (dictBQ * bkt + j) 0 ≠ 0 := by rw [← he_get]; exact he0
         have h4e : 4 * qtab.getD (dictBQ * bkt + j) 0 ≤ pool.length :=
           h_2 j (by unfold dictBQ; omega) he_ne0
@@ -434,22 +431,20 @@ theorem qTabLookup_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
         by_cases hk : pool[4 * (qtab[20 * bkt + j] - 1)] = k1 ∧
             pool[4 * (qtab[20 * bkt + j] - 1) + 1] = k2
         · sep_run
-          all_goals
-            try simp only [he] at *
-            try simp only [ha] at *
-            try simp only [hb] at *
-            try omega
-            try (simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
-              ← he_get, he0, not_false_eq_true, ← ha_get, ← hb_get, hk.1, hk.2, and_self])
+          simp only [he] at *
+          simp only [ha] at *
+          simp only [hb] at *
+          simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
+            ← he_get, he0, not_false_eq_true, ← ha_get, ← hb_get, hk.1, hk.2, and_self]
         · sep_run
           all_goals
-            try rw [hcond_1]
-            try simp only [he] at *
-            try simp only [ha] at *
-            try simp only [hb] at *
+            rw [hcond_1]
+            simp only [he] at *
+            simp only [ha] at *
+            simp only [hb] at *
             try omega
-            try (simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
-              ← he_get, he0, not_false_eq_true, ← ha_get, ← hb_get, hk, and_false])
+            simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_true_eq_false, ↓reduceIte,
+              ← he_get, he0, not_false_eq_true, ← ha_get, ← hb_get, hk, and_false]
     · -- rv ≠ 0
       sep_run
       simp only [qTabFind, ← hinv_1, hcond_1, ne_eq, not_false_eq_true, ↓reduceIte]
@@ -555,19 +550,20 @@ theorem qTabInsert_meetsPriv {w : ℕ} {p : Program} {f : ℕ}
       by_cases hcur0 : qt[20 * bkt + j] = 0
       · sep_run
         all_goals
-          try simp only [hcur] at *
-          try omega
-          try (simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
-            ← hcur_get, hcur0]; unfold dictBQ; rfl)
-          try (simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
-            ← hcur_get, hcur0])
+          simp only [hcur] at *
+          first
+            | omega
+            | (simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
+                ← hcur_get, hcur0]; unfold dictBQ; rfl)
+            | simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
+                ← hcur_get, hcur0]
       · sep_run
         all_goals
           try rw [hcond_1]
-          try simp only [hcur] at *
+          simp only [hcur] at *
           try omega
-          try (simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
-            ← hcur_get, hcur0])
+          simp only [qTabInsAux, hdone_f, Bool.false_eq_true, ↓reduceIte, ← hinv_1,
+            ← hcur_get, hcur0]
     · -- ok ≠ 0 => (qTabInsAux ...).2 = true
       have hdone_t : (qTabInsAux qtab bkt j entry).2 = true := by
         cases hd : (qTabInsAux qtab bkt j entry).2

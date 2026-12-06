@@ -196,7 +196,7 @@ private theorem eulerColorRec_spec (ep : EulerPartitionAlgo V E) (cuf : Construc
         400 * (C4 : ℝ) * ((∑ j ∈ Finset.range k, 2 ^ j * deltaHat B j : ℕ) : ℝ) := by
   intro B
   induction B using Nat.strong_induction_on with
-  | h B ih =>
+  | ind B ih =>
     intro depth path H hsimp hB
     unfold eulerColorRec
     by_cases hbase : H.maxDeg ≤ 2
